@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unitedstats-mcp"
-version = "0.0.1.dev0"
+version = "0.0.1.dev1"
 description = "UnitedStats is under development; no MCP server is included yet."
 readme = "README.md"
 requires-python = ">=3.9"
