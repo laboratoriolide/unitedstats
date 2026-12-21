@@ -11,7 +11,7 @@ requires-python = ">=3.9"
 classifiers = ["Development Status :: 2 - Pre-Alpha", "Programming Language :: Python :: 3"]
 
 [project.urls]
-Repository = "https://github.com/laboratoriolide/unitedstats"
+Repository = "https://github.com/laboratoriolide/unitedstats-mcp"
 
 [tool.setuptools]
 py-modules = ["unitedstats"]
