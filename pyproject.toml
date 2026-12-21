@@ -3,7 +3,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "unitedstats"
+name = "unitedstats-mcp"
 version = "0.0.1.dev0"
 description = "UnitedStats is under development; no MCP server is included yet."
 readme = "README.md"
