@@ -2,7 +2,7 @@
 
 The API has no search, so this list is what `bls_search_series` searches. Titles
 and adjustment were checked on data.bls.gov (CES0500000003 on FRED) on
-2026-12-21. Any other valid series ID still works with `bls_get_series`.
+2026-12-21 and 22. Any other valid series ID still works with `bls_get_series`.
 """
 
 from typing import NamedTuple
@@ -48,6 +48,14 @@ SERIES = [
         "Percent",
         "monthly",
         True,
+        "unemployment jobless rate household survey",
+    ),
+    Series(
+        "LNU04000000",
+        "Unemployment rate, 16 years and over",
+        "Percent",
+        "monthly",
+        False,
         "unemployment jobless rate household survey",
     ),
     Series(

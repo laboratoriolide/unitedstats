@@ -1,0 +1,45 @@
+import asyncio
+
+import pytest
+
+from unitedstats.bls.series import BY_ID
+from unitedstats.planner.tools import plan_query
+from unitedstats.planner.topics import TOPICS
+from unitedstats.server import mcp
+
+
+@pytest.mark.parametrize(
+    "question, label",
+    [
+        ("What was the US unemployment rate?", "Unemployment and participation"),
+        ("How many jobs did the US add in September?", "Payroll jobs"),
+        ("How did consumer prices change?", "Consumer prices and inflation"),
+        ("How many job openings are there?", "Job openings and quits"),
+        ("Are wages rising?", "Wages and hours"),
+    ],
+)
+def test_best_topic(question, label):
+    assert plan_query(question).topics[0].label == label
+
+
+def test_uncovered_question_names_the_agency():
+    plan = plan_query("How fast did real GDP grow?")
+    assert not plan.topics
+    assert plan.not_covered[0].agency == "Bureau of Economic Analysis"
+    assert "Do not fill it in from memory" in plan.guidance[0]
+
+
+def test_state_is_flagged_as_national_data():
+    guidance = " ".join(plan_query("Unemployment in Texas and Ohio").guidance)
+    assert "Ohio, Texas" in guidance and "national" in guidance
+
+
+def test_unmatched_question_says_so():
+    plan = plan_query("Who won the game?")
+    assert not plan.topics and not plan.not_covered and plan.guidance
+
+
+def test_plans_only_name_real_tools_and_series():
+    for step in (step for topic in TOPICS for step in topic.steps):
+        assert asyncio.run(mcp.get_tool(step.tool)) is not None
+        assert set(step.arguments["series_ids"]) <= set(BY_ID)
