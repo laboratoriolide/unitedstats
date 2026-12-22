@@ -5,11 +5,14 @@ User-Agent. A page counts as read only if it holds text the real document
 contains, because block pages can also answer HTTP 200. A block is reported,
 never worked around.
 
-Set CENSUS_API_KEY to also test a Census data query with a key. The key is never
-printed.
+Set CENSUS_API_KEY to also test a Census data query with a key, and CONTACT_EMAIL
+to add a contact address to the User-Agent, because BLS says it may block robots
+that carry none. Neither value is printed.
 """
 
+import html
 import os
+import re
 import time
 from typing import NamedTuple
 
@@ -89,6 +92,12 @@ def where_am_i() -> str:
     return f"Azure, region {response.text.strip()}"
 
 
+def visible_text(page: str) -> str:
+    """The words a reader would see on a refusal page, on one line."""
+    page = re.sub(r"(?is)<(script|style|head)\b.*?</\1>|<[^>]+>", " ", page)
+    return " ".join(html.unescape(page).split())
+
+
 def run(client: httpx.Client, check: Check) -> str:
     start = time.monotonic()
     try:
@@ -104,8 +113,8 @@ def run(client: httpx.Client, check: Check) -> str:
     if response.headers.get("cf-mitigated"):
         note += "; Cloudflare challenge"
     if ok == "NO":
-        text = " ".join(response.text[:300].split()).replace("|", "/")
-        note += f"; starts: `{text.replace('`', '')}`"
+        text = visible_text(response.text)[:500].replace("|", "/")
+        note += f"; page says: {text}"
     return (
         f"| {check.name} | {ok} | HTTP {response.status_code} "
         f"| {len(response.content):,} | {seconds:.1f} | {note} |"
@@ -117,11 +126,15 @@ def main() -> None:
     if key := os.environ.get("CENSUS_API_KEY"):
         url = f"{ACS_QUERY}&key={key}"
         checks.insert(1, Check("Census: ACS value, with key", url, '"B19013_001E"'))
-    print(f"Machine: {where_am_i()}\n")
+    user_agent = USER_AGENT
+    if email := os.environ.get("CONTACT_EMAIL"):
+        user_agent += f" {email}"
+    print(f"Machine: {where_am_i()}")
+    print(f"Contact address in the User-Agent: {'yes' if email else 'no'}\n")
     print("| Source | Read | Answer | Bytes | Seconds | Detail |")
     print("| --- | --- | --- | --- | --- | --- |")
     with httpx.Client(
-        headers={"User-Agent": USER_AGENT}, timeout=60, follow_redirects=True
+        headers={"User-Agent": user_agent}, timeout=60, follow_redirects=True
     ) as client:
         for check in checks:
             print(run(client, check), flush=True)
