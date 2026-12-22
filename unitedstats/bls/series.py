@@ -1,0 +1,135 @@
+"""Curated headline series.
+
+The API has no search, so this list is what `bls_search_series` searches. Titles
+and adjustment were checked on data.bls.gov (CES0500000003 on FRED) on
+2026-12-21. Any other valid series ID still works with `bls_get_series`.
+"""
+
+from typing import NamedTuple
+
+
+class Series(NamedTuple):
+    series_id: str
+    title: str
+    units: str
+    frequency: str
+    seasonally_adjusted: bool
+    keywords: str
+
+
+SERIES = [
+    Series(
+        "CUSR0000SA0",
+        "CPI-U, all items, U.S. city average",
+        "Index 1982-84=100",
+        "monthly",
+        True,
+        "cpi inflation consumer prices cost of living",
+    ),
+    Series(
+        "CUUR0000SA0",
+        "CPI-U, all items, U.S. city average",
+        "Index 1982-84=100",
+        "monthly",
+        False,
+        "cpi inflation consumer prices cost of living 12-month",
+    ),
+    Series(
+        "CUSR0000SA0L1E",
+        "CPI-U, all items less food and energy",
+        "Index 1982-84=100",
+        "monthly",
+        True,
+        "core cpi inflation consumer prices",
+    ),
+    Series(
+        "LNS14000000",
+        "Unemployment rate, 16 years and over",
+        "Percent",
+        "monthly",
+        True,
+        "unemployment jobless rate household survey",
+    ),
+    Series(
+        "LNS11300000",
+        "Labor force participation rate, 16 years and over",
+        "Percent",
+        "monthly",
+        True,
+        "labour participation household survey",
+    ),
+    Series(
+        "LNS12300000",
+        "Employment-population ratio, 16 years and over",
+        "Percent",
+        "monthly",
+        True,
+        "employment rate household survey",
+    ),
+    Series(
+        "CES0000000001",
+        "All employees, total nonfarm",
+        "Thousands of persons",
+        "monthly",
+        True,
+        "payrolls jobs employment establishment survey nonfarm",
+    ),
+    Series(
+        "CES0500000003",
+        "Average hourly earnings, total private",
+        "Dollars per hour",
+        "monthly",
+        True,
+        "wages pay earnings salary",
+    ),
+    Series(
+        "CES0500000002",
+        "Average weekly hours, total private",
+        "Hours",
+        "monthly",
+        True,
+        "hours worked workweek",
+    ),
+    Series(
+        "JTS000000000000000JOL",
+        "Job openings, total nonfarm",
+        "Thousands",
+        "monthly",
+        True,
+        "jolts vacancies openings",
+    ),
+    Series(
+        "JTS000000000000000QUL",
+        "Quits, total nonfarm",
+        "Thousands",
+        "monthly",
+        True,
+        "jolts quits resignations turnover",
+    ),
+    Series(
+        "WPSFD4",
+        "PPI, final demand",
+        "Index",
+        "monthly",
+        True,
+        "ppi producer prices wholesale inflation",
+    ),
+    Series(
+        "CIS1010000000000I",
+        "Employment Cost Index, total compensation, civilian workers",
+        "Index",
+        "quarterly",
+        True,
+        "eci labour costs compensation wages",
+    ),
+    Series(
+        "PRS85006092",
+        "Labor productivity, nonfarm business",
+        "Percent change from previous quarter",
+        "quarterly",
+        True,
+        "productivity output per hour",
+    ),
+]
+
+BY_ID = {s.series_id: s for s in SERIES}
