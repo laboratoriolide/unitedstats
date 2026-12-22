@@ -2,7 +2,7 @@
 
 **US official statistics, cited.**
 
-UnitedStats is a project by Laboratorio LIDE to build a Model Context Protocol (MCP) server for US official statistics, building on ideas and core code from MapleStats.
+UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research lab, to build a Model Context Protocol (MCP) server for US official statistics, building on ideas and core code from MapleStats.
 
 ## Status
 
@@ -36,4 +36,4 @@ BLS.gov cannot vouch for the data or analyses derived from these data after the 
 
 ## Independence
 
-UnitedStats is an independent project. It is not affiliated with or endorsed by any US government agency.
+UnitedStats is an independent project developed by Daniel Sánchez at Laboratorio LIDE. It is not affiliated with or endorsed by any US government agency.
