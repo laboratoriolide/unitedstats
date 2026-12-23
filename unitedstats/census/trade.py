@@ -13,6 +13,7 @@ from unitedstats.core.errors import InvalidInput, NotFound
 
 MONTHS = [name[:3].upper() for name in month_name[1:]]
 WORLD = "0015"  # World, not seasonally adjusted, like every country row
+WORLD_ADJUSTED = "0004"
 MAX_OBSERVATIONS = 600
 UNITS = "Millions of U.S. dollars, nominal, not seasonally adjusted"
 ALL = "all countries"
@@ -99,10 +100,10 @@ def _code(partner: str, data: TradeFile, warnings: list[str]) -> str:
     raise NotFound(f"Census lists no trading partner called {partner!r}.")
 
 
-def _observations(
+def observations(
     years: dict[int, Year], start: int, end: int, monthly: bool, data: TradeFile
 ) -> list[TradeObservation]:
-    observations = []
+    found = []
     for year in range(end, start - 1, -1):
         if year not in years:
             continue
@@ -111,7 +112,7 @@ def _observations(
         for m in months:
             exports, imports = years[year].exports[m], years[year].imports[m]
             partial = not monthly and last < 12
-            observations.append(
+            found.append(
                 TradeObservation(
                     period=f"{year}-{m + 1:02d}" if monthly else str(year),
                     # Six decimals of a million is one dollar, as in the file.
@@ -121,7 +122,7 @@ def _observations(
                     months=f"January to {month_name[last]}" if partial else None,
                 )
             )
-    return observations
+    return found
 
 
 async def get_trade(
@@ -152,9 +153,9 @@ async def get_trade(
     results = []
     for code in dict.fromkeys(codes):
         years = data.rows[code]
-        observations = _observations(years, start, end, monthly, data)
+        rows = observations(years, start, end, monthly, data)
         name = years[max(years)].name
-        if not observations:
+        if not rows:
             if len(partners) == len(codes):
                 warnings.append(
                     f"No data for {name} in {start}-{end}. The file has "
@@ -170,7 +171,7 @@ async def get_trade(
             PartnerTrade(
                 code=code,
                 name=name,
-                observations=observations,
+                observations=rows,
                 citation=(
                     f"U.S. Census Bureau, U.S. Trade in Goods with {name}, not "
                     f"seasonally adjusted, {page}, "
@@ -192,8 +193,10 @@ async def get_trade(
             f"{month_name[data.latest_month]} only. Do not compare it with a "
             "full year; use frequency='monthly' for the same months of another year."
         )
-    if "0004" in codes:
-        warnings.append("Code 0004 is the one row that is seasonally adjusted.")
+    if WORLD_ADJUSTED in codes:
+        warnings.append(
+            f"Code {WORLD_ADJUSTED} is the one row that is seasonally adjusted."
+        )
     return TradeResult(
         units=UNITS,
         partners=results,

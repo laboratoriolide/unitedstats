@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import census_files
 import pytest
 
-from unitedstats.census import acs, constants, files, report, trade
+from unitedstats.census import acs, archive, constants, files, report, trade
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
 from unitedstats.reproduce.tools import reproduce_code
@@ -105,6 +105,18 @@ def test_partner_names():
         get_trade(["Atlantis"])
     everyone = get_trade(["all countries"], 2025, 2025).partners
     assert [p.code for p in everyone] == ["3310", "5790", "5800", "7321"]
+
+
+def test_archived_trade_reading():
+    read = archive.ARCHIVED[0].read
+    content = census_files.trade_file()
+    exports = read(content, "3310/exports").values
+    assert round(exports["2025"], 1) == 8505.6 and "2026-10" in exports
+    # Neither the incomplete year nor the months to come are figures.
+    assert not {"2026", "2026-11"} & set(exports)
+    assert round(read(content, "3310/Balance").values["2025"], 1) == -543.3
+    for unknown in ("9999/exports", "3310/tariffs", "3310"):
+        assert read(content, unknown) is None
 
 
 def test_median_income_2025():

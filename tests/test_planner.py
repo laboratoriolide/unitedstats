@@ -22,6 +22,7 @@ from unitedstats.server import mcp
             "What was the US goods trade balance with Ecuador in 2025?",
             "Trade in goods",
         ),
+        ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
 def test_best_topic(question, label):
@@ -52,7 +53,7 @@ def test_unmatched_question_says_so():
 def test_plans_only_name_real_tools_and_series():
     for step in (step for topic in TOPICS for step in topic.steps):
         assert asyncio.run(mcp.get_tool(step.tool)) is not None
-        assert set(step.arguments["series_ids"]) <= set(BY_ID)
+        assert set(step.arguments.get("series_ids", [])) <= set(BY_ID)
 
 
 def steps(question):

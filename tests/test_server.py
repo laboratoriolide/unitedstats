@@ -36,6 +36,7 @@ def test_three_entry_tools():
         ("population estimates with margin of error", "census_get_acs"),
         ("find an ACS variable", "census_search_acs"),
         ("is the change statistically significant", "calc_difference_test"),
+        ("figure before it was revised", "us_get_vintage"),
     ],
 )
 def test_search_finds_tools(query, expected):

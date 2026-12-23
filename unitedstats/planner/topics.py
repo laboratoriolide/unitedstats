@@ -274,6 +274,32 @@ TOPICS = (
         ),
         _population,
     ),
+    Topic(
+        "Revisions and past versions of a figure",
+        (
+            "revision",
+            "revised",
+            "vintage",
+            "originally reported",
+            "originally published",
+            "first reported",
+            "first published",
+            "previously reported",
+        ),
+        (
+            PlanStep(
+                "us_list_archive",
+                "The files kept with their past versions. Then call us_get_vintage",
+                {},
+            ),
+        ),
+        (
+            (
+                "The archive only goes back to its first copy. For an earlier date, "
+                "say so instead of giving the current figure."
+            ),
+        ),
+    ),
 )
 
 NOT_COVERED = (

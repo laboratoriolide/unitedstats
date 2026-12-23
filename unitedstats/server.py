@@ -11,6 +11,7 @@ from fastmcp.server.transforms.search import (
     serialize_tools_for_output_markdown,
 )
 
+from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
 from unitedstats.calc.tools import calc_difference_test
 from unitedstats.census import tools as census
@@ -21,13 +22,14 @@ mcp = FastMCP(
     "UnitedStats",
     instructions=(
         "US official statistics from the Bureau of Labor Statistics and the Census "
-        "Bureau. Start with plan_query: it names the calls that answer a question. search_tools "
-        "finds a single tool. Run either's tools with call_tool; calling them by "
+        "Bureau. Start with plan_query: it names the calls that answer a question. "
+        "search_tools finds a single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its series citation and "
         "reference period, and say when it is preliminary. Give survey estimates with "
         "their margin of error, and say one rose or fell only if "
         "calc_difference_test finds it significant. Then offer "
-        "reproduce_code, which writes a Python or R script for the same data."
+        "reproduce_code, which writes a Python or R script for the same data. "
+        "us_get_vintage gives a figure as it stood on a past date."
     ),
 )
 for function in (
@@ -41,6 +43,8 @@ for function in (
     census.census_get_acs,
     census.census_get_report_table,
     calc_difference_test,
+    archive.us_list_archive,
+    archive.us_get_vintage,
 ):
     mcp.add_tool(function)
 mcp.add_transform(
