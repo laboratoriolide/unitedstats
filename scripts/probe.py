@@ -1,45 +1,48 @@
-import io, zipfile, re, urllib.request, sys
-UA="unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
-def get(u):
-    try:
-        with urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":UA}),timeout=90) as r:
-            b=r.read(); print("\n#####",r.status,len(b),r.headers.get("Last-Modified"),r.headers.get("Content-Type"),u); return b
-    except Exception as e:
-        print("\n##### FAIL",u,repr(e)[:200]); return None
+import io, re, urllib.request, time, collections
 import openpyxl
-def xl(b,n,grep=None):
-    wb=openpyxl.load_workbook(io.BytesIO(b),data_only=True)
-    for ws in wb:
-        print("sheet",ws.title,ws.dimensions,"merged",len(ws.merged_cells.ranges))
-        for i,row in enumerate(ws.iter_rows(),1):
-            v=[c.value for c in row]
-            if i<=n or (grep and any(grep in str(x) for x in v)): print(i,v)
-F="https://www.census.gov/foreign-trade/balance/"
-b=get(F+"country.xlsx"); b and xl(b,4,"Ecuador")
+UA="unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
+def get(u,h={},m="GET",n=None):
+    t=time.time()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":UA,**h},method=m),timeout=180) as r:
+            b=r.read(n) if n else r.read(); print("\n#####",r.status,len(b),dict(r.headers).get("Content-Length"),r.headers.get("Content-Encoding"),r.headers.get("Accept-Ranges"),round(time.time()-t,1),u); return b
+    except Exception as e: print("\n##### FAIL",u,repr(e)[:200])
+b=get("https://www.census.gov/foreign-trade/balance/country.xlsx")
+t=time.time(); wb=openpyxl.load_workbook(io.BytesIO(b),read_only=True); rows=list(wb.worksheets[0].iter_rows(min_row=2,values_only=True)); print("parse",time.time()-t,len(rows))
+by=collections.defaultdict(list)
+for r in rows: by[(r[1],r[2])].append(r[0])
+for k,v in by.items(): print(k,min(map(str,v)),max(map(str,v)),len(v))
+for r in rows:
+    if str(r[0])=="2026" and (r[1]<"0100" or r[2] in("Canada","Tuvalu","Cuba")): print(r)
+print("types",collections.Counter(type(x).__name__ for r in rows for x in r))
+print("dups",[k for k,n in collections.Counter((r[0],r[1]) for r in rows).items() if n>1][:20])
+print("zeros mid", [r for r in rows if r[2]=="Tuvalu"][-3:])
+P="https://www2.census.gov/programs-surveys/demo/tables/p60/289/"
+for i in range(1,13):
+    b=get(f"{P}table{i}.xlsx")
+    ws=openpyxl.load_workbook(io.BytesIO(b),rich_text=True).worksheets[0]
+    print(ws.dimensions,[str(m) for m in ws.merged_cells.ranges][:60])
+    fm=collections.Counter(c.number_format for r in ws.iter_rows() for c in r if c.value is not None); print(fm)
+    R=list(ws.iter_rows())
+    for k,r in enumerate(R,1):
+        if k in range(4,12) or k>len(R)-(22 if i<3 else 10): print(k,[ (c.value if not isinstance(c.value,(int,float)) else (c.value,c.number_format)) for c in r if c.value is not None])
+    if i in (2,): print([ (k,str(r[0].value)) for k,r in enumerate(R,1) if r[0].value is not None and r[1].value is None])
 S="https://www2.census.gov/programs-surveys/acs/summary_file/"
-for y in (2025,2024,2023,2022,2021,2019):
-    D=f"{S}{y}/table-based-SF/"
-    for t in ("b19013","b03001"):
-        b=get(f"{D}data/1YRData/acsdt1y{y}-{t}.dat")
-        if b:
-            L=b.decode("utf-8","replace").splitlines(); print(len(L)); [print(l[:400]) for l in L[:4]]
-            if y==2025: print([l for l in L if "|-" in l][:3], [l for l in L if "||" in l][:3])
-    for p in ("documentation/",f"documentation/Geos{y}1YR.txt",f"documentation/ACS{y}1YR_Table_Shells.txt",f"documentation/ACS{y}5YR_Table_Shells.txt",f"documentation/Geos{y}5YR.txt"):
-        if y<2024 and p=="documentation/": continue
-        b=get(D+p)
-        if b:
-            L=b.decode("utf-8","replace").splitlines()
-            if p.endswith("/"): print(re.findall(r'href="([^"?/][^"]*)"',"\n".join(L)))
-            else: print(len(L)); [print(l[:500]) for l in L[:4]]; [print(l) for l in L if re.search(r"B19013\||B19013_|B03001_0(01|2)",l)][:25] if y==2025 else 0; [print(l[:300]) for l in L if l.startswith("0400000US06") or "|0500000US06037|" in "|"+l or l.startswith("0500000US06037")][:3]
-b=get(S+"2024/table-based-SF/data/5YRData/"); b and print(re.findall(r'href="([^"?/][^"]*)"',b.decode())[:8])
-b=get(S); b and print(re.findall(r'href="([^"?/][^"]*)"',b.decode()))
-R="https://www2.census.gov/programs-surveys/demo/tables/p60/"
-for r in ("289/","286/"):
-    b=get(R+r); b and print(re.findall(r'href="([^"?]*)"',b.decode()))
-for i in range(1,9):
-    b=get(f"{R}289/table{i}.xlsx"); b and xl(b,40 if i==1 else 12)
-for i in "1234567":
-    b=get(f"{R}289/tableA{i}.xlsx"); b and xl(b,14)
-b=get("https://www.census.gov/library/publications/2026/demo/p60-289.html"); b and print(sorted(set(re.findall(r'href="([^"]*(?:xlsx|xls|pdf))"',b.decode()))))
-b=get(F+"c3310.html")
-if b: t=re.sub(r"<[^>]+>"," ",b.decode()); t=re.sub(r"\s+"," ",t); i=t.find("Month"); print(t[i-600:i+1500]); print(t[-2500:])
+G=S+"2024/table-based-SF/documentation/Geos20245YR.txt"
+get(G,{"Accept-Encoding":"gzip"},"HEAD"); g=get(G)
+t=time.time(); c=collections.Counter(); first={}
+for i,l in enumerate(g.split(b"\n")):
+    p=l.split(b"|")
+    if len(p)>5: c[(p[2],p[3]==b"00")]+=1; first.setdefault(p[2],i)
+print(time.time()-t,sorted(c.items(),key=str)); print(sorted(first.items(),key=lambda x:x[1]))
+c=collections.Counter(l.split(b"|")[2]+l.split(b"|")[3] for l in get(S+"2025/table-based-SF/documentation/Geos20251YR.txt").split(b"\n") if b"|" in l); print(c)
+for t in ("b19013","b03001","b01001","b01003","b17001","c17002"):
+    get(S+f"2024/table-based-SF/data/5YRData/acsdt5y2024-{t}.dat",m="GET")
+for y in (2020,2021):
+    get(S+f"{y}/table-based-SF/data/5YRData/acsdt5y{y}-b19013.dat",n=200); get(S+f"{y}/table-based-SF/data/1YRData/acsdt1y{y}-b19013.dat",n=200)
+r=get(S+"2024/table-based-SF/documentation/README.txt"); r and print(r.decode()[:6000])
+sh=get(S+"2025/table-based-SF/documentation/ACS20251YR_Table_Shells.txt").decode().splitlines()
+print(collections.Counter(l.split("|")[-1] for l in sh)); print([l for l in sh if l.split("|")[-1] not in("int",)][:8]); print(len({l.split("|")[0] for l in sh}), [l for l in sh if '"' in l][:3])
+for u in ("https://www.census.gov/programs-surveys/acs/technical-documentation/code-lists.html","https://www.census.gov/data/developers/data-sets/acs-1year/notes-on-acs-estimate-and-annotation-values.html","https://www.census.gov/programs-surveys/acs/guidance/statistical-testing-tool.html"):
+    b=get(u)
+    if b: x=re.sub(r"\s+"," ",re.sub(r"(?s)<(script|style).*?</\1>|<[^>]+>"," ",b.decode())); i=max(x.find("555555555"),0) or x.find("statistical test"); print(x[max(0,i-3000):i+2500])
