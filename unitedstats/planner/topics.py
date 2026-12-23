@@ -91,7 +91,16 @@ TOPICS = (
     ),
     Topic(
         "Payroll jobs",
-        ("payroll", "nonfarm", "jobs added", "add jobs", "job growth", "job", "hiring"),
+        (
+            "payroll",
+            "nonfarm",
+            "employment",
+            "jobs added",
+            "add jobs",
+            "job growth",
+            "job",
+            "hiring",
+        ),
         (_series("Total nonfarm employment, in thousands", "CES0000000001"),),
         (
             (
@@ -140,6 +149,12 @@ TOPICS = (
 )
 
 NOT_COVERED = (
+    Gap(
+        "Minimum wage (the wage series here are averages, not the legal minimum)",
+        ("minimum wage",),
+        "Department of Labor",
+        "https://www.dol.gov/agencies/whd/minimum-wage",
+    ),
     Gap(
         "GDP and national accounts",
         (

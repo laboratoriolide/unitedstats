@@ -15,6 +15,7 @@ from unitedstats.server import mcp
         ("How many jobs did the US add in September?", "Payroll jobs"),
         ("How did consumer prices change?", "Consumer prices and inflation"),
         ("How many job openings are there?", "Job openings and quits"),
+        ("What is employment in the US?", "Payroll jobs"),
         ("Are wages rising?", "Wages and hours"),
     ],
 )
@@ -27,6 +28,10 @@ def test_uncovered_question_names_the_agency():
     assert not plan.topics
     assert plan.not_covered[0].agency == "Bureau of Economic Analysis"
     assert "Do not fill it in from memory" in plan.guidance[0]
+
+
+def test_minimum_wage_is_not_answered_with_average_pay():
+    assert plan_query("What is the minimum wage?").not_covered
 
 
 def test_state_is_flagged_as_national_data():
