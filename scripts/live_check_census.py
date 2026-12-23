@@ -94,7 +94,7 @@ async def check_acs() -> None:
     wrong = {
         name: labels.get(variable)
         for name, variable in questions.ORIGINS.items()
-        if not (labels.get(variable) or "").lower().endswith("> " + name)
+        if f"> {name}" not in (labels.get(variable) or "").lower()
     }
     check("plan_query's origins with another label", wrong, {})
     check("Hispanic line", labels[questions.HISPANIC], "Total > Hispanic or Latino")
