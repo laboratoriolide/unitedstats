@@ -147,6 +147,113 @@ TOPICS = (
         ("The values are percent changes from the previous quarter, not levels.",),
     ),
     Topic(
+        "National debt",
+        (
+            "national debt",
+            "federal debt",
+            "public debt",
+            "government debt",
+            "us debt",
+            "treasury debt",
+            "debt limit",
+            "debt ceiling",
+            "debt held by the public",
+            "government owe",
+        ),
+        (
+            PlanStep("treasury_get_debt", "The newest daily figures", {}),
+            PlanStep(
+                "treasury_get_debt",
+                "The total at the end of each fiscal year. `start` and `end` reach "
+                "back to 1789",
+                {"frequency": "fiscal_year"},
+            ),
+        ),
+        (
+            (
+                "Say which debt it is. The total includes what the government owes its "
+                "own trust funds; debt held by the public does not."
+            ),
+            (
+                "The debt limit applies to a slightly different amount, which these "
+                "tools do not have."
+            ),
+        ),
+    ),
+    Topic(
+        "Federal budget: receipts, spending and the deficit",
+        (
+            "deficit",
+            "budget surplus",
+            "federal budget",
+            "federal spending",
+            "government spending",
+            "government spend",
+            "federal outlay",
+            "federal revenue",
+            "government revenue",
+            "tax revenue",
+            "tariff revenue",
+            "customs duty",
+            "customs duties",
+            "income tax",
+            "corporate tax",
+        ),
+        (
+            PlanStep(
+                "treasury_get_budget",
+                "Receipts, outlays and the deficit by fiscal year",
+                {},
+            ),
+            PlanStep(
+                "treasury_get_budget_breakdown",
+                "Receipts by source and outlays by function. Pass a September in "
+                "`months` for a full fiscal year",
+                {},
+            ),
+        ),
+        (
+            "This is the federal budget deficit, not the trade deficit.",
+            (
+                "Fiscal years run from October to September. Do not compare a year that "
+                "is not over with a full one."
+            ),
+        ),
+    ),
+    Topic(
+        "Interest on the national debt",
+        (
+            "interest on the debt",
+            "interest on the national debt",
+            "interest on the federal debt",
+            "interest on its debt",
+            "interest payment",
+            "interest expense",
+            "net interest",
+            "debt service",
+        ),
+        (
+            PlanStep(
+                "treasury_get_budget_breakdown",
+                "Net interest, the figure the budget uses",
+                {"categories": ["Net Interest"]},
+            ),
+            PlanStep(
+                "treasury_get_interest_expense",
+                "Gross interest by fiscal year, with what is paid to trust funds",
+                {},
+            ),
+            PlanStep(
+                "treasury_get_interest_rates",
+                "The average rate paid on the debt",
+                {"security": "Total Interest-bearing Debt"},
+            ),
+        ),
+        (
+            "Net and gross interest differ by hundreds of billions. Say which one it is.",
+        ),
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",

@@ -7,11 +7,17 @@ from pydantic import ValidationError
 from unitedstats.bls import scripts as bls
 from unitedstats.core.errors import InvalidInput
 from unitedstats.reproduce.schemas import Language, ReproductionCode
+from unitedstats.treasury import scripts as treasury
 
 # Data tool -> function that takes the tool's own arguments and writes its scripts.
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "bls_get_series": bls.series_scripts,
     "bls_get_latest": bls.latest_scripts,
+    "treasury_get_debt": treasury.debt_scripts,
+    "treasury_get_budget": treasury.budget_scripts,
+    "treasury_get_budget_breakdown": treasury.breakdown_scripts,
+    "treasury_get_interest_rates": treasury.rates_scripts,
+    "treasury_get_interest_expense": treasury.interest_scripts,
 }
 
 

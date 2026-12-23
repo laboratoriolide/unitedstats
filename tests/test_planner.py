@@ -17,6 +17,12 @@ from unitedstats.server import mcp
         ("How many job openings are there?", "Job openings and quits"),
         ("What is employment in the US?", "Payroll jobs"),
         ("Are wages rising?", "Wages and hours"),
+        ("How big is the national debt?", "National debt"),
+        (
+            "What was the US deficit last year?",
+            "Federal budget: receipts, spending and the deficit",
+        ),
+        ("What are interest payments now?", "Interest on the national debt"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )

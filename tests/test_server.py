@@ -32,6 +32,11 @@ def test_three_entry_tools():
         ("find a series id", "bls_search_series"),
         ("R script to replicate", "reproduce_code"),
         ("figure before it was revised", "us_get_vintage"),
+        ("national debt", "treasury_get_debt"),
+        ("budget deficit", "treasury_get_budget"),
+        ("tariff revenue", "treasury_get_budget_breakdown"),
+        ("average rate on treasury bonds", "treasury_get_interest_rates"),
+        ("cost of debt service", "treasury_get_interest_expense"),
     ],
 )
 def test_search_finds_tools(query, expected):

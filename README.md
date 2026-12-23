@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS) only and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS) and the federal debt and budget from the Treasury, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -23,9 +23,14 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `bls_search_series` | Finds the series ID in a curated list of national headline indicators |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
+| `treasury_get_debt` | Returns the national debt by day, month end or fiscal year |
+| `treasury_get_budget` | Returns federal receipts, outlays and the deficit, by month or fiscal year |
+| `treasury_get_budget_breakdown` | Returns receipts by source and outlays by function |
+| `treasury_get_interest_rates` | Returns the average interest rate on the debt, by type of security |
+| `treasury_get_interest_expense` | Returns the interest paid on the debt, by month or fiscal year |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
-| `reproduce_code` | Writes a Python or R script that fetches the same data from BLS, with no key |
+| `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
 
 ## Run it
 
@@ -44,6 +49,21 @@ claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp united
 Without a key the BLS API allows 25 queries a day. A free key from <https://data.bls.gov/registrationEngine/> raises that to 500; set it as `BLS_API_KEY`. Results are cached for six hours.
 
 BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
+
+## Treasury data
+
+The Treasury tools read the [Fiscal Data](https://fiscaldata.treasury.gov/) API, which needs no key and may be reused freely. Results are cached for one hour.
+
+| Data | From |
+|---|---|
+| Debt by day | April 1993. The part held by the public, for every business day since April 2005 |
+| Debt by fiscal year | 1789 |
+| Receipts, outlays and deficit | October 2013 |
+| Receipts by source and outlays by function | March 2015 |
+| Average interest rates | January 2001 |
+| Interest expense | May 2010 |
+
+Each Monthly Treasury Statement revises earlier months. The tools use the newest statement that prints a period; `treasury_get_budget` also takes an older `statement`, so the archive below does not need copies.
 
 ## Past versions of figures
 
