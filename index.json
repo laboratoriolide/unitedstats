@@ -1,0 +1,14 @@
+{
+ "copies": [
+  {
+   "file_id": "bls-headline-series",
+   "source_url": "https://api.bls.gov/publicAPI/v1/timeseries/data/",
+   "blob": "archive-2026/bls-headline-series-20261223T153958Z.gz",
+   "sha256": "01b272a30e90d8c713fbbd538b084867e57c26284df2b8114316f93d5c97d455",
+   "size": 159196,
+   "retrieved_at": "2026-12-23T15:39:58.708319Z",
+   "last_seen_at": "2026-12-23T15:39:58.708319Z",
+   "last_modified": null
+  }
+ ]
+}
