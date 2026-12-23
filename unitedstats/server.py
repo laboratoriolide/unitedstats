@@ -11,6 +11,7 @@ from fastmcp.server.transforms.search import (
     serialize_tools_for_output_markdown,
 )
 
+from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -23,7 +24,8 @@ mcp = FastMCP(
         "finds a single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its series citation and "
         "reference period, and say when it is preliminary. Then offer "
-        "reproduce_code, which writes a Python or R script for the same data."
+        "reproduce_code, which writes a Python or R script for the same data. "
+        "us_get_vintage gives a figure as it stood on a past date."
     ),
 )
 for function in (
@@ -32,6 +34,8 @@ for function in (
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
+    archive.us_list_archive,
+    archive.us_get_vintage,
 ):
     mcp.add_tool(function)
 mcp.add_transform(

@@ -31,6 +31,7 @@ def test_three_entry_tools():
         ("current jobless rate", "bls_get_latest"),
         ("find a series id", "bls_search_series"),
         ("R script to replicate", "reproduce_code"),
+        ("figure before it was revised", "us_get_vintage"),
     ],
 )
 def test_search_finds_tools(query, expected):
