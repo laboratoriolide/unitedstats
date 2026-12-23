@@ -8,6 +8,7 @@ on:
     paths:
       - "unitedstats/bls/**"
       - "scripts/live_check.py"
+      - "benchmark/**"
       - ".github/workflows/live.yml"
 
 permissions:
@@ -26,3 +27,11 @@ jobs:
           r-base-core r-cran-dplyr r-cran-httr2 r-cran-jsonlite
       - run: uv sync --locked
       - run: uv run python scripts/live_check.py
+      - name: Benchmark questions
+        if: always()
+        shell: bash
+        run: |
+          uv run python -m benchmark --live live-bls.json | tee -a "$GITHUB_STEP_SUMMARY"
+      # The replies in one line, to copy into benchmark/replies/bls.json.
+      - run: tr -d '\n' < live-bls.json
+        if: always()
