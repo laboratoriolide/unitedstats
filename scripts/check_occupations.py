@@ -1,6 +1,6 @@
 """Ask BLS for the employment of every occupation in the list, and name those it lacks.
 
-Run it each May, when BLS publishes new estimates and may change the list. It takes 35
+Run it each May, when BLS publishes new estimates and may change the list. It takes 36
 queries and BLS allows 25 a day per address without a key, so it runs in two parts on
 two machines: python scripts/check_occupations.py 1, then 2.
 """

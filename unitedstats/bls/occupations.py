@@ -4,7 +4,7 @@ Codes and titles of the May 2025 estimates, read 2026-12-23 on
 bls.gov/oes/current/oes_stru.htm. That page came cut after 43-4141, so later rows were
 matched with bls.gov/news.release/ocwage.t01.htm and the May 2023 industry pages, which
 use the same list. BLS renews it each May: `scripts/check_occupations.py` asks the API
-for every code.
+for every code. Legislators (11-1031) are on that page but BLS has no series for them.
 """
 
 _LIST = """\
@@ -12,7 +12,6 @@ _LIST = """\
 11-0000 Management Occupations
 11-1011 Chief Executives
 11-1021 General and Operations Managers
-11-1031 Legislators
 11-2011 Advertising and Promotions Managers
 11-2021 Marketing Managers
 11-2022 Sales Managers

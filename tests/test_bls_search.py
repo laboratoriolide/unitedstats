@@ -115,13 +115,13 @@ def test_long_result_says_it_was_cut():
 
 def test_tables_agree():
     assert set(INDUSTRY_WORDS) <= set(INDUSTRIES)
-    assert len(STATES) == 51 and len(OCCUPATIONS) == 854
+    assert len(STATES) == 51 and len(OCCUPATIONS) == 853
 
 
 def test_yearly_series_is_cited_without_seasonal_adjustment(monkeypatch):
     cache.clear()
-    series_id = "OEUN000000000000029124213"
-    note = "This wage is above the highest one published."
+    series_id = "OEUN000000000000025202108"
+    note = "Reported as annual salaries."
     row = {"year": "2025", "period": "A01", "value": "-", "footnotes": [{"text": note}]}
 
     async def post(url, body):

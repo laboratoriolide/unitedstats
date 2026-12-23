@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       occupations:
-        description: Also ask BLS for every occupation (35 queries)
+        description: Also ask BLS for every occupation (36 queries)
         type: boolean
         default: false
   pull_request:

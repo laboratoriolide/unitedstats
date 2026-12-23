@@ -49,12 +49,8 @@ BUILT = [
     *(wages_id(measure, "29-1141") for measure in ("01", "04", "08", "13", "15")),
     wages_id("13", "29-1141", "48"),
     wages_id("13", "29-1141", "72"),
-    # No value, only a footnote: teachers have no hourly wage, and this wage is above
-    # the highest one BLS publishes.
+    # No value, only a footnote: teachers are paid by the year.
     wages_id("08", "25-2021"),
-    wages_id("15", "29-1242"),
-    # The only occupation with wages and no employment.
-    wages_id("04", "11-1031"),
 ]
 
 

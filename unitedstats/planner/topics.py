@@ -181,8 +181,8 @@ TOPICS = (
             (
                 "Wages by occupation (series starting with OE) are for May of the year "
                 "shown, before tax, and leave out the self-employed. Say whether you "
-                "give the median or the mean. A missing wage can mean that it is above "
-                "the highest one BLS publishes: read the footnote."
+                "give the median or the mean. Some occupations, such as teachers, have "
+                "yearly wages only: the footnote of a missing value says why."
             ),
             (
                 "For an occupation that no step names, call bls_search_series with it. "
