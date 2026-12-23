@@ -70,9 +70,10 @@ def parse(content: bytes) -> list[Place]:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
         text = content.decode("latin-1")
-    # The two files write this one name differently.
     heading, _, body = text.partition("\n")
-    names = heading.strip().replace("NPOPCHG_", "NPOPCHG").split(",")
+    # The state files write NPOPCHG_, and vintage 2021 wrote NATURALINC.
+    heading = heading.replace("NPOPCHG_", "NPOPCHG").replace("NATURALINC", "NATURALCHG")
+    names = heading.strip().split(",")
     years = [
         int(name.removeprefix("POPESTIMATE"))
         for name in names

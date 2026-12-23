@@ -42,7 +42,9 @@ def fetch(url):
         lines = content.decode("utf-8-sig").splitlines()
     except UnicodeDecodeError:
         lines = content.decode("latin-1").splitlines()
-    lines[0] = lines[0].replace("NPOPCHG_", "NPOPCHG")
+    # The state files write NPOPCHG_, and vintage 2021 wrote NATURALINC.
+    for old, new in [("NPOPCHG_", "NPOPCHG"), ("NATURALINC", "NATURALCHG")]:
+        lines[0] = lines[0].replace(old, new)
     return list(csv.DictReader(lines))
 
 
@@ -136,7 +138,10 @@ fetch <- function(url) {{
   }} else {{
     lines <- iconv(lines, "latin1", "UTF-8")
   }}
-  lines[1] <- gsub("NPOPCHG_", "NPOPCHG", sub("^\\ufeff", "", lines[1]))
+  # The state files write NPOPCHG_, and vintage 2021 wrote NATURALINC.
+  lines[1] <- sub("^\\ufeff", "", lines[1])
+  lines[1] <- gsub("NPOPCHG_", "NPOPCHG", lines[1])
+  lines[1] <- gsub("NATURALINC", "NATURALCHG", lines[1])
   read.csv(
     text = lines, colClasses = "character", check.names = FALSE, encoding = "UTF-8"
   )

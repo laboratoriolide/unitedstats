@@ -223,6 +223,7 @@ async def check_population() -> None:
             "min_population": 20000,
         },
         {"geographies": ["Doña Ana County, New Mexico", "Texas"], "years": [2025]},
+        {"geographies": ["all states", "Texas"], "years": [2021]},
     ]:
         arguments["vintage"] = max(arguments["years"])
         options = {k: v for k, v in arguments.items() if k != "geographies"}

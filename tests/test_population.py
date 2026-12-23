@@ -73,7 +73,16 @@ COUNTIES_2025 = table(COUNTY_CODES, "NPOPCHG", [2020, 2025], [
     (["050", 3, 7, "48", "301", "Texas", "Loving County"], 60, made_up(60, 30)),
 ])
 # fmt: on
+STATES_2021 = table(
+    STATE_CODES,
+    "NPOPCHG_",
+    [2020, 2021],
+    [
+        (["040", 3, 7, "48", "Texas"], 29145505, made_up(29200000, 9)),
+    ],
+).replace("NATURALCHG", "NATURALINC")  # as that vintage wrote it
 SERVED = {
+    "/2020-2021/state/totals/NST-EST2021-alldata.csv": STATES_2021.encode(),
     "/2020-2026/state/totals/NST-EST2026-ALLDATA.csv": STATES_2026.encode(),
     "/2020-2025/state/totals/NST-EST2025-ALLDATA.csv": STATES_2025.encode(),
     "/2020-2025/counties/totals/co-est2025-alldata.csv": COUNTIES_2025.encode(
@@ -224,6 +233,7 @@ def test_changed_layout_is_an_error(monkeypatch):
             "years": [2025],
             "vintage": 2025,
         },
+        {"geographies": ["Texas"], "years": [2020, 2021], "vintage": 2021},
         {
             "geographies": ["all counties"],
             "years": [2025],
