@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS) and three Census Bureau sources, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS) and four Census Bureau sources, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -27,6 +27,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
 | `census_get_report_table` | Returns a table of the yearly report Income in the United States |
+| `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
@@ -59,7 +60,10 @@ The Census tools read public files and need no key.
 | Goods trade by country | From 1985. Totals only, with no products and no services |
 | ACS 1-year | From 2021. Areas of 65,000 people or more |
 | ACS 5-year | From the period 2017-2021. The nation, regions, states and counties |
+| Population estimates | From 2020, for the nation, regions, divisions, states and counties. No cities, metro areas or Puerto Rico municipios |
 | Income report | The 12 tables of report P60-289, for 2025. Table 2 goes back to 1967 |
+
+Census publishes each new year of state population in December or January, and of counties in March. The server finds the newest files by itself.
 
 Each September, when Census publishes a new income report, update the `REPORT_` lines in `unitedstats/census/constants.py`.
 

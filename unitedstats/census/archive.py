@@ -1,6 +1,6 @@
 """The goods trade file, which Census overwrites every month with revisions.
 
-The ACS and income report files are not kept: each year has its own address, so a new
+The ACS, income report and population files are not kept: each year has its own address, so a new
 year does not replace an old one.
 """
 

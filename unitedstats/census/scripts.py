@@ -375,7 +375,7 @@ print(data)
 """
 
 
-def _header(what: str, tool: str, source: str) -> str:
+def script_header(what: str, tool: str, source: str) -> str:
     return (
         f"# {what}\n"
         f"# Written by UnitedStats ({tool}) on {datetime.now(UTC):%Y-%m-%d}\n"
@@ -384,12 +384,12 @@ def _header(what: str, tool: str, source: str) -> str:
     )
 
 
-def _r(values: list[str]) -> str:
+def r_strings(values: list[str]) -> str:
     return ", ".join(json.dumps(v) for v in values)
 
 
-def _r_pairs(pairs: list[tuple[str, str]]) -> str:
-    return ", ".join(f"c({_r(list(pair))})" for pair in pairs)
+def r_pairs(pairs: list[tuple[str, str]]) -> str:
+    return ", ".join(f"c({r_strings(list(pair))})" for pair in pairs)
 
 
 @validate_call(config=STRICT)
@@ -406,7 +406,7 @@ def trade_scripts(
         names = []
     monthly = frequency == "monthly"
     shared = {
-        "header": _header(
+        "header": script_header(
             f"U.S. trade in goods by partner, {frequency}",
             "census_get_trade",
             "U.S. Trade in Goods by Country",
@@ -424,7 +424,7 @@ def trade_scripts(
     )
     r = TRADE_R.format(
         **shared,
-        partners=_r(names),
+        partners=r_strings(names),
         start=start_year or "NA",
         end=end_year or "NA",
         r_loop=R_MONTHLY if monthly else R_ANNUAL,
@@ -458,7 +458,7 @@ def acs_scripts(
     selection = acs.read_geographies(geographies or ["United States"])
     names = [name.lower() for name in selection.names]
     shared = {
-        "header": _header(
+        "header": script_header(
             f"American Community Survey, {dataset} estimates",
             "census_get_acs",
             "ACS table-based summary file",
@@ -479,10 +479,10 @@ def acs_scripts(
     r = ACS_R.format(
         **shared,
         years=", ".join(f"{y}L" for y in ordered),
-        variables=_r_pairs(pairs),
-        names=_r(names),
-        geo_ids=_r(selection.geo_ids),
-        groups=_r_pairs(selection.groups),
+        variables=r_pairs(pairs),
+        names=r_strings(names),
+        geo_ids=r_strings(selection.geo_ids),
+        groups=r_pairs(selection.groups),
         r_lines=4500 if dataset == "5-year" else -1,
     )
     return ReproductionCode(
