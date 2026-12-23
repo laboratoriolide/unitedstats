@@ -22,6 +22,7 @@ from unitedstats.server import mcp
         ("What is core PCE inflation?", "Consumer spending and PCE inflation"),
         ("What is the saving rate?", "Personal income and saving"),
         ("Which states had the highest price levels?", "Price levels by state"),
+        ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
 def test_best_topic(question, label):

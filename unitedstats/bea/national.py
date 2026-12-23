@@ -1,16 +1,10 @@
-"""National income and product accounts, from BEA's flat files.
+"""National income and product accounts: the API's NIPA dataset."""
 
-SeriesRegister.txt says which series sits on each line of each table. The values are
-in one file per frequency, with one row per series and period.
-"""
-
-import asyncio
-import csv
 import re
+from datetime import UTC, datetime
 from typing import NamedTuple
 
-from unitedstats.bea import constants, request
-from unitedstats.bea.files import fetch, provenance
+from unitedstats.bea import api, constants, request
 from unitedstats.bea.schemas import (
     LineInfo,
     NationalResult,
@@ -18,6 +12,7 @@ from unitedstats.bea.schemas import (
     Observation,
     TableLines,
 )
+from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
 
 FREQUENCY_NAMES = {"A": "annual", "Q": "quarterly", "M": "monthly"}
@@ -26,100 +21,91 @@ FREQUENCY_NAMES = {"A": "annual", "Q": "quarterly", "M": "monthly"}
 class Line(NamedTuple):
     line: int
     label: str
-    code: str
-    metric: str
-    calculation: str
-    scale: str
+    series_code: str
+    units: str
+    values: dict[str, float | None]
 
 
-def units(line: Line, frequency: constants.Frequency | None = None) -> str:
-    if line.calculation.startswith("Percent change"):
-        # The register says "annual rate" for the series, and the annual file holds
-        # the plain change from year to year.
-        return "Percent change" if frequency == "A" else line.calculation
-    if line.metric in ("Ratio", "Current Dollar Ratios", "Chained Dollar Ratios"):
+class Table(NamedTuple):
+    lines: list[Line]
+    notes: list[str]
+    retrieved_at: datetime
+
+
+def units(metric: str, calculation: str, frequency: constants.Frequency) -> str:
+    """BEA gives a metric ('Current Dollars') and a calculation ('Level')."""
+    if calculation.startswith("Percent change"):
+        # BEA says "annual rate" for the series, but annual data hold the plain
+        # change from year to year.
+        return "Percent change" if frequency == "A" else calculation
+    if "Ratio" in metric:
         return "Percent, ratio or dollars per person, as the label or title says"
-    base = constants.LEVELS.get(line.metric)
-    if base is None:
-        return f"{line.metric}, in units of 10^{line.scale.lstrip('-')}"
-    return base if line.calculation == "Level" else f"{base}, change"
+    base = constants.LEVELS.get(metric, f"{metric}, as the table's notes say")
+    return base if calculation == "Level" else f"{base}, change"
 
 
-def period(text: str) -> str:
-    """'2026Q3' -> '2026-Q3', '2026M11' -> '2026-11', '2026' as it is."""
-    return text.replace("Q", "-Q").replace("M", "-")
+async def load(table: str, frequency: constants.Frequency) -> tuple[Table, bool]:
+    """Every line and period of a table, and whether it came from the cache."""
+    key = f"bea|{table}|{frequency}"
+    hit: Table | None = cache.get(key)
+    if hit is not None:
+        return hit, True
+    reply = await api.call(
+        "GetData",
+        datasetname="NIPA",
+        TableName=table,
+        Frequency=frequency,
+        Year="ALL",
+    )
+    lines: dict[int, Line] = {}
+    try:
+        for row in api.rows(reply.results, "Data"):
+            line = lines.setdefault(
+                int(row["LineNumber"]),
+                Line(
+                    int(row["LineNumber"]),
+                    row["LineDescription"].strip(),
+                    row["SeriesCode"],
+                    units(row["METRIC_NAME"], row["CL_UNIT"], frequency),
+                    {},
+                ),
+            )
+            line.values[api.period(row["TimePeriod"])] = api.number(row["DataValue"])
+    except (KeyError, ValueError) as exc:
+        raise UpstreamError("BEA answered in an unexpected shape.") from exc
+    if not lines:
+        raise NotFound(f"BEA has no {FREQUENCY_NAMES[frequency]} data for {table}.")
+    result = Table(
+        [lines[n] for n in sorted(lines)], api.notes(reply.results), reply.retrieved_at
+    )
+    cache.put(key, result, api.seconds_to_refresh(datetime.now(UTC)))
+    return result, False
 
 
-def read_tables(content: bytes) -> dict[str, str]:
-    """Table ID -> title."""
-    rows = list(csv.reader(content.decode("utf-8-sig").splitlines()))
-    if not rows or rows[0] != ["TableId", "TableTitle"]:
-        raise UpstreamError("BEA's list of tables has changed its layout.")
-    return {row[0]: row[1] for row in rows[1:] if len(row) == 2}
-
-
-def read_register(content: bytes) -> dict[str, list[Line]]:
-    """Table ID -> its lines, in table order."""
-    rows = csv.reader(content.decode("utf-8-sig").splitlines())
-    header = next(rows, [])
-    if header[:6] != [
-        "%SeriesCode",
-        "SeriesLabel",
-        "MetricName",
-        "CalculationType",
-        "DefaultScale",
-        "TableId:LineNo",
-    ]:
-        raise UpstreamError("BEA's list of series has changed its layout.")
-    tables: dict[str, list[Line]] = {}
-    for code, label, metric, calculation, scale, places, *_ in rows:
-        for place in places.split("|"):
-            table, _, number = place.partition(":")
-            if number.isdigit():
-                tables.setdefault(table, []).append(
-                    Line(int(number), label, code, metric, calculation, scale)
-                )
-    for lines in tables.values():
-        lines.sort()
-    return tables
-
-
-def read_values(content: bytes, code: str) -> dict[str, float | None]:
-    """Period -> value for one series. The file keeps each series' rows together."""
-    prefix = f"\n{code},".encode()
-    start = content.find(prefix)
-    values: dict[str, float | None] = {}
-    while start != -1 and content.startswith(prefix, start):
-        end = content.find(b"\n", start + 1)
-        row = content[start + 1 : end if end != -1 else None].decode()
-        _, when, text = next(csv.reader([row]))
-        try:
-            values[period(when)] = float(text.replace(",", ""))
-        except ValueError:
-            values[period(when)] = None
-        start = end
-    return values
-
-
-async def _table(table: str) -> tuple[str, str, list[Line]]:
-    table = request.national_table(table)
-    tables, _ = await fetch(constants.TABLE_REGISTER)
-    register, _ = await fetch(constants.SERIES_REGISTER)
-    title = read_tables(tables.content).get(table)
-    lines = (await asyncio.to_thread(read_register, register.content)).get(table)
-    if not title or not lines:
-        raise NotFound(f"BEA lists no table {table}. bea_search_tables finds them.")
-    return table, title, lines
+def _title(table: str, notes: list[str]) -> str:
+    # The notes start with the title, then the units and the date.
+    found = next((n for n in notes if n.startswith("Table ")), table)
+    return constants.NATIONAL_TABLES.get(table, found)
 
 
 async def get_lines(table: str) -> TableLines:
-    table, title, lines = await _table(table)
-    register, cached = await fetch(constants.SERIES_REGISTER)
+    table = request.national_table(table)
+    # Most tables have annual data; the monthly and some quarterly ones do not.
+    order: list[constants.Frequency] = ["A", "Q", "M"]
+    if "Month" in constants.NATIONAL_TABLES.get(table, ""):
+        order = ["M", "Q", "A"]
+    for frequency in order:
+        try:
+            data, cached = await load(table, frequency)
+            break
+        except NotFound:
+            if frequency == order[-1]:
+                raise
     return TableLines(
         table=table,
-        title=title,
-        lines=[LineInfo(line=x.line, label=x.label, units=units(x)) for x in lines],
-        provenance=provenance(constants.SERIES_REGISTER, register, cached),
+        title=_title(table, data.notes),
+        lines=[LineInfo(line=x.line, label=x.label, units=x.units) for x in data.lines],
+        provenance=api.provenance(data.retrieved_at, cached),
     )
 
 
@@ -129,7 +115,16 @@ async def get_table(
     frequency: constants.Frequency,
     window: request.Window,
 ) -> NationalResult:
-    table, title, found = await _table(table)
+    table = request.national_table(table)
+    name = FREQUENCY_NAMES[frequency]
+    try:
+        data, cached = await load(table, frequency)
+    except NotFound as exc:
+        raise NotFound(
+            f"{exc} That was {table}, {name}. Try another frequency (A, Q or M), or "
+            "bea_search_tables."
+        ) from exc
+    found = data.lines
     if lines:
         missing = sorted(set(lines) - {x.line for x in found})
         if missing:
@@ -139,20 +134,11 @@ async def get_table(
             )
         found = [x for x in found if x.line in lines]
 
-    url = f"{constants.NATIONAL_URL}NipaData{frequency}.txt"
-    file, cached = await fetch(url)
-    values = await asyncio.to_thread(
-        lambda: {x.code: read_values(file.content, x.code) for x in found}
-    )
     # Every line covers the same periods, so a line that ends early is not passed off
     # as current.
-    periods = window.keep(list({p for v in values.values() for p in v}))
-    name = FREQUENCY_NAMES[frequency]
+    periods = window.keep(list({p for x in found for p in x.values}))
     if not periods:
-        raise NotFound(
-            f"BEA has no {name} data for {table} in those periods. Try another "
-            "frequency (A, Q or M) or other years."
-        )
+        raise NotFound(f"BEA has no {name} data for {table} in those years.")
     if len(periods) * len(found) > constants.MAX_VALUES:
         raise InvalidInput(
             f"That is {len(periods) * len(found):,} values; the limit is "
@@ -162,12 +148,12 @@ async def get_table(
         NationalSeries(
             line=x.line,
             label=x.label,
-            units=units(x, frequency),
-            series_code=x.code,
+            units=x.units,
+            series_code=x.series_code,
             observations=[
-                Observation(period=p, value=values[x.code][p])
+                Observation(period=p, value=x.values[p])
                 for p in periods
-                if p in values[x.code]
+                if p in x.values
             ],
         )
         for x in found
@@ -179,21 +165,24 @@ async def get_table(
     ]
     if frequency != "A" and any(s.units.startswith("Millions of") for s in series):
         warnings.append(
-            "Unless the title or units say otherwise, BEA gives quarterly and monthly "
-            "flows such as GDP and income seasonally adjusted at annual rates: do not "
-            "add periods up."
+            "Unless the title, units or notes say otherwise, BEA gives quarterly and "
+            "monthly flows such as GDP and income seasonally adjusted at annual rates: "
+            "do not add periods up."
         )
-    dated = f"file of {file.last_modified:%Y-%m-%d}, " if file.last_modified else ""
+    title = _title(table, data.notes)
+    revised = re.search(r"LastRevised:\s*(\w+ \d+, \d{4})", " ".join(data.notes))
+    dated = f"last revised {revised[1]}, " if revised else ""
     return NationalResult(
         table=table,
         title=title,
-        file_date=file.last_modified,
+        last_revised=revised[1] if revised else None,
+        notes=data.notes,
         series=[s for s in series if s.observations],
         citation=(
             "U.S. Bureau of Economic Analysis, National Income and Product Accounts, "
-            f"{re.sub(r'[.]$', '', title)}, {name}, {dated}{url}, "
-            f"retrieved {file.retrieved_at:%Y-%m-%d}."
+            f"{title.rstrip('.')}, {name}, {dated}BEA Data API, "
+            f"retrieved {data.retrieved_at:%Y-%m-%d}."
         ),
         warnings=warnings,
-        provenance=provenance(url, file, cached),
+        provenance=api.provenance(data.retrieved_at, cached),
     )

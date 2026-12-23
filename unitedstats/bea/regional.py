@@ -1,19 +1,11 @@
-"""State accounts, from the zip files on BEA's regional download page.
+"""State accounts: the API's Regional dataset. One request returns one line of a table
+for every state and period."""
 
-Each table is a CSV with one row per area and line and one column per period, then a
-few lines of notes. Its footnotes are in an HTML file next to it.
-"""
-
-import asyncio
-import csv
-import html
-import io
 import re
-import zipfile
+from datetime import UTC, datetime
 from typing import NamedTuple
 
-from unitedstats.bea import constants, request
-from unitedstats.bea.files import fetch, provenance
+from unitedstats.bea import api, constants, request
 from unitedstats.bea.schemas import (
     Area,
     LineInfo,
@@ -21,85 +13,18 @@ from unitedstats.bea.schemas import (
     StateResult,
     TableLines,
 )
+from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
 
-ID_COLUMNS = [
-    "GeoFIPS",
-    "GeoName",
-    "Region",
-    "TableName",
-    "LineCode",
-    "IndustryClassification",
-    "Description",
-    "Unit",
-]
 
-
-class Table(NamedTuple):
-    title: str
+class Line(NamedTuple):
+    label: str
+    units: str
     last_updated: str | None
-    footnotes: dict[str, str]  # '1' or '(NA)' -> text
-    title_note: str | None  # the footnote number on the title
-    periods: list[str]
-    rows: list[list[str]]
-
-
-def read_table(content: bytes, table: str) -> Table:
-    try:
-        archive = zipfile.ZipFile(io.BytesIO(content))
-    except zipfile.BadZipFile as exc:
-        raise UpstreamError(f"BEA's file for {table} is not a zip file.") from exc
-    # State-only tables end in _STATE; the rest have one file with every area.
-    pattern = re.compile(rf"{table}_(_ALL_AREAS|STATE)_\d{{4}}_\d{{4}}\.csv")
-    name = next((n for n in archive.namelist() if pattern.fullmatch(n)), None)
-    if name is None:
-        raise NotFound(f"BEA's zip file has no table {table}.")
-    lines = csv.reader(
-        io.StringIO(archive.read(name).decode("utf-8-sig")), skipinitialspace=True
-    )
-    header = next(lines, [])
-    if header[:8] != ID_COLUMNS:
-        raise UpstreamError(f"BEA's table {table} has changed its layout.")
-    rows, notes = [], []
-    for row in lines:
-        if len(row) == len(header):
-            rows.append(row)
-        elif row:
-            notes.append(row[0].strip())
-
-    title = next((n for n in notes if n.startswith(f"{table}: ")), f"{table}: ")
-    title = title.removeprefix(f"{table}: ")
-    marker = re.search(r"\s(\d+)\.$", title)
-    page = f"{table}__Footnotes.html"
-    text = archive.read(page).decode("utf-8-sig") if page in archive.namelist() else ""
-    footnotes = {
-        key: " ".join(html.unescape(note).split())
-        for key, note in re.findall(
-            r"(?s)<LI>\s*(\d+|\([A-Z]+\))\.?&nbsp;(.*?)</LI>", text
-        )
-    }
-    updated = next((n for n in notes if n.startswith("Last updated: ")), "")
-    return Table(
-        title=title[: marker.start()] if marker else title,
-        last_updated=" ".join(updated.removeprefix("Last updated: ").split()) or None,
-        footnotes=footnotes,
-        title_note=marker[1] if marker else None,
-        periods=[p.replace(":", "-") for p in header[8:]],
-        rows=rows,
-    )
-
-
-def split_label(text: str) -> tuple[str, str | None]:
-    """'Real PCE 3/' -> ('Real PCE', '3'), the number of its footnote."""
-    match = re.fullmatch(r"\s*(.*?)(?:\s+(\d+)/)?\s*", text)
-    return (match[1], match[2]) if match else (text.strip(), None)
-
-
-def _number(text: str) -> float | None:
-    try:
-        return float(text)
-    except ValueError:
-        return None
+    notes: list[str]
+    # Area -> period -> what BEA prints: a number, or a code such as (NA).
+    areas: dict[str, dict[str, str]]
+    retrieved_at: datetime
 
 
 def _change(new: float | None, old: float | None) -> float | None:
@@ -108,28 +33,83 @@ def _change(new: float | None, old: float | None) -> float | None:
     return round(100 * (new / old - 1), 1)
 
 
-async def _table(table: str) -> tuple[str, str, Table]:
-    table, zip_name = request.regional_table(table)
-    url = f"{constants.REGIONAL_URL}{zip_name}.zip"
-    file, _ = await fetch(url)
-    return table, url, await asyncio.to_thread(read_table, file.content, table)
+def _clean(label: str, table: str) -> str:
+    """'[SARPP] RPPs: All items 1/' -> 'RPPs: All items'."""
+    label = label.strip().removeprefix(f"[{table}]").strip()
+    return re.sub(r"\s+\d+/$", "", label)
+
+
+async def load(table: str, line: int) -> tuple[Line, bool]:
+    key = f"bea|{table}|{line}"
+    hit: Line | None = cache.get(key)
+    if hit is not None:
+        return hit, True
+    reply = await api.call(
+        "GetData",
+        datasetname="Regional",
+        TableName=table,
+        LineCode=str(line),
+        GeoFips="STATE",
+        Year="ALL",
+    )
+    results = reply.results
+    areas: dict[str, dict[str, str]] = {}
+    units = str(results.get("UnitOfMeasure") or "")
+    try:
+        for row in api.rows(results, "Data"):
+            # An asterisk after the name points to a note about Alaska and Hawaii.
+            area = areas.setdefault(row["GeoName"].rstrip(" *"), {})
+            area[api.period(row["TimePeriod"])] = str(row["DataValue"]).strip()
+            units = units or row["CL_UNIT"]
+    except KeyError as exc:
+        raise UpstreamError("BEA answered in an unexpected shape.") from exc
+    if not areas:
+        raise NotFound(f"BEA has no data for line {line} of {table}.")
+    texts = api.notes(results)
+    updated = next((t for t in texts if t.startswith("Last updated:")), "")
+    result = Line(
+        label=_clean(str(results.get("Statistic") or f"Line {line}"), table),
+        units=units,
+        last_updated=updated.removeprefix("Last updated:").strip() or None,
+        notes=[t for t in texts if t != updated],
+        areas=areas,
+        retrieved_at=reply.retrieved_at,
+    )
+    cache.put(key, result, api.seconds_to_refresh(datetime.now(UTC)))
+    return result, False
+
+
+def _title(table: str) -> str:
+    return constants.REGIONAL_TABLES.get(table, (table,))[0]
 
 
 async def get_lines(table: str) -> TableLines:
-    table, url, data = await _table(table)
-    file, cached = await fetch(url)
-    lines = {
-        int(row[4]): LineInfo(
-            line=int(row[4]), label=split_label(row[6])[0], units=row[7]
-        )
-        for row in data.rows
-    }
-    return TableLines(
-        table=table,
-        title=data.title,
-        lines=list(lines.values()),
-        provenance=provenance(url, file, cached),
+    table = request.regional_table(table)
+    key = f"bea|{table}|lines"
+    hit: TableLines | None = cache.get(key)
+    if hit is not None:
+        return hit
+    reply = await api.call(
+        "GetParameterValuesFiltered",
+        datasetname="Regional",
+        TargetParameter="LineCode",
+        TableName=table,
     )
+    lines = [
+        LineInfo(line=int(row["Key"]), label=_clean(str(row["Desc"]), table))
+        for row in api.rows(reply.results, "ParamValue")
+        if str(row.get("Key", "")).isdigit()
+    ]
+    if not lines:
+        raise NotFound(f"BEA lists no lines for {table}.")
+    result = TableLines(
+        table=table,
+        title=_title(table),
+        lines=sorted(lines, key=lambda x: x.line),
+        provenance=api.provenance(reply.retrieved_at, cached=False),
+    )
+    cache.put(key, result, api.seconds_to_refresh(datetime.now(UTC)))
+    return result
 
 
 async def get_states(
@@ -140,50 +120,46 @@ async def get_states(
     percent_change: bool,
 ) -> StateResult:
     wanted = request.areas(states)
-    table, url, data = await _table(table)
-    file, cached = await fetch(url)
-    # An asterisk after the name points to a note about Alaska and Hawaii.
-    rows = {
-        row[1].rstrip(" *"): row for row in data.rows if row[4].strip() == str(line)
-    }
-    if not rows:
-        raise InvalidInput(f"{table} has no line {line}. bea_list_lines shows them.")
-    first = next(iter(rows.values()))
-    label, marker = split_label(first[6])
-    units = first[7]
-    if percent_change and units.startswith("Percent"):
+    table = request.regional_table(table)
+    try:
+        data, cached = await load(table, line)
+    except NotFound as exc:
+        raise NotFound(
+            f"{exc} That was line {line} of {table}. bea_list_lines shows its lines."
+        ) from exc
+    if percent_change and data.units.startswith("Percent"):
         raise InvalidInput(f"Line {line} of {table} is already a change or a share.")
 
-    kept = window.keep(data.periods)
+    periods = sorted({p for values in data.areas.values() for p in values})
+    kept = window.keep(periods)
     if not kept:
-        raise NotFound(f"{table} covers {data.periods[0]} to {data.periods[-1]}.")
-    names = wanted or [n for n in rows if n in constants.STATES.values()]
+        raise NotFound(f"{table} covers {periods[0]} to {periods[-1]}.")
+    names = wanted or [n for n in data.areas if n in constants.STATES.values()]
     if len(names) * len(kept) > constants.MAX_VALUES:
         raise InvalidInput(
             f"That is {len(names) * len(kept):,} values; the limit is "
             f"{constants.MAX_VALUES:,}. Choose states or fewer periods."
         )
 
-    codes = set()
+    before = dict(zip(periods[1:], periods[:-1], strict=True))
     areas = []
     for name in names:
-        if name not in rows:
+        values = data.areas.get(name)
+        if values is None:
             continue
-        cells = [c.strip() for c in rows[name][8:]]
         observations = []
         for p in kept:
-            i = data.periods.index(p)
-            value = _number(cells[i])
-            if value is None:
-                codes.add(cells[i])
+            text = values.get(p, "")
+            value = api.number(text)
+            change = None
+            if percent_change and p in before:
+                change = _change(value, api.number(values.get(before[p], "")))
             observations.append(
                 StateObservation(
                     period=p,
                     value=value,
-                    percent_change=_change(value, _number(cells[i - 1]))
-                    if percent_change and i
-                    else None,
-                    note=cells[i] if value is None else None,
+                    percent_change=change,
+                    note=(text or "No row for this period") if value is None else None,
                 )
             )
         areas.append(Area(area=name, observations=observations))
@@ -197,36 +173,32 @@ async def get_states(
 
         areas.sort(key=rank)
 
-    warnings = [f"{table} has no data for {n}." for n in names if n not in rows]
-    if len(kept) > 1 or percent_change:
-        if "RPPs" in label:
-            warnings.append(
-                "Each year's price parities are relative to that year's US average, so "
-                "a change between years is not inflation. For that use SAIRPD."
-            )
-        if table.startswith("SQ") and percent_change:
-            warnings.append(
-                "percent_change is the change over one quarter, not the annual rate "
-                "BEA uses in its headlines."
-            )
-    notes = [data.footnotes.get(n or "") for n in (data.title_note, marker)]
-    notes += [
-        f"{c} {data.footnotes.get(c, 'BEA prints no number')}" for c in sorted(codes)
-    ]
+    warnings = [f"{table} has no data for {n}." for n in names if n not in data.areas]
+    if table == "SARPP" and (len(kept) > 1 or percent_change):
+        warnings.append(
+            "Each year's price parities are relative to that year's US average, so a "
+            "change between years is not inflation. For that use SAIRPD."
+        )
+    if table.startswith("SQ") and percent_change:
+        warnings.append(
+            "percent_change is the change over one quarter, not the annual rate BEA "
+            "uses in its headlines."
+        )
+    updated = (data.last_updated or "").split("--")[0].strip(" .")
+    dated = f"last updated {updated}, " if updated else ""
     return StateResult(
         table=table,
-        title=data.title,
+        title=_title(table),
         line=line,
-        label=label,
-        units=units,
+        label=data.label,
+        units=data.units,
         last_updated=data.last_updated,
-        footnotes=[n for n in notes if n],
+        notes=data.notes,
         areas=areas,
         citation=(
-            f"U.S. Bureau of Economic Analysis, {table}: {data.title}, line {line}, "
-            f"last updated {(data.last_updated or 'on an unknown date').split('--')[0]}"
-            f", {url}, retrieved {file.retrieved_at:%Y-%m-%d}."
-        ).replace(".,", ","),
+            f"U.S. Bureau of Economic Analysis, {table}: {_title(table)}, line {line}, "
+            f"{dated}BEA Data API, retrieved {data.retrieved_at:%Y-%m-%d}."
+        ),
         warnings=warnings,
-        provenance=provenance(url, file, cached),
+        provenance=api.provenance(data.retrieved_at, cached),
     )

@@ -27,7 +27,9 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `bea_list_lines` | Lists the numbered lines of a BEA table, with units |
 | `bea_get_table` | Returns GDP, income, spending and PCE price figures for the nation |
 | `bea_get_state_data` | Returns income, GDP, spending or price levels by state, ranked |
-| `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
+| `us_list_archive` | Lists the files kept with their past versions, and since when |
+| `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
+| `reproduce_code` | Writes a Python or R script that fetches the same data from the agency. BLS scripts need no key; BEA scripts need your own free one |
 
 ## Run it
 
@@ -47,13 +49,23 @@ Without a key the BLS API allows 25 queries a day. A free key from <https://data
 
 BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
 
-## BEA files
+## BEA key
 
-No key is needed. The server reads the files BEA publishes at <https://apps.bea.gov>: one file of values per frequency for the national accounts, and one zip per group of state tables. It downloads a file the first time a question needs it and keeps it in memory until 14:00 UTC, so BEA gets at most one request per file per day from each running server. With every file in use that takes about 150 MB of memory.
+The BEA tools use the BEA Data API, which needs a free key. Get one at <https://apps.bea.gov/API/signup/> and set it as `BEA_API_KEY`. The other tools work without it. BEA allows each key 100 requests and 100 MB a minute, shared by everyone using the server. Results are kept in memory until 14:00 UTC, after BEA's 8:30 a.m. release.
 
-BEA's [robots.txt](https://apps.bea.gov/robots.txt) asks automated clients to stay off these addresses, although its open data page offers the files for download. Settle that with BEA before running a public server. For the same reason the "Live BEA check" workflow runs only by hand.
+The key travels in the request address, so it is kept out of error messages, citations and results, and the scripts from `reproduce_code` read it from the same variable. The API gives current figures only; BEA replaces them at each release.
 
-The files hold current figures only. BEA replaces them at each release.
+This product uses the Bureau of Economic Analysis (BEA) Data API but is not endorsed or certified by BEA.
+
+## Past versions of figures
+
+Agencies replace old figures when they revise them. The `Archive` workflow downloads the files listed in `unitedstats/archive/files.py` twice a day and keeps a dated copy of each one that changed. The copies are attached to one GitHub release per year (`archive-2026`), and the index is `index.json` on the `archive` branch. The server reads both with no account.
+
+- The archive starts with its first copy. It cannot answer for earlier dates, and `us_get_vintage` says so.
+- BLS blocks automated downloads of its files from cloud machines, so the BLS copy is the API's reply for the headline series, with ten years of data.
+- If a file fails to download or its layout changes, the workflow run fails. The other files are still kept.
+
+To keep copies in your own folder, run `uv run python -m unitedstats.archive.collect FOLDER` and set `UNITEDSTATS_ARCHIVE_DIR` to that folder.
 
 ## Adding an agency
 
@@ -62,6 +74,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
 3. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
+4. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 

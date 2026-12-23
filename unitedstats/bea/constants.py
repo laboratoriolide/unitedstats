@@ -1,15 +1,15 @@
+import csv
 import re
+from pathlib import Path
 from typing import Literal
 
 Frequency = Literal["A", "Q", "M"]
 
-NATIONAL_URL = "https://apps.bea.gov/national/Release/TXT/"
-REGIONAL_URL = "https://apps.bea.gov/regional/zip/"
-TABLE_REGISTER = f"{NATIONAL_URL}TablesRegister.txt"
-SERIES_REGISTER = f"{NATIONAL_URL}SeriesRegister.txt"
+API_URL = "https://apps.bea.gov/api/data"
+SIGNUP_URL = "https://apps.bea.gov/API/signup/"
 
-# BEA releases at 8:30 a.m. Eastern. Files are kept until 14:00 UTC, after the release
-# all year round, so each is downloaded at most once a day.
+# BEA releases at 8:30 a.m. Eastern. Results are kept until 14:00 UTC, after the
+# release all year round.
 REFRESH_HOUR_UTC = 14
 # Observations per call, so a result stays readable.
 MAX_VALUES = 3_000
@@ -17,7 +17,17 @@ MAX_VALUES = 3_000
 # bea.gov/help/faq/145, read 2026-12-22.
 LICENCE = "Public domain. BEA asks to be cited as the source."
 
-# Unit of a national series, from the register's metric, calculation and scale.
+# apps.bea.gov/API/_pdf/bea_api_tos.pdf, read 2026-12-23.
+NOTICE = (
+    "This product uses the Bureau of Economic Analysis (BEA) Data API but is not "
+    "endorsed or certified by BEA."
+)
+
+# Titles of the national tables, read 2026-12-23, so search needs no key.
+with (Path(__file__).parent / "national_tables.csv").open(encoding="utf-8") as file:
+    NATIONAL_TABLES = {r["TableId"]: r["TableTitle"] for r in csv.DictReader(file)}
+
+# Unit of a national level, from its metric. BEA prints dollars in millions.
 LEVELS = {
     "Current Dollars": "Millions of dollars",
     "Current Dollars (Period Rate)": "Millions of dollars, not at an annual rate",
@@ -35,7 +45,7 @@ LEVELS = {
     "Chained Dollar IPDs": "Index",
 }
 
-# Regional tables: names from the files themselves, read 2026-12-23. The words after
+# Regional tables: BEA's own names, read 2026-12-23. The words after
 # the bar are only for search.
 REGIONAL_TABLES = {
     key: tuple(part.strip() for part in text.split("|"))

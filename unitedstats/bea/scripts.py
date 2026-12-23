@@ -1,7 +1,8 @@
 """Python and R scripts for the BEA tools.
 
-They download the same published files, which need no key. The table, the lines and
-the area names are checked first, so nothing a caller types can become code.
+They call the same API with the reader's own key, taken from BEA_API_KEY and never
+written into the script. The table, the lines and the area names are checked first, so
+nothing a caller types can become code.
 """
 
 import json
@@ -14,185 +15,124 @@ from unitedstats.reproduce.schemas import ReproductionCode, Script
 
 STRICT = ConfigDict(extra="forbid")
 
-PYTHON_NATIONAL = """\
+# Both scripts drop the part of the reply that repeats the request, because it holds the
+# key, before they save it.
+PYTHON_FETCH = """\
 {header}
 # 0. Setup ----
 
-import csv
+import json
+import os
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import polars as pl
 
+KEY = os.environ["BEA_API_KEY"]
 URL = "{url}"
-TABLE = "{table}"
-LINES = {lines}  # an empty list keeps every line
-FREQUENCY = "{frequency}"
+REQUEST = {request}
+{settings}
+# 1. Fetch, keeping the raw reply without the key ----
 
-# 1. Download, keeping the raw files ----
-
+query = urllib.parse.urlencode({{"UserID": KEY, **REQUEST}})
+request = urllib.request.Request(
+    f"{{URL}}?{{query}}", headers={{"User-Agent": "unitedstats-script"}}
+)
+with urllib.request.urlopen(request, timeout=120) as response:
+    results = json.load(response)["BEAAPI"].get("Results", {{}})
+if not results.get("Data"):
+    raise SystemExit(f"BEA sent no data: {{results.get('Error')}}")
 raw_dir = Path("data/raw")
 raw_dir.mkdir(parents=True, exist_ok=True)
+(raw_dir / "bea_{table}.json").write_text(json.dumps(results))
 
+# 2. Prepare ----
 
-def download(name):
-    path = raw_dir / name
-    request = urllib.request.Request(
-        URL + name, headers={{"User-Agent": "unitedstats-script"}}
-    )
-    with urllib.request.urlopen(request, timeout=120) as response:
-        path.write_bytes(response.read())
-    return path
+"""
 
+R_FETCH = """\
+{header}
+# 0. Setup ----
 
-register_path = download("SeriesRegister.txt")
-values_path = download(f"NipaData{{FREQUENCY}}.txt")
+library(dplyr)
+library(httr2)
+library(jsonlite)
 
-# 2. Find the series on each line of the table ----
+key <- Sys.getenv("BEA_API_KEY")
+url <- "{url}"
+{settings}
+# 1. Fetch, keeping the raw reply without the key ----
 
-places = []
-with open(register_path, encoding="utf-8-sig", newline="") as file:
-    for row in csv.DictReader(file):
-        for place in row["TableId:LineNo"].split("|"):
-            table, _, line = place.partition(":")
-            if table == TABLE and (not LINES or int(line) in LINES):
-                places.append(
-                    {{
-                        "line": int(line),
-                        "label": row["SeriesLabel"],
-                        "series_code": row["%SeriesCode"],
-                    }}
-                )
-series = pl.DataFrame(places)
+reply <- request(url) |>
+  req_user_agent("unitedstats-script") |>
+  req_url_query(
+    UserID = key,
+{request}
+  ) |>
+  req_perform() |>
+  resp_body_string() |>
+  fromJSON()
+results <- reply$BEAAPI$Results
+if (is.null(results$Data)) {{
+  stop("BEA sent no data: ", toJSON(results$Error, auto_unbox = TRUE))
+}}
+dir.create("data/raw", recursive = TRUE, showWarnings = FALSE)
+write_json(results, "data/raw/bea_{table}.json", auto_unbox = TRUE)
 
-# 3. Read the values ----
+# 2. Prepare ----
 
-data = (
-    pl.read_csv(values_path, infer_schema=False)
-    .rename({{"%SeriesCode": "series_code", "Period": "period", "Value": "value"}})
-    .join(series, on="series_code")
-    .with_columns(
-        # 2026Q3 becomes 2026-Q3, and 2026M11 becomes 2026-11.
-        pl.col("period").str.replace("Q", "-Q").str.replace("M", "-"),
-        pl.col("value").str.replace_all(",", "").cast(pl.Float64, strict=False),
-    )
-    .select("line", "label", "series_code", "period", "value")
-)
+"""
+
+PYTHON_NATIONAL = """\
+data = pl.DataFrame(
+    [
+        {{
+            "line": int(row["LineNumber"]),
+            "label": row["LineDescription"],
+            "series_code": row["SeriesCode"],
+            # 2026Q3 becomes 2026-Q3, and 2026M11 becomes 2026-11.
+            "period": row["TimePeriod"].replace("Q", "-Q").replace("M", "-"),
+            "value": row["DataValue"].replace(",", ""),
+        }}
+        for row in results["Data"]
+        if not LINES or int(row["LineNumber"]) in LINES
+    ]
+).with_columns(pl.col("value").cast(pl.Float64, strict=False))
 {keep}data = data.sort(["line", "period"], descending=[False, True])
 print(data)
 """
 
 R_NATIONAL = """\
-{header}
-# 0. Setup ----
-
-library(dplyr)
-
-url <- "{url}"
-table_id <- "{table}"
-lines <- {lines}  # an empty vector keeps every line
-frequency <- "{frequency}"
-
-# 1. Download, keeping the raw files ----
-
-options(timeout = 300)
-dir.create("data/raw", recursive = TRUE, showWarnings = FALSE)
-
-download <- function(name) {{
-  path <- file.path("data/raw", name)
-  download.file(paste0(url, name), path, mode = "wb", quiet = TRUE)
-  path
-}}
-
-register_path <- download("SeriesRegister.txt")
-values_path <- download(paste0("NipaData", frequency, ".txt"))
-
-# 2. Find the series on each line of the table ----
-
-register <- read.csv(register_path, colClasses = "character", check.names = FALSE)
-places <- strsplit(register[["TableId:LineNo"]], "|", fixed = TRUE)
-row <- rep(seq_along(places), lengths(places))
-series <- tibble(
-  place = unlist(places),
-  label = register$SeriesLabel[row],
-  series_code = register[["%SeriesCode"]][row]
-) |>
-  filter(startsWith(place, paste0(table_id, ":"))) |>
-  mutate(line = as.integer(sub(".*:", "", place))) |>
-  filter(length(lines) == 0 | line %in% lines)
-
-# 3. Read the values ----
-
-data <- read.csv(values_path, colClasses = "character", check.names = FALSE) |>
-  as_tibble() |>
-  rename(series_code = "%SeriesCode", period = Period, value = Value) |>
-  inner_join(series, by = "series_code", relationship = "many-to-many") |>
-  mutate(
+data <- as_tibble(results$Data) |>
+  transmute(
+    line = as.integer(LineNumber),
+    label = LineDescription,
+    series_code = SeriesCode,
     # 2026Q3 becomes 2026-Q3, and 2026M11 becomes 2026-11.
-    period = sub("M", "-", sub("Q", "-Q", period)),
-    value = suppressWarnings(as.numeric(gsub(",", "", value)))
+    period = sub("M", "-", sub("Q", "-Q", TimePeriod)),
+    value = suppressWarnings(as.numeric(gsub(",", "", DataValue)))
   ) |>
-  select(line, label, series_code, period, value)
+  filter(length(lines) == 0 | line %in% lines)
 {keep}data <- arrange(data, line, desc(period))
 print(data)
 """
 
 PYTHON_STATE = """\
-{header}
-# 0. Setup ----
-
-import csv
-import io
-import urllib.request
-import zipfile
-from pathlib import Path
-
-import polars as pl
-
-URL = "{url}"
-TABLE = "{table}"
-LINE = "{line}"
-AREAS = {areas}
-
-# 1. Download, keeping the raw file ----
-
-raw_dir = Path("data/raw")
-raw_dir.mkdir(parents=True, exist_ok=True)
-path = raw_dir / URL.split("/")[-1]
-request = urllib.request.Request(URL, headers={{"User-Agent": "unitedstats-script"}})
-with urllib.request.urlopen(request, timeout=120) as response:
-    path.write_bytes(response.read())
-
-# 2. Read the line ----
-
-with zipfile.ZipFile(path) as archive:
-    # State-only tables end in _STATE; the rest have one file with every area.
-    name = next(
-        n
-        for n in archive.namelist()
-        if n.startswith((f"{{TABLE}}__ALL_AREAS_", f"{{TABLE}}_STATE_"))
-    )
-    text = archive.read(name).decode("utf-8-sig")
-rows = csv.reader(io.StringIO(text), skipinitialspace=True)
-header = next(rows)
-records = []
-for row in rows:
-    # The last rows of the file are notes, with a single cell.
-    if len(row) != len(header) or row[4].strip() != LINE:
-        continue
-    area = row[1].rstrip(" *")
-    if area in AREAS:
-        for period, value in zip(header[8:], row[8:]):
-            records.append(
-                {{"area": area, "period": period.replace(":", "-"), "value": value}}
-            )
-
-# 3. Prepare ----
-
 # BEA writes codes such as (NA) where it gives no number; they become null.
 data = (
-    pl.DataFrame(records)
-    .with_columns(pl.col("value").str.strip_chars().cast(pl.Float64, strict=False))
+    pl.DataFrame(
+        [
+            {{
+                "area": row["GeoName"].rstrip(" *"),
+                "period": row["TimePeriod"].replace("Q", "-Q"),
+                "value": row["DataValue"].replace(",", ""),
+            }}
+            for row in results["Data"]
+        ]
+    )
+    .with_columns(pl.col("value").cast(pl.Float64, strict=False))
+    .filter(pl.col("area").is_in(AREAS))
     .sort(["area", "period"])
 )
 {change}{keep}data = data.sort(["period", "value"], descending=True, nulls_last=True)
@@ -200,50 +140,14 @@ print(data)
 """
 
 R_STATE = """\
-{header}
-# 0. Setup ----
-
-library(dplyr)
-
-url <- "{url}"
-table_id <- "{table}"
-line <- "{line}"
-areas <- {areas}
-
-# 1. Download, keeping the raw file ----
-
-options(timeout = 300)
-dir.create("data/raw", recursive = TRUE, showWarnings = FALSE)
-path <- file.path("data/raw", basename(url))
-download.file(url, path, mode = "wb", quiet = TRUE)
-
-# 2. Read the line ----
-
-# State-only tables end in _STATE; the rest have one file with every area.
-files <- unzip(path, list = TRUE)$Name
-name <- grep(paste0("^", table_id, "_(_ALL_AREAS|STATE)_"), files, value = TRUE)
-text <- readLines(unz(path, name[1]), warn = FALSE)
-closeAllConnections()
-# Data rows start with a space and a quoted area code; the notes do not.
-rows <- sub("^ ", "", text[c(TRUE, startsWith(text[-1], " \\""))])
-wide <- read.csv(
-  text = rows,
-  colClasses = "character", check.names = FALSE, strip.white = TRUE
-)
-wide$area <- sub("[ *]+$", "", wide$GeoName)
-wide <- wide[wide$LineCode == line & wide$area %in% areas, ]
-
-# 3. Prepare ----
-
 # BEA writes codes such as (NA) where it gives no number; they become NA.
-periods <- setdiff(names(wide)[-(1:8)], "area")
-data <- bind_rows(lapply(periods, function(name) {{
-  tibble(
-    area = wide$area,
-    period = sub(":", "-", name),
-    value = suppressWarnings(as.numeric(wide[[name]]))
-  )
-}})) |>
+data <- as_tibble(results$Data) |>
+  transmute(
+    area = sub("[ *]+$", "", GeoName),
+    period = sub("Q", "-Q", TimePeriod),
+    value = suppressWarnings(as.numeric(gsub(",", "", DataValue)))
+  ) |>
+  filter(area %in% areas) |>
   arrange(area, period)
 {change}{keep}data <- arrange(data, desc(period), desc(value))
 print(data)
@@ -293,29 +197,49 @@ def _keep(window: request.Window) -> tuple[str, str]:
     )
 
 
-def _header(tool: str, table: str) -> str:
-    return (
+def _result(
+    tool: str,
+    table: str,
+    params: dict[str, str],
+    settings: tuple[str, str],
+    bodies: tuple[str, str],
+    notes: list[str],
+) -> ReproductionCode:
+    header = (
         f"# BEA table {table}\n"
         f"# Written by UnitedStats ({tool}) on {datetime.now(UTC):%Y-%m-%d}\n"
-        "# Source: U.S. Bureau of Economic Analysis, published files (no key)\n"
-        "# Output: `data`, and the raw files in data/raw/\n"
+        "# Source: U.S. Bureau of Economic Analysis, BEA Data API\n"
+        f"# Needs your own free key in BEA_API_KEY: {constants.SIGNUP_URL}\n"
+        "# Output: `data`, and the raw reply in data/raw/\n"
     )
-
-
-def _result(
-    tool: str, url: str, python: str, r: str, notes: list[str]
-) -> ReproductionCode:
+    shared = {"header": header, "url": constants.API_URL, "table": table}
+    params = {"method": "GetData", **params, "ResultFormat": "JSON"}
+    python = PYTHON_FETCH.format(
+        **shared,
+        request=json.dumps(params, indent=4).replace('"\n}', '",\n}'),
+        settings=settings[0],
+    )
+    r = R_FETCH.format(
+        **shared,
+        request=",\n".join(f'    {k} = "{v}"' for k, v in params.items()),
+        settings=settings[1],
+    )
     return ReproductionCode(
         tool=tool,
-        source_url=url,
+        source_url=constants.API_URL,
         scripts=[
-            Script(language="python", code=python, packages=["polars"]),
-            Script(language="r", code=r, packages=["dplyr"]),
+            Script(language="python", code=python + bodies[0], packages=["polars"]),
+            Script(
+                language="r",
+                code=r + bodies[1],
+                packages=["dplyr", "httr2", "jsonlite"],
+            ),
         ],
         notes=[
+            f"The scripts need a free BEA key in BEA_API_KEY: {constants.SIGNUP_URL}",
             (
-                "BEA overwrites these files, so a later run can return revised figures. "
-                "Keep data/raw/ to repeat today's result."
+                "BEA revises these figures, so a later run can return others. Keep "
+                "data/raw/ to repeat today's result."
             ),
             *notes,
         ],
@@ -334,19 +258,25 @@ def table_scripts(
     table = request.national_table(table)
     chosen = sorted(set(lines or []))
     keep_python, keep_r = _keep(request.window(last_n, start_year, end_year))
-    shared = {
-        "header": _header("bea_get_table", table),
-        "url": constants.NATIONAL_URL,
-        "table": table,
-        "frequency": frequency,
-    }
     r_lines = ", ".join(map(str, chosen))
     return _result(
         "bea_get_table",
-        constants.NATIONAL_URL,
-        PYTHON_NATIONAL.format(**shared, lines=chosen, keep=keep_python),
-        R_NATIONAL.format(**shared, lines=f"c({r_lines})", keep=keep_r),
-        ["The file of values is 12 to 37 MB. Units are in the tool's result."],
+        table,
+        {
+            "datasetname": "NIPA",
+            "TableName": table,
+            "Frequency": frequency,
+            "Year": "ALL",
+        },
+        (
+            f"LINES = {chosen}  # an empty list keeps every line\n",
+            f"lines <- c({r_lines})  # an empty vector keeps every line\n",
+        ),
+        (
+            PYTHON_NATIONAL.format(keep=keep_python),
+            R_NATIONAL.format(keep=keep_r),
+        ),
+        ["Units are in the tool's result."],
     )
 
 
@@ -361,31 +291,26 @@ def state_scripts(
     percent_change: bool = False,
 ) -> ReproductionCode:
     areas = request.areas(states) or list(constants.STATES.values())
-    table, zip_name = request.regional_table(table)
-    url = f"{constants.REGIONAL_URL}{zip_name}.zip"
+    table = request.regional_table(table)
     keep_python, keep_r = _keep(request.window(last_n, start_year, end_year))
-    shared = {
-        "header": _header("bea_get_state_data", table),
-        "url": url,
-        "table": table,
-        "line": line,
-    }
     python_areas = json.dumps(areas, indent=4).replace('"\n]', '",\n]')
     r_areas = "c(\n" + ",\n".join(f'  "{a}"' for a in areas) + "\n)"
     return _result(
         "bea_get_state_data",
-        url,
-        PYTHON_STATE.format(
-            **shared,
-            areas=python_areas,
-            change=PYTHON_CHANGE if percent_change else "",
-            keep=keep_python,
-        ),
-        R_STATE.format(
-            **shared,
-            areas=r_areas,
-            change=R_CHANGE if percent_change else "",
-            keep=keep_r,
+        table,
+        {
+            "datasetname": "Regional",
+            "TableName": table,
+            "LineCode": str(line),
+            "GeoFips": "STATE",
+            "Year": "ALL",
+        },
+        (f"AREAS = {python_areas}\n", f"areas <- {r_areas}\n"),
+        (
+            PYTHON_STATE.format(
+                change=PYTHON_CHANGE if percent_change else "", keep=keep_python
+            ),
+            R_STATE.format(change=R_CHANGE if percent_change else "", keep=keep_r),
         ),
         ["The scripts list areas from highest to lowest value."],
     )

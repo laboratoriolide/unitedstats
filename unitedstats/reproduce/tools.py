@@ -28,7 +28,8 @@ def reproduce_code(
 
     Use it to move a result into an analysis script, replicate a figure or check it
     without this server. Pass the name of the data tool and the arguments you called
-    it with. The scripts need no API key.
+    it with. BLS scripts need no key; BEA scripts read your own free key from the
+    BEA_API_KEY environment variable.
     """
     builder = BUILDERS.get(tool_name)
     if builder is None:

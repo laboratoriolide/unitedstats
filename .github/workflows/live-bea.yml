@@ -1,9 +1,14 @@
 name: Live BEA check
 
-# By hand only. BEA's robots.txt asks automated clients to stay off these files, so
-# nothing here downloads them on a schedule or on every push.
+# Runs when the BEA code changes, and by hand. It needs the BEA_API_KEY secret;
+# without it the check is skipped with a warning.
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "unitedstats/bea/**"
+      - "scripts/live_check_bea.py"
+      - ".github/workflows/live-bea.yml"
 
 permissions:
   contents: read
@@ -11,13 +16,22 @@ permissions:
 jobs:
   bea:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.BEA_API_KEY != '' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - if: env.HAS_KEY != 'true'
+        run: echo "::warning::BEA was not checked, because the BEA_API_KEY secret is missing."
+      - if: env.HAS_KEY == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - if: env.HAS_KEY == 'true'
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.12"
-      - run: >-
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends
-          r-base-core r-cran-dplyr
-      - run: uv sync --locked
-      - run: uv run python scripts/live_check_bea.py
+      - if: env.HAS_KEY == 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends r-base-core r-cran-dplyr r-cran-httr2 r-cran-jsonlite
+          uv sync --locked
+      - if: env.HAS_KEY == 'true'
+        run: uv run python scripts/live_check_bea.py
+        env:
+          BEA_API_KEY: ${{ secrets.BEA_API_KEY }}

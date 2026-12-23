@@ -1,6 +1,7 @@
 """HTTP calls with a few retries on transient failures."""
 
 import asyncio
+import logging
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any, NamedTuple
@@ -11,6 +12,9 @@ from unitedstats.core.errors import NotFound, UpstreamError, UpstreamUnavailable
 
 USER_AGENT = "unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
 ATTEMPTS = 3
+
+# httpx logs every address it calls, and BEA's holds the key.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 class Download(NamedTuple):
@@ -49,6 +53,15 @@ async def _request(
 
 async def post_json(url: str, body: dict[str, Any]) -> dict[str, Any]:
     response = await _request("POST", url, 30.0, json=body)
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise UpstreamError(f"{url} did not answer with JSON.") from exc
+
+
+async def get_json(url: str, params: dict[str, str]) -> dict[str, Any]:
+    """`params` can hold a key: errors name `url` only."""
+    response = await _request("GET", url, 120.0, params=params)
     try:
         return response.json()
     except ValueError as exc:

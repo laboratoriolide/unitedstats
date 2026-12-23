@@ -1,11 +1,10 @@
 import re
+from typing import Literal
 
 from fastmcp.tools import tool
 
 from unitedstats.bea import constants, national, regional, request
-from unitedstats.bea.files import fetch
 from unitedstats.bea.schemas import (
-    LineInfo,
     NationalResult,
     StateResult,
     TableInfo,
@@ -15,7 +14,6 @@ from unitedstats.bea.schemas import (
 
 READ_ONLY = {"readOnlyHint": True}
 MAX_MATCHES = 12
-MAX_LINES_SHOWN = 4
 # Everyday words for the tables most questions need. They also break ties.
 HEADLINE = {
     "T10101": "gdp growth rate economic growth economy",
@@ -45,53 +43,35 @@ def _words(text: str) -> set[str]:
 
 
 @tool(annotations=READ_ONLY)
-async def bea_search_tables(query: str) -> TableSearch:
+def bea_search_tables(query: str) -> TableSearch:
     """Find the BEA table for GDP, income, spending or prices, for the US or by state.
 
-    Searches the titles and lines of every national accounts (NIPA) table and the
-    titles of the state tables. Then use bea_get_table for the nation or
-    bea_get_state_data for states.
+    Searches the titles of the national accounts (NIPA) tables and the state tables.
+    Then use bea_get_table for the nation or bea_get_state_data for states.
     Keywords: gross domestic product, economy, personal income, saving rate, consumer
     spending, corporate profits, investment, PCE inflation, regional price parities,
     cost of living by state.
     """
     wanted = _words(query)
-    tables, _ = await fetch(constants.TABLE_REGISTER)
-    register, _ = await fetch(constants.SERIES_REGISTER)
-    lines = national.read_register(register.content)
-
     scored: list[tuple[float, TableInfo]] = []
-    for table, title in national.read_tables(tables.content).items():
-        hits = wanted & _words(f"{table} {title} {HEADLINE.get(table, '')}")
-        by_line = [(len(wanted & _words(x.label)), x) for x in lines.get(table, [])]
-        best = max((score for score, _ in by_line), default=0)
-        score = 2 * len(hits) + best + (0.5 if table in HEADLINE else 0)
-        if hits or best:
-            shown = [x for n, x in by_line if n == best and n][:MAX_LINES_SHOWN]
-            info = TableInfo(
-                table=table,
-                title=title,
-                covers="nation",
-                matching_lines=[
-                    LineInfo(line=x.line, label=x.label, units=national.units(x))
-                    for x in shown
-                ],
-            )
-            scored.append((score, info))
-    for table, (title, *extra) in constants.REGIONAL_TABLES.items():
-        # Any question about states should lean to these tables.
-        hits = wanted & _words(f"{table} {title} {' '.join(extra)} state")
+
+    def add(
+        table: str, title: str, covers: Literal["nation", "states"], extra: str
+    ) -> None:
+        hits = wanted & _words(f"{table} {title} {extra}")
         if hits:
-            score = 2 * len(hits) + (0.5 if table in HEADLINE else 0)
-            info = TableInfo(
-                table=table, title=title, covers="states", matching_lines=[]
-            )
-            scored.append((score, info))
+            score = len(hits) + (0.5 if table in HEADLINE else 0)
+            scored.append((score, TableInfo(table=table, title=title, covers=covers)))
+
+    for table, title in constants.NATIONAL_TABLES.items():
+        add(table, title, "nation", HEADLINE.get(table, ""))
+    for table, (title, *extra) in constants.REGIONAL_TABLES.items():
+        add(table, title, "states", " ".join([*extra, "state"]))
     scored.sort(key=lambda pair: -pair[0])
     return TableSearch(
         matches=[info for _, info in scored[:MAX_MATCHES]],
         note=(
-            "bea_list_lines shows every line of a table. Pass a 'nation' table to "
+            "bea_list_lines shows the lines of a table. Pass a 'nation' table to "
             "bea_get_table and a 'states' table to bea_get_state_data."
         ),
     )
@@ -99,7 +79,7 @@ async def bea_search_tables(query: str) -> TableSearch:
 
 @tool(annotations=READ_ONLY)
 async def bea_list_lines(table: str) -> TableLines:
-    """List the numbered lines of a BEA table, with their units.
+    """List the numbered lines of a BEA table.
 
     Takes a national table (T10101 or 1.1.1) or a state table (SAINC1, SARPP).
     Keywords: rows, components, industries, line code.

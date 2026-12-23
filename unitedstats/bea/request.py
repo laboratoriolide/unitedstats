@@ -3,12 +3,13 @@
 import re
 from typing import NamedTuple
 
+from unitedstats.bea import constants
 from unitedstats.bea.constants import REGIONS, STATES
 from unitedstats.core.errors import InvalidInput
 
 NATIONAL_ID = re.compile(r"[TU]\d{3,5}[A-Z]{0,2}")
 NATIONAL_NUMBER = re.compile(r"(?:TABLE )?(\d)\.(\d{1,2})(?:\.(\d{1,2}))?([A-Z]?)")
-REGIONAL_ID = re.compile(r"(SAINC|SQINC|SAGDP|SQGDP|SAPCE)\d{1,2}[HNS]?")
+REGIONAL_ID = re.compile(r"(?:SAINC|SQINC|SAGDP|SQGDP|SAPCE)\d{1,2}[HNS]?")
 AREAS = {name.lower(): name for name in (*STATES.values(), *REGIONS)} | {
     code.lower(): name for code, name in STATES.items()
 }
@@ -22,7 +23,7 @@ class Window(NamedTuple):
     end_year: int | None
 
     def keep(self, periods: list[str]) -> list[str]:
-        """The periods wanted, newest first, from a list in the file's order."""
+        """The periods wanted, newest first, from a list in any order."""
         newest_first = sorted(periods, reverse=True)
         if self.start_year is None and self.end_year is None:
             return newest_first[: self.last_n]
@@ -39,7 +40,7 @@ def window(last_n: int, start_year: int | None, end_year: int | None) -> Window:
 
 
 def national_table(table: str) -> str:
-    """BEA's file ID for a table: '1.1.1' and 'T10101' are the same one."""
+    """BEA's ID for a table: '1.1.1' and 'T10101' are the same one."""
     text = table.strip().upper().rstrip(".")
     if NATIONAL_ID.fullmatch(text):
         return text
@@ -52,15 +53,10 @@ def national_table(table: str) -> str:
     )
 
 
-def regional_table(table: str) -> tuple[str, str]:
-    """A regional table and the zip file that holds it."""
+def regional_table(table: str) -> str:
     text = table.strip().upper()
-    if text in ("SARPP", "SARPI", "SAIRPD"):
-        return text, "SARPP"
-    if text == "SASUMMARY":
-        return text, text
-    if match := REGIONAL_ID.fullmatch(text):
-        return text, match[1]
+    if text in constants.REGIONAL_TABLES or REGIONAL_ID.fullmatch(text):
+        return text
     raise InvalidInput(
         f"Not a state table: {table!r}. Give an ID such as SAINC1 or SARPP. "
         "bea_search_tables finds them."

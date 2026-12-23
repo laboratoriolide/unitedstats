@@ -34,6 +34,7 @@ def test_three_entry_tools():
         ("economic growth", "bea_get_table"),
         ("cost of living by state", "bea_get_state_data"),
         ("find a GDP table", "bea_search_tables"),
+        ("figure before it was revised", "us_get_vintage"),
     ],
 )
 def test_search_finds_tools(query, expected):
