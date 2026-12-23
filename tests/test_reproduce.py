@@ -62,7 +62,7 @@ def fake_bls():
     server.shutdown()
 
 
-def run_script(result, language, url, folder):
+def run_script(result, language, url, folder, real_url=constants.V1.url):
     rscript = shutil.which("Rscript")
     if language == "r" and not rscript:
         # CI sets REQUIRE_R, so a missing R cannot pass unnoticed there.
@@ -70,7 +70,7 @@ def run_script(result, language, url, folder):
         pytest.skip("Rscript is not installed")
     code = next(s.code for s in result.scripts if s.language == language)
     path = folder / "script"
-    path.write_text(code.replace(constants.V1.url, url) + SAVE[language])
+    path.write_text(code.replace(real_url, url) + SAVE[language])
     command = [sys.executable if language == "python" else rscript, str(path)]
     env = {**os.environ, "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"}
     done = subprocess.run(

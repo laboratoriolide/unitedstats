@@ -11,6 +11,7 @@ from fastmcp.server.transforms.search import (
     serialize_tools_for_output_markdown,
 )
 
+from unitedstats.bea import tools as bea
 from unitedstats.bls import tools as bls
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -18,12 +19,13 @@ from unitedstats.reproduce.tools import reproduce_code
 mcp = FastMCP(
     "UnitedStats",
     instructions=(
-        "US official statistics. Only the Bureau of Labor Statistics so far. Start "
-        "with plan_query: it names the calls that answer a question. search_tools "
-        "finds a single tool. Run either's tools with call_tool; calling them by "
-        "their own name may fail. Cite each figure with its series citation and "
-        "reference period, and say when it is preliminary. Then offer "
-        "reproduce_code, which writes a Python or R script for the same data."
+        "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
+        "consumer prices) and the Bureau of Economic Analysis (GDP, income, state "
+        "accounts). Start with plan_query: it names the calls that answer a "
+        "question. search_tools finds a single tool. Run either's tools with "
+        "call_tool; calling them by their own name may fail. Cite each figure with "
+        "its citation and reference period, and say when it is preliminary. Then "
+        "offer reproduce_code, which writes a Python or R script for the same data."
     ),
 )
 for function in (
@@ -32,6 +34,10 @@ for function in (
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
+    bea.bea_search_tables,
+    bea.bea_list_lines,
+    bea.bea_get_table,
+    bea.bea_get_state_data,
 ):
     mcp.add_tool(function)
 mcp.add_transform(

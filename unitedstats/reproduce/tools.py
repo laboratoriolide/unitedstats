@@ -4,6 +4,7 @@ from typing import Any, Literal
 from fastmcp.tools import tool
 from pydantic import ValidationError
 
+from unitedstats.bea import scripts as bea
 from unitedstats.bls import scripts as bls
 from unitedstats.core.errors import InvalidInput
 from unitedstats.reproduce.schemas import Language, ReproductionCode
@@ -12,6 +13,8 @@ from unitedstats.reproduce.schemas import Language, ReproductionCode
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "bls_get_series": bls.series_scripts,
     "bls_get_latest": bls.latest_scripts,
+    "bea_get_table": bea.table_scripts,
+    "bea_get_state_data": bea.state_scripts,
 }
 
 
