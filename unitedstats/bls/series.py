@@ -1,8 +1,8 @@
 """Curated headline series.
 
-The API has no search, so this list is what `bls_search_series` searches. Titles
-and adjustment were checked on data.bls.gov (CES0500000003 on FRED) on
-2026-12-21 and 22. Any other valid series ID still works with `bls_get_series`.
+Titles and adjustment were checked on data.bls.gov (CES0500000003 on FRED) on
+2026-12-21 and 22. The archive keeps dated copies of these series. `catalogue.py`
+describes many more, whose IDs are built from codes.
 """
 
 from typing import NamedTuple
@@ -13,7 +13,8 @@ class Series(NamedTuple):
     title: str
     units: str
     frequency: str
-    seasonally_adjusted: bool
+    # None for yearly estimates, where it does not apply.
+    seasonally_adjusted: bool | None
     keywords: str
 
 
@@ -113,6 +114,22 @@ SERIES = [
         "monthly",
         True,
         "jolts quits resignations turnover",
+    ),
+    Series(
+        "JTS000000000000000HIL",
+        "Hires, total nonfarm",
+        "Thousands",
+        "monthly",
+        True,
+        "jolts hires hiring turnover",
+    ),
+    Series(
+        "JTS000000000000000LDL",
+        "Layoffs and discharges, total nonfarm",
+        "Thousands",
+        "monthly",
+        True,
+        "jolts layoffs fired separations turnover",
     ),
     Series(
         "WPSFD4",

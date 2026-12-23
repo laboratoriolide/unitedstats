@@ -8,12 +8,14 @@ class SeriesInfo(BaseModel):
     title: str
     units: str
     frequency: str
-    seasonally_adjusted: bool
+    seasonally_adjusted: bool | None = Field(
+        description="Null for yearly estimates, where it does not apply."
+    )
 
 
 class SearchResult(BaseModel):
     matches: list[SeriesInfo]
-    note: str
+    notes: list[str]
 
 
 class Observation(BaseModel):
@@ -25,7 +27,7 @@ class Observation(BaseModel):
 
 class SeriesData(BaseModel):
     series_id: str
-    title: str | None = Field(description="Null outside the curated list.")
+    title: str | None = Field(description="Null when this server has no title for it.")
     units: str | None
     seasonally_adjusted: bool | None
     observations: list[Observation] = Field(description="Newest first.")

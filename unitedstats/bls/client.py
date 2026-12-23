@@ -9,8 +9,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from unitedstats.bls import constants
+from unitedstats.bls.catalogue import describe
 from unitedstats.bls.schemas import DataResult, Observation, SeriesData
-from unitedstats.bls.series import BY_ID
 from unitedstats.core import cache
 from unitedstats.core.errors import (
     InvalidInput,
@@ -107,11 +107,11 @@ async def get_series(
     for series_id in ids:
         if not raw.get(series_id):
             continue
-        known = BY_ID.get(series_id)
-        label = ""
-        if known:
+        known = describe(series_id)
+        label = f"{known.title}, " if known else ""
+        if known and known.seasonally_adjusted is not None:
             adjusted = "" if known.seasonally_adjusted else "not "
-            label = f"{known.title}, {adjusted}seasonally adjusted, "
+            label += f"{adjusted}seasonally adjusted, "
         series.append(
             SeriesData(
                 series_id=series_id,
