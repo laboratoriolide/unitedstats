@@ -34,24 +34,31 @@ jobs:
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           PYTHONUTF8: '1'
       - name: Probe (temporary)
+        if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
-          for h in apps.bea.gov www2.census.gov www.census.gov download.bls.gov; do echo "PROBE == $h"; curl -s -m 20 "https://$h/robots.txt" | head -60 | sed 's/^/PROBE /'; done
+          curl -s -m 20 https://api.bls.gov/robots.txt | head -20 | sed 's/^/PROBE bls /'
           curl -s -m 60 https://www.census.gov/foreign-trade/balance/country.xlsx -o c.xlsx && python -c "
           import zipfile,re
-          z=zipfile.ZipFile('c.xlsx');print('PROBE',z.namelist())
-          ss=re.findall(r'<si>(.*?)</si>',z.read('xl/sharedStrings.xml').decode(),re.S)
-          t=[re.sub('<[^>]+>','',x) for x in ss]
-          i=t.index('Ecuador')
-          for n in z.namelist():
-              if 'worksheets/sheet' in n:
-                  x=z.read(n).decode();rows=re.findall(r'<row.*?</row>',x,re.S)
-                  print('PROBE',[t[int(k)] for k in re.findall(r't=.s.[^>]*><v>(\d+)',rows[0])])
-                  for r in rows:
-                      if f'<v>{i}</v>' in r and '<v>2025</v>' in r: print('PROBE',re.findall('<v>(.*?)</v>',r))
+          z=zipfile.ZipFile('c.xlsx')
+          t=[re.sub('<[^>]+>','',x) for x in re.findall(r'<si>(.*?)</si>',z.read('xl/sharedStrings.xml').decode(),re.S)]
+          i=str(t.index('Ecuador'))
+          for r in re.findall(r'<row.*?</row>',z.read('xl/worksheets/sheet1.xml').decode(),re.S)[1:]:
+              c=re.findall(r'<c [^>]*?(t=.s.)?[^>]*?><v>(.*?)</v>',r)
+              if len(c)>2 and c[2][1]==i: last=r;print('PROBE trade',[v for _,v in c][:4],[v for _,v in c][-1]) if '2025' in r or '2026' in r else None
+          print('PROBE lastrow',last[:900])
           "
-          curl -s -m 60 https://apps.bea.gov/regional/zip/SARPP.zip -o s.zip && python -c "
-          import zipfile
-          z=zipfile.ZipFile('s.zip')
-          for i in z.infolist(): print('PROBE',i.filename,i.file_size)
+          curl -sL -m 60 https://apps.bea.gov/histdatacore/ -o h.html; wc -c h.html
+          grep -oiE '(src|href|action)=.[^ >]+' h.html | sort -u | head -80 | sed 's/^/PROBE hist /'
+          grep -iE 'ajax|fetch|getJSON|\.json|url' h.html | cut -c1-250 | head -40 | sed 's/^/PROBE hjs /'
+          for j in $(grep -oE 'src="[^"]+\.js[^"]*"' h.html | cut -d'"' -f2 | grep -vE 'https?:|jquery|bootstrap'); do
+            case $j in /histdatacore/*) u=https://apps.bea.gov$j;; /*) continue;; *) u=https://apps.bea.gov/histdatacore/$j;; esac
+            echo "PROBE js $u"; curl -s -m 30 "$u" | grep -oE '["`][^"`]{0,120}(histdata|api/|\.json|Release|\.xls)[^"`]{0,120}["`]' | sort -u | head -40 | sed 's/^/PROBE jsurl /'
+          done
+          curl -s -m 60 https://www.bea.gov/sites/default/files/2026-11/gdp-gdi-vintage-history.xlsx -o g.xlsx && python -m pip install -q openpyxl && python -c "
+          import openpyxl
+          w=openpyxl.load_workbook('g.xlsx',data_only=True)
+          for s in w:
+              R=list(s.iter_rows(values_only=True));print('PROBE vint',s.title,len(R))
+              for r in R[:6]+R[-3:]: print('PROBE vint  ',[str(x)[:60] for x in r if x is not None][:14])
           "

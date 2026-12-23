@@ -30,6 +30,7 @@ class Check(NamedTuple):
     name: str
     url: str
     expected: str  # pattern, any case, that only the real document matches
+    api: bool = False  # an API offered to programs, so robots.txt is not consulted
 
 
 CENSUS = "https://api.census.gov/data"
@@ -55,6 +56,7 @@ CHECKS = [
         "BLS: data API v1",
         "https://api.bls.gov/publicAPI/v1/timeseries/data/CUUR0000SA0",
         "REQUEST_SUCCEEDED",
+        api=True,
     ),
     Check(
         "BLS: Handbook of Methods index",
@@ -240,7 +242,7 @@ def main() -> None:
             host = urlsplit(check.url).netloc
             if host not in rules:
                 rules[host] = robots_rules(client, check.url)
-            if not rules[host].can_fetch(USER_AGENT, check.url):
+            if not check.api and not rules[host].can_fetch(USER_AGENT, check.url):
                 print(f"| {check.name} | NO | robots.txt disallows it | | | |")
                 continue
             print(run(client, check), flush=True)
