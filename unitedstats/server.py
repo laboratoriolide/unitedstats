@@ -1,20 +1,45 @@
-"""The MCP server."""
+"""The MCP server.
+
+Clients see three tools: plan_query, search_tools and call_tool. Every other tool is
+found with search_tools and run with call_tool, so the list stays short as agencies
+are added.
+"""
 
 from fastmcp import FastMCP
+from fastmcp.server.transforms.search import (
+    BM25SearchTransform,
+    serialize_tools_for_output_markdown,
+)
 
 from unitedstats.bls import tools as bls
+from unitedstats.planner.tools import plan_query
+from unitedstats.reproduce.tools import reproduce_code
 
 mcp = FastMCP(
     "UnitedStats",
     instructions=(
-        "US official statistics. Only the Bureau of Labor Statistics so far. "
-        "Find a series ID with bls_search_series, then fetch values. Cite each "
-        "figure with its series citation and reference period, and say when it "
-        "is preliminary."
+        "US official statistics. Only the Bureau of Labor Statistics so far. Start "
+        "with plan_query: it names the calls that answer a question. search_tools "
+        "finds a single tool. Run either's tools with call_tool; calling them by "
+        "their own name may fail. Cite each figure with its series citation and "
+        "reference period, and say when it is preliminary. Then offer "
+        "reproduce_code, which writes a Python or R script for the same data."
     ),
 )
-for function in (bls.bls_search_series, bls.bls_get_series, bls.bls_get_latest):
+for function in (
+    plan_query,
+    reproduce_code,
+    bls.bls_search_series,
+    bls.bls_get_series,
+    bls.bls_get_latest,
+):
     mcp.add_tool(function)
+mcp.add_transform(
+    BM25SearchTransform(
+        always_visible=["plan_query"],
+        search_result_serializer=serialize_tools_for_output_markdown,
+    )
+)
 
 
 def main() -> None:

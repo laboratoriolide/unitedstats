@@ -49,6 +49,26 @@ def _observation(row: dict[str, Any]) -> Observation:
     )
 
 
+def resolve_request(
+    series_ids: list[str],
+    start_year: int | None,
+    end_year: int | None,
+    tier: constants.Tier,
+) -> tuple[list[str], int, int]:
+    """The IDs, first year and last year to ask for, checked against the limits."""
+    ids = list(dict.fromkeys(s.strip().upper() for s in series_ids))
+    if not ids or len(ids) > tier.max_series:
+        raise InvalidInput(f"Give 1 to {tier.max_series} series IDs.")
+    bad = [s for s in ids if not SERIES_ID.fullmatch(s)]
+    if bad:
+        raise InvalidInput(f"Not a BLS series ID: {', '.join(bad)}")
+    end = end_year or datetime.now(UTC).year
+    start = start_year or end - 2
+    if start > end or end - start + 1 > tier.max_years:
+        raise InvalidInput(f"Ask for 1 to {tier.max_years} years per call.")
+    return ids, start, end
+
+
 async def get_series(
     series_ids: list[str],
     start_year: int | None = None,
@@ -56,18 +76,7 @@ async def get_series(
 ) -> DataResult:
     key = os.environ.get("BLS_API_KEY")
     tier = constants.V2 if key else constants.V1
-    ids = list(dict.fromkeys(s.strip().upper() for s in series_ids))
-    if not ids or len(ids) > tier.max_series:
-        raise InvalidInput(f"Give 1 to {tier.max_series} series IDs.")
-    bad = [s for s in ids if not SERIES_ID.match(s)]
-    if bad:
-        raise InvalidInput(f"Not a BLS series ID: {', '.join(bad)}")
-
-    end = end_year or datetime.now(UTC).year
-    start = start_year or end - 2
-    if start > end or end - start + 1 > tier.max_years:
-        raise InvalidInput(f"Ask for 1 to {tier.max_years} years per call.")
-
+    ids, start, end = resolve_request(series_ids, start_year, end_year, tier)
     cache_key = f"{tier.url}|{','.join(ids)}|{start}|{end}"
     hit: DataResult | None = cache.get(cache_key)
     if hit is not None:
@@ -99,7 +108,10 @@ async def get_series(
         if not raw.get(series_id):
             continue
         known = BY_ID.get(series_id)
-        label = f"{known.title}, " if known else ""
+        label = ""
+        if known:
+            adjusted = "" if known.seasonally_adjusted else "not "
+            label = f"{known.title}, {adjusted}seasonally adjusted, "
         series.append(
             SeriesData(
                 series_id=series_id,
@@ -135,6 +147,7 @@ async def get_series(
                 f"{tier.queries_per_day} BLS queries per day, shared by everyone "
                 "using this server."
             ),
+            licence=constants.LICENCE,
             notice=constants.NOTICE,
         ),
     )

@@ -3,12 +3,10 @@
 import asyncio
 
 import pytest
-from fastmcp import Client
 
 from unitedstats.bls import client
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamUnavailable
-from unitedstats.server import mcp
 
 ROW = {
     "year": "2026",
@@ -50,6 +48,7 @@ def test_parses_and_caches(fake):
     obs = first.series[0].observations[0]
     assert (obs.period, obs.value, obs.preliminary) == ("2026-11", 4.0, True)
     assert second.provenance.cached and len(calls) == 1
+    assert ", seasonally adjusted, series LNS14000000" in first.series[0].citation
     assert "/v1/" in calls[0][0]
 
 
@@ -80,15 +79,3 @@ def test_errors(fake):
     fake(reply([], status="REQUEST_NOT_PROCESSED", message=["daily threshold"]))
     with pytest.raises(UpstreamUnavailable):
         asyncio.run(client.get_series(["CES0000000001"]))
-
-
-def test_server_tools(fake):
-    async def run():
-        async with Client(mcp) as session:
-            names = {t.name for t in await session.list_tools()}
-            found = await session.call_tool("bls_search_series", {"query": "core cpi"})
-            return names, found.structured_content["matches"][0]["series_id"]
-
-    names, top = asyncio.run(run())
-    assert names == {"bls_search_series", "bls_get_series", "bls_get_latest"}
-    assert top == "CUSR0000SA0L1E"

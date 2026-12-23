@@ -1,0 +1,28 @@
+name: Live BLS check
+
+# Runs when the BLS code changes, and by hand. BLS allows 25 queries a day per
+# address without a key, so it is not part of every CI run.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "unitedstats/bls/**"
+      - "scripts/live_check.py"
+      - ".github/workflows/live.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: >-
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          r-base-core r-cran-dplyr r-cran-httr2 r-cran-jsonlite
+      - run: uv sync --locked
+      - run: uv run python scripts/live_check.py
