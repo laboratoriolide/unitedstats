@@ -33,21 +33,3 @@ jobs:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           PYTHONUTF8: '1'
-      - name: Probe (temporary)
-        if: matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: |
-          python -m pip install -q openpyxl
-          curl -s -m 60 https://www.census.gov/foreign-trade/balance/country.xlsx -o c.xlsx
-          curl -s -m 60 https://www.bea.gov/sites/default/files/2026-11/gdp-gdi-vintage-history.xlsx -o g.xlsx
-          python -c "
-          import openpyxl
-          s=openpyxl.load_workbook('c.xlsx',data_only=True).active
-          for r in s.iter_rows(values_only=True):
-              if r[2]=='Ecuador' and str(r[0]) in('2025','2026'): print('PROBE trade',r)
-          s=openpyxl.load_workbook('g.xlsx',data_only=True)['Vintage History']
-          R=list(s.iter_rows(values_only=True))
-          for r in R[3:14]: print('PROBE head',r[:9])
-          i=[k for k,r in enumerate(R) if str(r[0]).startswith('2026Q3')][0]
-          for r in R[i-8:i+6]: print('PROBE vint',r[:9])
-          "
