@@ -33,3 +33,25 @@ jobs:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           PYTHONUTF8: '1'
+      - name: Probe (temporary)
+        shell: bash
+        run: |
+          for h in apps.bea.gov www2.census.gov www.census.gov download.bls.gov; do echo "PROBE == $h"; curl -s -m 20 "https://$h/robots.txt" | head -60 | sed 's/^/PROBE /'; done
+          curl -s -m 60 https://www.census.gov/foreign-trade/balance/country.xlsx -o c.xlsx && python -c "
+          import zipfile,re
+          z=zipfile.ZipFile('c.xlsx');print('PROBE',z.namelist())
+          ss=re.findall(r'<si>(.*?)</si>',z.read('xl/sharedStrings.xml').decode(),re.S)
+          t=[re.sub('<[^>]+>','',x) for x in ss]
+          i=t.index('Ecuador')
+          for n in z.namelist():
+              if 'worksheets/sheet' in n:
+                  x=z.read(n).decode();rows=re.findall(r'<row.*?</row>',x,re.S)
+                  print('PROBE',[t[int(k)] for k in re.findall(r't=.s.[^>]*><v>(\d+)',rows[0])])
+                  for r in rows:
+                      if f'<v>{i}</v>' in r and '<v>2025</v>' in r: print('PROBE',re.findall('<v>(.*?)</v>',r))
+          "
+          curl -s -m 60 https://apps.bea.gov/regional/zip/SARPP.zip -o s.zip && python -c "
+          import zipfile
+          z=zipfile.ZipFile('s.zip')
+          for i in z.infolist(): print('PROBE',i.filename,i.file_size)
+          "
