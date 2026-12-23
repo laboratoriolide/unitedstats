@@ -6,9 +6,9 @@ if a pattern from the real document is found in it, because block pages can also
 answer HTTP 200. Zip and Excel files are unpacked first. A block is reported, never
 worked around.
 
-Set CENSUS_API_KEY to also test a Census data query with a key, and CONTACT_EMAIL
-to add a contact address to the User-Agent, because BLS says it may block robots
-that carry none. Neither value is printed.
+Set CENSUS_API_KEY or BEA_API_KEY to also test data queries that need a key, and
+CONTACT_EMAIL to add a contact address to the User-Agent, because BLS says it may
+block robots that carry none. None of these values is printed.
 """
 
 import html
@@ -38,7 +38,7 @@ ACS = f"{CENSUS}/2023/acs/acs5"
 ACS_QUERY = f"{ACS}?get=NAME,B19013_001E&for=state:06"
 LABSTAT = "https://download.bls.gov/pub/time.series"
 ACS_FILES = "https://www2.census.gov/programs-surveys/acs/summary_file"
-BEA_FILES = "https://apps.bea.gov"
+BEA_API = "https://apps.bea.gov/api/data"
 BEA_HANDBOOK = "https://www.bea.gov/resources/methodologies/nipa-handbook/pdf"
 
 CHECKS = [
@@ -122,31 +122,30 @@ CHECKS = [
         r"\b87,?460\b",
     ),
     Check(
-        "BEA file: national accounts, NipaDataQ.txt",
-        f"{BEA_FILES}/national/Release/TXT/NipaDataQ.txt",
-        r"\bA191RL,2026Q3,\S+",
-    ),
-    Check(
-        "BEA file: list of series, SeriesRegister.txt",
-        f"{BEA_FILES}/national/Release/TXT/SeriesRegister.txt",
-        r"\bA191RL,[^\r\n]+",
-    ),
-    Check(
-        "BEA file: state prices, SARPP.zip",
-        f"{BEA_FILES}/regional/zip/SARPP.zip",
-        r"California[^\r\n]*\b111\.3\d*",
-    ),
-    Check(
         "BEA file: past GDP estimates, gdp-gdi-vintage-history.xlsx",
         "https://www.bea.gov/sites/default/files/2026-11/gdp-gdi-vintage-history.xlsx",
         r"\bvintage\b",
     ),
-    Check(
-        "BEA page: archive of past estimates",
-        f"{BEA_FILES}/histdata/histChildLevels.html?HMI=7&oldDiv=National%20Accounts",
-        r"histdata",
-    ),
 ]
+
+
+def bea_api_checks(key: str) -> list[Check]:
+    query = f"{BEA_API}?UserID={key}&method=GetData&ResultFormat=JSON"
+    return [
+        Check(
+            "BEA API: real GDP growth, with key",
+            f"{query}&datasetname=NIPA&TableName=T10101&Frequency=Q&Year=2026",
+            r'"A191RL"[^}]*2026Q3[^}]*',
+            api=True,
+        ),
+        Check(
+            "BEA API: state price levels, with key",
+            f"{query}&datasetname=Regional&TableName=SARPP&LineCode=1"
+            "&GeoFips=STATE&Year=2025",
+            r'"California"[^}]*111\.3[^}]*',
+            api=True,
+        ),
+    ]
 
 
 def where_am_i() -> str:
@@ -227,6 +226,8 @@ def main() -> None:
     if key := os.environ.get("CENSUS_API_KEY"):
         url = f"{ACS_QUERY}&key={key}"
         checks.insert(1, Check("Census: ACS value, with key", url, '"B19013_001E"'))
+    if key := os.environ.get("BEA_API_KEY"):
+        checks += bea_api_checks(key)
     user_agent = USER_AGENT
     if email := os.environ.get("CONTACT_EMAIL"):
         user_agent += f" {email}"

@@ -31,5 +31,6 @@ jobs:
       - run: python scripts/check_source_access.py
         env:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+          BEA_API_KEY: ${{ secrets.BEA_API_KEY }}
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           PYTHONUTF8: '1'
