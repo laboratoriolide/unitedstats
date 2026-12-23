@@ -1,0 +1,35 @@
+name: BEA probe
+on:
+  push:
+    paths: [.github/workflows/bea-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch and describe
+        run: |
+          set +e
+          UA="unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
+          curl -s -m 5 -H Metadata:true "http://169.254.169.254/metadata/instance/compute/location?api-version=2021-02-01&format=text"; echo
+          B=https://apps.bea.gov
+          for f in SeriesRegister TablesRegister NipaDataQ NipaDataA NipaDataM; do
+            echo "=== $f"; curl -sL --compressed -A "$UA" -m 120 -D h -o $f.txt -w "%{http_code} %{size_download} %{time_total}s %{url_effective}\n" $B/national/Release/TXT/$f.txt
+            grep -iE "last-modified|etag|content-(type|length|encoding)" h; wc $f.txt; file $f.txt; head -4 $f.txt | cut -c1-400
+          done
+          echo "=== 1.1.1 / 2.3.7 / 2.1 lines"
+          grep -E "T10101|T10101:" SeriesRegister.txt | head -40 | cut -c1-500
+          grep -E "A191RL|^DPCERG|A191RC," NipaDataQ.txt | grep -E "2026Q|2025Q4" 
+          grep -E "T10101|T10105|T10106|T20307|T20306|T20100|T10107|T20804|T20807|T20301" TablesRegister.txt
+          for z in SAINC SARPP SARPI SAGDP SQGDP SQINC SASUMMARY SAPCE; do
+            echo "=== $z"; curl -sL -A "$UA" -m 120 -D h -o $z.zip -w "%{http_code} %{size_download} %{time_total}s\n" $B/regional/zip/$z.zip
+            grep -iE "last-modified|etag|content-type" h; file $z.zip; unzip -l $z.zip | grep -vE "_[A-Z]{2}_[0-9]{4}" | head -60
+          done
+          for z in SARPP SASUMMARY SAINC SQGDP SAGDP; do
+            mkdir -p $z; unzip -qo $z.zip -d $z
+            for c in $z/*ALL_AREAS*; do echo "--- $c"; file $c; head -3 $c | cut -c1-420; tail -5 $c | cut -c1-300; done
+          done
+          echo "=== definitions"; for c in $(ls SARPP/*efinition* SARPP/*.xml SARPP/*.html 2>/dev/null | head -3); do echo "--- $c"; head -c 1500 $c; echo; done
+          echo "=== listing page"; curl -sL -A "$UA" $B/regional/downloadzip.htm | sed 's/<[^>]*>/ /g' | grep -vE '^\s*$' | cut -c1-200 | head -80
