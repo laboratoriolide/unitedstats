@@ -14,6 +14,8 @@ V2 = Tier("https://api.bls.gov/publicAPI/v2/timeseries/data/", 50, 20, 500)
 
 CACHE_SECONDS = 6 * 60 * 60
 SERIES_PAGE = "https://data.bls.gov/timeseries/"
+# bls.gov/bls/linksite.htm, read 2026-12-22.
+LICENCE = "Public domain. BLS asks to be cited as the source."
 NOTICE = (
     "BLS.gov cannot vouch for the data or analyses derived from these data after "
     "the data have been retrieved from BLS.gov."

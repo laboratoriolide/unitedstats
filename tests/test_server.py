@@ -1,0 +1,52 @@
+"""What a client sees: three entry tools, and the rest through search and call."""
+
+import asyncio
+
+import pytest
+from fastmcp import Client
+
+from unitedstats.server import mcp
+
+
+def ask(tool, **arguments):
+    async def run():
+        async with Client(mcp) as session:
+            return await session.call_tool(tool, arguments, raise_on_error=False)
+
+    return asyncio.run(run())
+
+
+def test_three_entry_tools():
+    async def run():
+        async with Client(mcp) as session:
+            return {t.name for t in await session.list_tools()}
+
+    assert asyncio.run(run()) == {"plan_query", "search_tools", "call_tool"}
+
+
+@pytest.mark.parametrize(
+    "query, expected",
+    [
+        ("inflation", "bls_get_series"),
+        ("current jobless rate", "bls_get_latest"),
+        ("find a series id", "bls_search_series"),
+        ("R script to replicate", "reproduce_code"),
+    ],
+)
+def test_search_finds_tools(query, expected):
+    assert f"### {expected}" in ask("search_tools", query=query).content[0].text
+
+
+def test_search_says_when_nothing_matches():
+    assert "No tools matched" in ask("search_tools", query="zebra").content[0].text
+
+
+def test_call_tool_runs_a_hidden_tool():
+    result = ask("call_tool", name="bls_search_series", arguments={"query": "core cpi"})
+    assert result.structured_content["matches"][0]["series_id"] == "CUSR0000SA0L1E"
+
+
+def test_call_tool_reports_errors():
+    assert ask("call_tool", name="nope").is_error
+    result = ask("call_tool", name="bls_get_series", arguments={"series_ids": ["no!"]})
+    assert result.is_error and "Not a BLS series ID" in result.content[0].text

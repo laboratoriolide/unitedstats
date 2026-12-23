@@ -11,6 +11,9 @@ class Provenance(BaseModel):
     queried_at: datetime = Field(description="When the upstream request was made.")
     cached: bool = Field(description="Whether this came from the server's cache.")
     limits: str | None = Field(default=None, description="Any cap that applied.")
+    licence: str | None = Field(
+        default=None, description="Terms for reusing the data, as the publisher states."
+    )
     notice: str | None = Field(
         default=None, description="Statement the publisher requires with its data."
     )
