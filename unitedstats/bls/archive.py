@@ -65,6 +65,7 @@ ARCHIVED = (
         read=_read,
         example_series="CES0000000001",
         series_help="A BLS series ID from bls_search_series.",
+        notice=constants.NOTICE,
         fetch=_fetch,
     ),
 )

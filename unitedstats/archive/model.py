@@ -41,6 +41,8 @@ class ArchivedFile:
     example_series: str
     # What series_id means in this file, for the caller.
     series_help: str
+    # A statement the agency requires with its data.
+    notice: str | None = None
     # Only for sources that are not a plain file at `url`.
     fetch: Callable[[], Awaitable[Download]] | None = None
 
