@@ -17,6 +17,11 @@ from unitedstats.server import mcp
         ("How many job openings are there?", "Job openings and quits"),
         ("What is employment in the US?", "Payroll jobs"),
         ("Are wages rising?", "Wages and hours"),
+        ("What was median household income in 2025?", "Household income"),
+        (
+            "What was the US goods trade balance with Ecuador in 2025?",
+            "Trade in goods",
+        ),
     ],
 )
 def test_best_topic(question, label):
@@ -48,3 +53,58 @@ def test_plans_only_name_real_tools_and_series():
     for step in (step for topic in TOPICS for step in topic.steps):
         assert asyncio.run(mcp.get_tool(step.tool)) is not None
         assert set(step.arguments["series_ids"]) <= set(BY_ID)
+
+
+def steps(question):
+    plan = plan_query(question)
+    return {s.tool: s.arguments for topic in plan.topics for s in topic.steps}
+
+
+@pytest.mark.parametrize(
+    "question, tool, arguments",
+    [
+        (
+            "What was the US goods trade balance with Ecuador in 2025?",
+            "census_get_trade",
+            {"partners": ["Ecuador"], "start_year": 2025, "end_year": 2025},
+        ),
+        (
+            "Do we import more from South Korea or Mexico?",
+            "census_get_trade",
+            {"partners": ["South Korea", "Mexico"]},
+        ),
+        (
+            "Did the Ecuadorian-origin population of the US grow between 2024 and 2025?",
+            "census_get_acs",
+            {
+                "variables": ["B03001_021"],
+                "geographies": ["United States"],
+                "years": [2024, 2025],
+            },
+        ),
+        (
+            "What is the population of West Virginia?",
+            "census_get_acs",
+            {"variables": ["B01003_001"], "geographies": ["West Virginia"]},
+        ),
+        (
+            "What was median household income in 2025?",
+            "census_get_report_table",
+            {"table": 1, "row_contains": "All households"},
+        ),
+        (
+            "What was median household income in 1990?",
+            "census_get_report_table",
+            {"table": 2, "row_contains": "ALL RACES"},
+        ),
+        ("What is the Gini index?", "census_get_report_table", {"table": 6}),
+    ],
+)
+def test_census_steps_are_filled_in(question, tool, arguments):
+    assert steps(question)[tool] == arguments
+
+
+def test_state_income_uses_the_acs_only():
+    found = steps("What is the median income in Texas?")
+    assert list(found) == ["census_get_acs"]
+    assert asyncio.run(mcp.get_tool("census_get_acs")) is not None

@@ -1,24 +1,35 @@
-"""JSON POST with a few retries on transient failures."""
+"""HTTP calls with a few retries on transient failures."""
 
 import asyncio
-from typing import Any
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+from typing import Any, NamedTuple
 
 import httpx
 
-from unitedstats.core.errors import UpstreamError, UpstreamUnavailable
+from unitedstats.core.errors import NotFound, UpstreamError, UpstreamUnavailable
 
 USER_AGENT = "unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
 ATTEMPTS = 3
 
 
-async def post_json(url: str, body: dict[str, Any]) -> dict[str, Any]:
+class Download(NamedTuple):
+    content: bytes
+    retrieved_at: datetime
+    # When the publisher last changed the file, if its server says so.
+    last_modified: datetime | None = None
+
+
+async def _request(
+    method: str, url: str, timeout: float, **kwargs: Any
+) -> httpx.Response:
     async with httpx.AsyncClient(
-        timeout=30.0, headers={"User-Agent": USER_AGENT}
+        timeout=timeout, headers={"User-Agent": USER_AGENT}, follow_redirects=True
     ) as client:
         for attempt in range(ATTEMPTS):
             last = attempt == ATTEMPTS - 1
             try:
-                response = await client.post(url, json=body)
+                response = await client.request(method, url, **kwargs)
             except httpx.TransportError as exc:
                 if last:
                     raise UpstreamUnavailable(f"Could not reach {url}: {exc}") from exc
@@ -29,9 +40,41 @@ async def post_json(url: str, body: dict[str, Any]) -> dict[str, Any]:
             await asyncio.sleep(2**attempt)
     if response.status_code == 429 or response.status_code >= 500:
         raise UpstreamUnavailable(f"{url} answered HTTP {response.status_code}.")
+    if response.status_code == 404:
+        raise NotFound(f"{url} does not exist (HTTP 404).")
     if response.status_code != 200:
         raise UpstreamError(f"{url} answered HTTP {response.status_code}.")
+    return response
+
+
+async def post_json(url: str, body: dict[str, Any]) -> dict[str, Any]:
+    response = await _request("POST", url, 30.0, json=body)
     try:
         return response.json()
     except ValueError as exc:
         raise UpstreamError(f"{url} did not answer with JSON.") from exc
+
+
+async def get_file(url: str) -> Download:
+    """Download a published file. A web page in its place is an error.
+
+    Agencies answer some refusals with HTTP 200 and an HTML page, so the status
+    alone does not show that the file arrived.
+    """
+    response = await _request("GET", url, 120.0)
+    content = response.content
+    if not content:
+        raise UpstreamError(f"{url} answered with an empty file.")
+    start = content[:200].lstrip(b"\xef\xbb\xbf \r\n\t").lower()
+    if start.startswith((b"<!doctype html", b"<html")):
+        raise UpstreamError(f"{url} answered with a web page instead of the file.")
+    return Download(
+        content, datetime.now(UTC), _http_date(response.headers.get("last-modified"))
+    )
+
+
+def _http_date(text: str | None) -> datetime | None:
+    try:
+        return parsedate_to_datetime(text).astimezone(UTC) if text else None
+    except ValueError:
+        return None

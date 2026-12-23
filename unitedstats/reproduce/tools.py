@@ -5,6 +5,7 @@ from fastmcp.tools import tool
 from pydantic import ValidationError
 
 from unitedstats.bls import scripts as bls
+from unitedstats.census import scripts as census
 from unitedstats.core.errors import InvalidInput
 from unitedstats.reproduce.schemas import Language, ReproductionCode
 
@@ -12,6 +13,8 @@ from unitedstats.reproduce.schemas import Language, ReproductionCode
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "bls_get_series": bls.series_scripts,
     "bls_get_latest": bls.latest_scripts,
+    "census_get_trade": census.trade_scripts,
+    "census_get_acs": census.acs_scripts,
 }
 
 
@@ -30,7 +33,8 @@ def reproduce_code(
     builder = BUILDERS.get(tool_name)
     if builder is None:
         raise InvalidInput(
-            f"No script for {tool_name!r}. Tools with scripts: {', '.join(BUILDERS)}."
+            f"No script for {tool_name!r}. Tools with scripts: {', '.join(BUILDERS)}. "
+            "A census_get_report_table result links to its Excel file in provenance."
         )
     try:
         result = builder(**arguments)

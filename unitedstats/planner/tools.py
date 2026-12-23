@@ -2,8 +2,9 @@ import re
 
 from fastmcp.tools import tool
 
+from unitedstats.census import questions
 from unitedstats.planner.schemas import NotCovered, QueryPlan, Step, TopicMatch
-from unitedstats.planner.topics import NOT_COVERED, STATES, TOPICS
+from unitedstats.planner.topics import NOT_COVERED, TOPICS
 
 # A question is a sentence or two. Longer text is cut, so it cannot stall the server.
 MAX_QUESTION_CHARS = 2_000
@@ -38,11 +39,12 @@ def plan_query(question: str) -> QueryPlan:
     for topic in TOPICS:
         hits = _hits(topic.terms, text)
         if hits:
+            steps = topic.steps + (topic.build(question) if topic.build else ())
             topics.append(
                 TopicMatch(
                     label=topic.label,
                     matched_terms=hits,
-                    steps=[Step(**step._asdict()) for step in topic.steps],
+                    steps=[Step(**step._asdict()) for step in steps],
                     caveats=list(topic.caveats),
                 )
             )
@@ -55,10 +57,16 @@ def plan_query(question: str) -> QueryPlan:
     ]
 
     guidance = list(GUIDANCE) if topics else []
-    states = [s for s in STATES if re.search(rf"\b{s.lower()}\b", text)]
-    if topics and states:
+    states = sorted(questions.states(question))
+    national = [
+        match.label
+        for match in topics
+        if any(step.tool.startswith("bls_") for step in match.steps)
+    ]
+    if national and states:
         guidance.append(
-            f"The question names {', '.join(states)}, but these series are national. "
+            f"The question names {', '.join(states)}, but the BLS series in this "
+            "plan are national. "
             "Do not present them as state figures. bls_get_series accepts a state "
             "series ID if you have one."
         )
