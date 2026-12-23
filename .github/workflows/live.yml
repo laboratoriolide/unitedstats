@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - "unitedstats/answer_check/**"
       - "unitedstats/bls/**"
       - "scripts/live_check.py"
       - ".github/workflows/live.yml"

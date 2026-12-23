@@ -11,6 +11,7 @@ from fastmcp.server.transforms.search import (
     serialize_tools_for_output_markdown,
 )
 
+from unitedstats.answer_check.tools import check_answer
 from unitedstats.bls import tools as bls
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -22,12 +23,14 @@ mcp = FastMCP(
         "with plan_query: it names the calls that answer a question. search_tools "
         "finds a single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its series citation and "
-        "reference period, and say when it is preliminary. Then offer "
+        "reference period, and say when it is preliminary. Before replying, run "
+        "check_answer on every figure and correct what it reports. Then offer "
         "reproduce_code, which writes a Python or R script for the same data."
     ),
 )
 for function in (
     plan_query,
+    check_answer,
     reproduce_code,
     bls.bls_search_series,
     bls.bls_get_series,

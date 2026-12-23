@@ -4,6 +4,7 @@ A term matches whole words, singular or plural. tests/test_planner.py checks tha
 every tool named here exists and that every series ID is in the curated list.
 """
 
+import re
 from typing import Any, NamedTuple
 
 
@@ -208,3 +209,8 @@ STATES = tuple(
     Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|
     District of Columbia|Puerto Rico""".replace("\n    ", "").split("|")
 )
+
+
+def states_named(text: str) -> list[str]:
+    text = text.lower()
+    return [s for s in STATES if re.search(rf"\b{s.lower()}\b", text)]
