@@ -100,6 +100,12 @@ def test_industry_within_a_state_is_not_invented():
     assert "no figures for an industry within a state" in result.notes[0]
 
 
+def test_only_states_are_said_to_be_yearly():
+    texas, midwest = map(bls_search_series, ("quits Texas", "quits Midwest"))
+    assert "once a year" in texas.notes[0]
+    assert "once a year" not in " ".join(midwest.notes)
+
+
 def test_long_result_says_it_was_cut():
     result = bls_search_series(
         "wages of nurses, teachers and truck drivers in Texas, Ohio and Iowa"

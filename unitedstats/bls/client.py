@@ -5,6 +5,7 @@ With BLS_API_KEY set the registered v2 endpoint is used; otherwise v1.
 
 import os
 import re
+from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
@@ -47,6 +48,28 @@ def parse_observation(row: dict[str, Any]) -> Observation:
         preliminary=any(f.get("code") == "P" for f in notes),
         footnotes=[f["text"] for f in notes if f.get("text")],
     )
+
+
+NO_DATA = re.compile(r"No Data Available for Series (\S+) Year: (\d{4})")
+
+
+def _warnings(messages: list[str], returned: set[str]) -> list[str]:
+    """BLS's messages, with one line per empty year instead of one per series."""
+    kept = []
+    empty: Counter[str] = Counter()
+    for message in messages:
+        match = NO_DATA.fullmatch(message.strip())
+        # "Catalog data" messages are about titles, not about the values.
+        if "Catalog" in message or (match and match[1] not in returned):
+            continue
+        if match:
+            empty[match[2]] += 1
+        else:
+            kept.append(message)
+    return kept + [
+        f"No data in {year} for {count} of the {len(returned)} series returned."
+        for year, count in sorted(empty.items())
+    ]
 
 
 def resolve_request(
@@ -135,8 +158,7 @@ async def get_series(
 
     result = DataResult(
         series=series,
-        # "Catalog data" messages are about titles, not about the values.
-        warnings=[m for m in messages if "Catalog" not in m]
+        warnings=_warnings(messages, {s.series_id for s in series})
         + [f"No data for {s} in {start}-{end}." for s in missing],
         provenance=Provenance(
             source="bls-public-data-api",

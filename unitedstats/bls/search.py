@@ -264,7 +264,7 @@ def turnover_series(text: str) -> Found:
         for measure in measures
         for unit in units
     ]
-    if places:
+    if any(place in STATES for place in places):
         notes.append(STATE_TURNOVER_NOTE)
     return Found(_described(ids), notes)
 
@@ -311,9 +311,10 @@ def wage_series(text: str) -> Found:
     return Found(_described(_wage_ids(codes, text.lower())), [])
 
 
+# Live replies of 2026-12-23: regions reach 2026-10, states 2025-12.
 STATE_TURNOVER_NOTE = (
-    "State and region figures come out once a year, in July, so they end well before "
-    "the national ones. They are modelled from a small sample."
+    "Job openings and turnover for a state come out once a year, in July, so they end "
+    "well before the national and regional ones, which are monthly."
 )
 
 

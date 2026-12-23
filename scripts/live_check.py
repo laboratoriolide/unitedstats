@@ -49,8 +49,12 @@ BUILT = [
     *(wages_id(measure, "29-1141") for measure in ("01", "04", "08", "13", "15")),
     wages_id("13", "29-1141", "48"),
     wages_id("13", "29-1141", "72"),
-    # Above the highest wage BLS publishes, so the value is missing with a footnote.
-    wages_id("13", "29-1242"),
+    # No value, only a footnote: teachers have no hourly wage, and this wage is above
+    # the highest one BLS publishes.
+    wages_id("08", "25-2021"),
+    wages_id("15", "29-1242"),
+    # The only occupation with wages and no employment.
+    wages_id("04", "11-1031"),
 ]
 
 
@@ -70,7 +74,8 @@ async def main() -> None:
     for series in built.series:
         newest = series.observations[0]
         periods = f"{series.observations[-1].period} to {newest.period}"
-        print(series.series_id, periods, newest.value, series.title, newest.footnotes)
+        print(series.series_id, periods, newest.value, series.title, end=" ")
+        print("preliminary" if newest.preliminary else "", newest.footnotes)
     returned = {series.series_id for series in built.series}
     problems += [f"no data for {s}" for s in BUILT if s not in returned]
     problems += [
