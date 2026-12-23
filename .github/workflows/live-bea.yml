@@ -4,9 +4,6 @@ name: Live BEA check
 # nothing here downloads them on a schedule or on every push.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-e2dv76]
-    paths: [.github/workflows/live-bea.yml]
 
 permissions:
   contents: read

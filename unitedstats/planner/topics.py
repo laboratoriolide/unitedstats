@@ -233,6 +233,15 @@ TOPICS = (
                 25,
             ),
             _table(
+                "The monthly PCE price index, all items (line 1) and core (line 25), "
+                "with enough months for a 12-month change",
+                "T20804",
+                1,
+                25,
+                frequency="M",
+                last_n=13,
+            ),
+            _table(
                 "Growth in real consumer spending, percent at an annual rate",
                 "T10101",
                 2,
@@ -243,6 +252,10 @@ TOPICS = (
             (
                 "The PCE price index is BEA's and the CPI is the BLS's. They give "
                 "different inflation rates, so name the one you use."
+            ),
+            (
+                "Table 2.8.4 holds index levels. Compute the 12-month change from the "
+                "newest month and the same month a year before, and say it is computed."
             ),
         ),
         (

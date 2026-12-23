@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS) only and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS) and the Bureau of Economic Analysis (BEA) and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -23,7 +23,11 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `bls_search_series` | Finds the series ID in a curated list of national headline indicators |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
-| `reproduce_code` | Writes a Python or R script that fetches the same data from BLS, with no key |
+| `bea_search_tables` | Finds a national accounts table or a state table from plain words |
+| `bea_list_lines` | Lists the numbered lines of a BEA table, with units |
+| `bea_get_table` | Returns GDP, income, spending and PCE price figures for the nation |
+| `bea_get_state_data` | Returns income, GDP, spending or price levels by state, ranked |
+| `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
 
 ## Run it
 
@@ -42,6 +46,14 @@ claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp united
 Without a key the BLS API allows 25 queries a day. A free key from <https://data.bls.gov/registrationEngine/> raises that to 500; set it as `BLS_API_KEY`. Results are cached for six hours.
 
 BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
+
+## BEA files
+
+No key is needed. The server reads the files BEA publishes at <https://apps.bea.gov>: one file of values per frequency for the national accounts, and one zip per group of state tables. It downloads a file the first time a question needs it and keeps it in memory until 14:00 UTC, so BEA gets at most one request per file per day from each running server. With every file in use that takes about 150 MB of memory.
+
+BEA's [robots.txt](https://apps.bea.gov/robots.txt) asks automated clients to stay off these addresses, although its open data page offers the files for download. Settle that with BEA before running a public server. For the same reason the "Live BEA check" workflow runs only by hand.
+
+The files hold current figures only. BEA replaces them at each release.
 
 ## Adding an agency
 
