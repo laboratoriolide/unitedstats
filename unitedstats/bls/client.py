@@ -35,7 +35,7 @@ def _period(year: str, code: str) -> str:
     return f"{year}-{half}{number}"
 
 
-def _observation(row: dict[str, Any]) -> Observation:
+def parse_observation(row: dict[str, Any]) -> Observation:
     notes = [f for f in row.get("footnotes") or [] if f]
     try:
         value: float | None = float(row["value"])
@@ -118,7 +118,7 @@ async def get_series(
                 title=known.title if known else None,
                 units=known.units if known else None,
                 seasonally_adjusted=known.seasonally_adjusted if known else None,
-                observations=[_observation(row) for row in raw[series_id]],
+                observations=[parse_observation(row) for row in raw[series_id]],
                 citation=(
                     f"U.S. Bureau of Labor Statistics, {label}series {series_id}, "
                     f"{constants.SERIES_PAGE}{series_id}, "
