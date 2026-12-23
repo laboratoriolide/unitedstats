@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS) only and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS) and the reference rates of the New York Fed, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -23,9 +23,11 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `bls_search_series` | Finds the series ID in a curated list of national headline indicators |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
+| `nyfed_get_rates` | Returns the effective federal funds rate with its target range, SOFR and related overnight rates, by day |
+| `nyfed_get_target_changes` | Lists every change in the federal funds target since July 2000 |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
-| `reproduce_code` | Writes a Python or R script that fetches the same data from BLS, with no key |
+| `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
 
 ## Run it
 
@@ -44,6 +46,16 @@ claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp united
 Without a key the BLS API allows 25 queries a day. A free key from <https://data.bls.gov/registrationEngine/> raises that to 500; set it as `BLS_API_KEY`. Results are cached for six hours.
 
 BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
+
+## New York Fed rates
+
+The rates come from the [Markets Data API](https://markets.newyorkfed.org/static/docs/markets-api.html), which needs no key. The federal funds rate starts in July 2000, the overnight bank funding rate in March 2016, SOFR and the other repo rates in April 2018, and the SOFR averages and index in March 2020. The New York Fed only revises a rate on the day it publishes it, so the archive below does not keep them.
+
+Its [Terms of Use](https://www.newyorkfed.org/privacy/termsofuse) allow redistribution with a notice and a copyright line. Every result carries both; keep them if you publish the data.
+
+UnitedStats is not affiliated with the New York Fed. The New York Fed does not sanction, endorse, or recommend any products or services offered by UnitedStats.
+
+SOFR and BGCR are calculated with data licensed to the New York Fed by DTCC Solutions LLC. DTCC Solutions, its affiliates and the third parties it obtained data from have no liability for the content of this material.
 
 ## Past versions of figures
 
