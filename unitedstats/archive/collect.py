@@ -17,6 +17,9 @@ from unitedstats.archive.files import FILES
 from unitedstats.archive.model import ArchivedFile
 from unitedstats.archive.schemas import Copy
 
+# www.census.gov asks robots for this pause (robots.txt, read 2026-12-23).
+PAUSE_SECONDS = 3
+
 
 async def keep(file: ArchivedFile, folder: Path) -> str:
     """Check one file, keep it if it changed, and say what happened."""
@@ -55,7 +58,9 @@ async def keep(file: ArchivedFile, folder: Path) -> str:
 async def collect(folder: Path, files: Iterable[ArchivedFile] = FILES) -> list[str]:
     """Returns the files that had a problem."""
     failed = []
-    for file in files:
+    for number, file in enumerate(files):
+        if number:
+            await asyncio.sleep(PAUSE_SECONDS)
         try:
             outcome = await keep(file, folder)
         # One bad file must not cost the others their copy.
