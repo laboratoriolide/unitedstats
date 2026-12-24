@@ -37,7 +37,8 @@ RankBy = Literal["quarter", "year", "five_years"]
 PERIOD = re.compile(r"(?P<year>\d{4})(-(0[1-9]|1[0-2])|-Q[1-4])?")
 COMPUTED = (
     "FHFA publishes the index level; UnitedStats computes the percent changes with "
-    "FHFA's formula. Prices are nominal, not adjusted for inflation. FHFA revises "
+    "FHFA's formula, from levels rounded to two decimals, so one can differ by 0.01 "
+    "from FHFA's own. Prices are nominal, not adjusted for inflation. FHFA revises "
     "past values at every release."
 )
 

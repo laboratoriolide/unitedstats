@@ -55,6 +55,15 @@ with urllib.request.urlopen(request, timeout=300) as response:
 
 # 2. Prepare ----
 
+
+def with_change(data, name, steps):
+    # By date, not by row: some metros miss quarters in their early years.
+    before = data.select("place_id", pl.col("time") + steps, before="value")
+    percent = ((pl.col("value") / pl.col("before") - 1) * 100).round(2)
+    joined = data.join(before, on=["place_id", "time"], how="left")
+    return joined.with_columns(percent.alias(name)).drop("before")
+
+
 # The file also has distress-free and nonmetropolitan versions of some indexes.
 main = (pl.col("hpi_type") == "traditional") | (pl.col("level") == "Puerto Rico")
 data = (
@@ -69,14 +78,14 @@ data = (
         "place_name",
         "level",
         pl.format("{{}}-{period_python}", "yr", {number_python}).alias("period"),
+        (pl.col("yr").cast(pl.Int64) * {per_year} + pl.col("period").cast(pl.Int64))
+        .alias("time"),
         pl.col("{column}").cast(pl.Float64, strict=False).alias("value"),
     )
-    .sort("place_id", "period")
-    .with_columns(
-{changes}
-    )
-    .drop_nulls("value")
 )
+for name, steps in {changes}:
+    data = with_change(data, name, steps)
+data = data.drop("time").drop_nulls("value").sort("place_id", "period")
 {end}print(data)
 """
 
@@ -99,8 +108,9 @@ request(url) |>
 
 # 2. Prepare ----
 
-percent_change <- function(value, steps) {{
-  round((value / lag(value, steps) - 1) * 100, 2)
+# By date, not by row: some metros miss quarters in their early years.
+percent_change <- function(value, time, steps) {{
+  round((value / value[match(time - steps, time)] - 1) * 100, 2)
 }}
 
 # The file also has distress-free and nonmetropolitan versions of some indexes.
@@ -114,6 +124,7 @@ data <- read.csv(path, colClasses = "character", encoding = "UTF-8") |>
     place_id,
     place_name,
     level,
+    time = as.integer(yr) * {per_year} + as.integer(period),
     period = sprintf("%s-{period_r}", yr, as.integer(period)),
     value = suppressWarnings(as.numeric({column}))
   ) |>
@@ -122,7 +133,8 @@ data <- read.csv(path, colClasses = "character", encoding = "UTF-8") |>
 {changes}
     .by = place_id
   ) |>
-  filter(!is.na(value))
+  filter(!is.na(value)) |>
+  select(-time)
 {end}print(data)
 """
 
@@ -192,24 +204,21 @@ def _scripts(
         "url": constants.FILE,
         "index": index,
         "frequency": frequency,
+        "per_year": STEPS_PER_YEAR[frequency],
         "column": "index_sa" if adjusted else "index_nsa",
     }
     python = PYTHON.format(
         **shared,
         period_python="Q{}" if quarterly else "{}",
         number_python='"period"' if quarterly else 'pl.col("period").str.zfill(2)',
-        changes="\n".join(
-            f'        ((pl.col("value") / pl.col("value").shift({steps}) - 1) * 100)\n'
-            f'        .over("place_id")\n        .round(2)\n        .alias("{name}"),'
-            for name, steps in changes.items()
-        ),
+        changes=json.dumps(list(changes.items())),
         end=ends[0],
     )
     r = R.format(
         **shared,
         period_r="Q%d" if quarterly else "%02d",
         changes="\n".join(
-            f"    {name} = percent_change(value, {steps}),"
+            f"    {name} = percent_change(value, time, {steps}),"
             for name, steps in changes.items()
         ),
         end=ends[1],

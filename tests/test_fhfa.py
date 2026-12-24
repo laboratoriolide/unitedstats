@@ -64,6 +64,12 @@ CONTENT = (
     + quarters(100, 1, "all-transactions", METRO, "Abilene, TX", "10180")
     + "traditional,all-transactions,quarterly,MSA,"
     + '"Abilene, TX",10180,1975,1,-,,-,\n'
+    # FHFA leaves out some early quarters of some metros: here, 1980-Q3.
+    + "".join(
+        f'traditional,all-transactions,quarterly,MSA,"Albany, OR",10540,{y},{q},'
+        f"{v},,1.00,\n"
+        for y, q, v in [(1980, 1, 80), (1980, 2, 90), (1980, 4, 99), (1981, 1, 100)]
+    )
 ).encode()
 
 
@@ -130,6 +136,12 @@ def test_all_transactions_has_no_adjusted_version():
     # The blank quarter of 1975 is left out.
     assert len(abilene.observations) == 21
     assert abilene.observations[0].standard_error == 1.25
+
+
+def test_missing_quarter_gives_no_change():
+    albany = prices("10540", index="all-transactions", start="1980").places[0]
+    assert [o.change_previous for o in albany.observations] == [1.01, None, 12.5, None]
+    assert albany.observations[0].change_year == 25
 
 
 def test_wrong_requests():
@@ -202,6 +214,10 @@ CASES = [
             "start": "1975",
             "end": "2025",
         },
+    ),
+    (
+        "fhfa_get_house_prices",
+        {"places": ["10540"], "index": "all-transactions", "start": "1980"},
     ),
     ("fhfa_rank_house_prices", {}),
     (
