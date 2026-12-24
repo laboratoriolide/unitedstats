@@ -216,3 +216,7 @@ CI runs the saved version in `tests/test_benchmark.py`. The saved replies are fr
 ## Independence
 
 UnitedStats is an independent project developed by Daniel Sánchez at Laboratorio LIDE. It is not affiliated with or endorsed by any US government agency.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Parts of it come from [MapleStats](https://github.com/dsanchezp18/maplestats-mcp), copyright 2026 Daniel Sánchez Pazmiño, also MIT. The data keeps each agency's own terms, which every result states.

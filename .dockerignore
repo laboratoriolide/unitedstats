@@ -2,5 +2,6 @@
 !pyproject.toml
 !uv.lock
 !README.md
+!LICENSE
 !unitedstats
 **/__pycache__

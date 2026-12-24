@@ -6,7 +6,7 @@ RUN useradd --system --create-home app
 WORKDIR /app
 RUN pip install --no-cache-dir uv==0.11.32
 
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY unitedstats/ unitedstats/
 # --locked fails if uv.lock does not match pyproject.toml.
 RUN uv sync --locked --no-dev
