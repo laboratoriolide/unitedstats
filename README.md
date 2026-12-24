@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, and the house price index of the Federal Housing Finance Agency (FHFA), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), and tax return statistics by state from the Internal Revenue Service (IRS), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -42,6 +42,9 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
 | `frb_get_series` | Returns observations for those series, with a citation |
+| `irs_get_state_income` | Returns income, federal income tax and other lines of tax returns by state and size of income |
+| `irs_get_state_migration` | Returns the taxpayers, and their income, that moved into and out of each state |
+| `irs_get_migration_flows` | Returns where those moving to a state came from and where those leaving went |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -141,6 +144,23 @@ This product uses FHFA data but is neither endorsed nor certified by FHFA.
 - The first call for G.17 downloads about 9 MB. Results are cached for six hours.
 - The discontinued G.17 series on electric power use are left out.
 - The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
+
+## IRS tax return statistics
+
+The tools read the files of the IRS's Statistics of Income, which need no key. The server finds the newest year by itself. Results are cached for six hours.
+
+| File | Years | Latest published |
+|---|---|---|
+| [Historic Table 2](https://www.irs.gov/statistics/soi-tax-stats-historic-table-2): income and tax by state and size of income | Tax years 2014 to 2023 | August 2026 |
+| [Migration data](https://www.irs.gov/statistics/soi-tax-stats-migration-data): moves between states | 2011-2012 to 2023-2024 | November 2026 |
+
+- Both count tax returns. People who do not file are missing, and movers count only if they filed in both years.
+- The IRS withholds flows between two states with fewer than 10 returns. The tools give those as null.
+- Moves between counties, income by county or ZIP code, and earlier years are not covered.
+- Each year has its own address, so the archive below does not keep these files.
+- The IRS states no licence for the files. They are works of the U.S. government, with no copyright in the United States.
+
+UnitedStats is not affiliated with or endorsed by the IRS, and does not give tax advice.
 
 ## Past versions of figures
 

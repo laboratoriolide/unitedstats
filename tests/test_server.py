@@ -54,6 +54,10 @@ def test_three_entry_tools():
         ("home prices in Miami", "fhfa_get_house_prices"),
         ("where did home prices rise the most", "fhfa_rank_house_prices"),
         ("metro area code", "fhfa_search_places"),
+        ("average tax rate by state", "irs_get_state_income"),
+        ("adjusted gross income", "irs_get_state_income"),
+        ("income of people leaving California", "irs_get_state_migration"),
+        ("where do people moving to Texas come from", "irs_get_migration_flows"),
     ],
 )
 def test_search_finds_tools(query, expected):
