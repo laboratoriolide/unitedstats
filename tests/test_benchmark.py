@@ -8,6 +8,7 @@ import pytest
 from benchmark.questions import QUESTIONS, percent_change
 from benchmark.run import compare, question_status, run, saved_replies
 from unitedstats.bls import client
+from unitedstats.calc.tools import calc_difference_test
 
 
 @pytest.mark.parametrize("question", QUESTIONS, ids=lambda q: f"question-{q.number}")
@@ -42,3 +43,20 @@ def test_the_usual_mistake_in_question_3_gives_another_figure():
         result = asyncio.run(client.get_series(["CUUR0000SA0"], 2025, 2026))
     values = QUESTIONS[2].read([result.model_dump()])
     assert percent_change("CUUR0000SA0", "2026-11", "2026-10")(values) == -0.4
+
+
+def test_a_real_rise_would_change_the_answer_to_question_10():
+    question = QUESTIONS[9]
+    row = {"variable": "B03001_021", "margin_of_error": 10_000}
+    values = question.read(
+        [
+            {
+                "observations": [
+                    {**row, "period": "2024", "estimate": 1_000_000},
+                    {**row, "period": "2025", "estimate": 1_100_000},
+                ]
+            }
+        ]
+    )
+    assert question.follow_up is not None
+    assert calc_difference_test(**question.follow_up[1](values)).significant
