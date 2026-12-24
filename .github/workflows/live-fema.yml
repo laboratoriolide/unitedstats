@@ -8,16 +8,9 @@ permissions:
   contents: read
 
 jobs:
-  terms:
+  fema:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Read FEMA's robots rules and terms of use
-        run: |
-          agent="unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
-          for page in robots.txt about/openfema/terms-conditions faq/citing-source-fema-data-and-disclaimers; do
-            echo "=== $page"
-            curl -sS -m 60 -A "$agent" -w '\nHTTP %{http_code}\n' "https://www.fema.gov/$page" |
-              sed -e 's/<[^>]*>/ /g' | grep -v '^[[:space:]]*$' | cut -c1-1500 | tail -n 160
-            sleep 5
-          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: python3 scripts/live_check_fema.py
