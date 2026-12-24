@@ -71,7 +71,7 @@ def test_without_countries_gives_the_total_and_the_largest():
 
 def test_regions_and_missing_values():
     result = run(
-        "dhs_get_immigration", "permanent_residents", ["Africa", "Cote d'Ivoire"]
+        "dhs_get_immigration", "permanent_residents", ["Africa", "Ivory Coast"]
     )
     africa, ivory = result.countries
     assert africa.values[0].persons == 121_360

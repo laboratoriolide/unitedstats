@@ -8,6 +8,15 @@ from difflib import get_close_matches
 from unitedstats.core.errors import InvalidInput, NotFound
 from unitedstats.dhs import constants
 
+# Everyday names that DHS prints another way, both without accents or apostrophes.
+OTHER_NAMES = {
+    "czech republic": "czechia",
+    "democratic republic of congo": "congo, democratic republic",
+    "democratic republic of the congo": "congo, democratic republic",
+    "ivory coast": "cote divoire",
+    "myanmar": "burma",
+}
+
 
 def _plain(name: str) -> str:
     text = unicodedata.normalize("NFKD", name.casefold())
@@ -41,6 +50,8 @@ def find(wanted: str, printed: Iterable[str], hint: str = "") -> str:
     key = _plain(wanted)
     exact = [n for n in names if _plain(n) == key]
     found = exact or [n for n in names if key in _aliases(n)]
+    if not found and key in OTHER_NAMES:
+        found = [n for n in names if _plain(n) == OTHER_NAMES[key]]
     if len(found) == 1:
         return found[0]
     if found:
