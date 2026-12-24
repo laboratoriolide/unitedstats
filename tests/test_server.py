@@ -54,6 +54,10 @@ def test_three_entry_tools():
         ("home prices in Miami", "fhfa_get_house_prices"),
         ("where did home prices rise the most", "fhfa_rank_house_prices"),
         ("metro area code", "fhfa_search_places"),
+        ("green cards for Ecuadorians", "dhs_get_immigration"),
+        ("who became a US citizen", "dhs_get_immigration"),
+        ("employment-based green cards", "dhs_get_green_card_classes"),
+        ("migrants at the southwest border", "dhs_get_border_encounters"),
     ],
 )
 def test_search_finds_tools(query, expected):

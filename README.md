@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, and the house price index of the Federal Housing Finance Agency (FHFA), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), and green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -42,6 +42,9 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
 | `frb_get_series` | Returns observations for those series, with a citation |
+| `dhs_get_immigration` | Returns new green cards or naturalizations by country of birth and fiscal year |
+| `dhs_get_green_card_classes` | Returns how people got their green cards, by country of birth |
+| `dhs_get_border_encounters` | Returns border encounters by citizenship, by month or fiscal year |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -141,6 +144,24 @@ This product uses FHFA data but is neither endorsed nor certified by FHFA.
 - The first call for G.17 downloads about 9 MB. Results are cached for six hours.
 - The discontinued G.17 series on electric power use are left out.
 - The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
+
+## Immigration data
+
+The DHS tools read published pages and files and need no key.
+
+| Data | Source | Reach |
+|---|---|---|
+| Green cards and naturalizations by country of birth | [Yearbook of Immigration Statistics](https://ohss.dhs.gov/topics/immigration/yearbook/2024) | Fiscal 2015 to 2024 |
+| Green cards by class of admission | Same | Fiscal 2024 |
+| Border encounters by citizenship | [CBP Nationwide Encounters](https://www.cbp.gov/document/stats/nationwide-encounters) | From fiscal 2021, by month. CBP names 21 citizenships and groups the rest |
+
+- DHS rounds the yearbook figures to the nearest 10.
+- CBP's file for fiscal 2020 is in a folder that its [robots.txt](https://www.cbp.gov/robots.txt) closes to programs, so UnitedStats does not read it.
+- Deportations, asylum, refugees and visas are not covered.
+
+When DHS publishes a new yearbook, update `EDITION` and the table numbers in `unitedstats/dhs/constants.py`. DHS renumbers its tables, so check each one.
+
+UnitedStats is not affiliated with or endorsed by DHS or CBP.
 
 ## Past versions of figures
 

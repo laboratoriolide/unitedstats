@@ -13,6 +13,7 @@ from unitedstats.bls.series import BY_ID
 from unitedstats.census import questions
 from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR
 from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
+from unitedstats.dhs.constants import DEMONYMS
 
 
 class PlanStep(NamedTuple):
@@ -47,6 +48,50 @@ def _trade(question: str) -> tuple[PlanStep, ...]:
     if years:
         arguments |= {"start_year": years[0], "end_year": years[-1]}
     return (PlanStep("census_get_trade", "Goods trade by partner", arguments),)
+
+
+def _countries(question: str) -> list[str] | None:
+    text = question.lower()
+    for people, country in DEMONYMS.items():
+        text = re.sub(rf"\b{people}s?\b", country.lower(), text)
+    found = questions.partners(text)
+    return None if found == ["World"] else found
+
+
+def _immigration(question: str) -> tuple[PlanStep, ...]:
+    chosen = _countries(question)
+    where: dict[str, Any] = {"countries": chosen} if chosen else {}
+    return (
+        PlanStep(
+            "dhs_get_immigration",
+            "New green cards by country of birth",
+            {"measure": "permanent_residents"} | where,
+        ),
+        PlanStep(
+            "dhs_get_immigration",
+            "New citizens by country of birth",
+            {"measure": "naturalizations"} | where,
+        ),
+        PlanStep(
+            "dhs_get_green_card_classes",
+            "Only if the question asks how they got the green card",
+            where,
+        ),
+    )
+
+
+def _encounters(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    # On this topic Mexico is usually the border, not the citizenship.
+    text = re.sub(r"\b(us|u\.s\.)?[- ]?mexic(o|an) border", "southwest border", text)
+    text = re.sub(r"\bcanad(a|ian) border", "northern border", text)
+    chosen = _countries(text)
+    arguments: dict[str, Any] = {"citizenships": chosen} if chosen else {}
+    if re.search(r"south(west|ern)? (land )?border", text):
+        arguments["border"] = "southwest"
+    elif re.search(r"north(ern)? (land )?border", text):
+        arguments["border"] = "northern"
+    return (PlanStep("dhs_get_border_encounters", "By fiscal year", arguments),)
 
 
 def _acs(purpose: str, variables: list[str], question: str) -> PlanStep:
@@ -707,6 +752,70 @@ TOPICS = (
         ),
     ),
     Topic(
+        "Green cards and naturalizations",
+        (
+            "green card",
+            "permanent resident",
+            "permanent residence",
+            "permanent residency",
+            "naturalization",
+            "naturalized",
+            "naturalize",
+            "new citizen",
+            "became citizens",
+            "become citizens",
+            "us citizenship",
+            "immigration",
+        ),
+        (),
+        (
+            (
+                "These count people who got the status in a fiscal year, by country of "
+                "birth. For how many immigrants live in the US, use the ACS."
+            ),
+            (
+                "The newest figures are for fiscal 2024. Say so if the question asks "
+                "about a later year, and do not estimate it."
+            ),
+        ),
+        _immigration,
+    ),
+    Topic(
+        "Border encounters",
+        (
+            "border encounter",
+            "encounter",
+            "apprehension",
+            "border patrol",
+            "border crossing",
+            "crossed the border",
+            "cross the border",
+            "illegal crossing",
+            "southwest border",
+            "southern border",
+            "northern border",
+            "mexican border",
+            "mexico border",
+            "canadian border",
+            "canada border",
+            "migrant",
+            "title 42",
+            "cbp",
+        ),
+        (),
+        (
+            (
+                "An encounter is an event, not a person, and not an entry into the "
+                "country. Do not call the figure a number of migrants."
+            ),
+            (
+                "The newest fiscal year is usually incomplete. Compare it with "
+                "same_months_year_earlier, never with a full year."
+            ),
+        ),
+        _encounters,
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",
@@ -735,6 +844,21 @@ TOPICS = (
 )
 
 NOT_COVERED = (
+    Gap(
+        "Deportations, asylum, refugees and the unauthorized population",
+        (
+            "deportation",
+            "deported",
+            "deport",
+            "asylum",
+            "asylee",
+            "refugee",
+            "undocumented",
+            "unauthorized immigrant",
+        ),
+        "Department of Homeland Security",
+        "https://ohss.dhs.gov/topics/immigration",
+    ),
     Gap(
         "Minimum wage (the wage series here are averages, not the legal minimum)",
         ("minimum wage",),

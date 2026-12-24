@@ -82,6 +82,12 @@ async def get_file(url: str) -> Download:
     )
 
 
+async def get_page(url: str) -> Download:
+    """Get a web page that holds data. The caller checks that the data is there."""
+    response = await _request("GET", url, 60.0)
+    return Download(response.content, datetime.now(UTC))
+
+
 def _http_date(text: str | None) -> datetime | None:
     try:
         return parsedate_to_datetime(text).astimezone(UTC) if text else None
