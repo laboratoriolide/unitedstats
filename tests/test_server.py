@@ -74,6 +74,11 @@ def test_three_entry_tools():
         ("rainfall in Texas", "noaa_get_climate"),
         ("warmest year on record", "noaa_get_climate"),
         ("hottest states", "noaa_rank_places"),
+        ("biggest banks", "fdic_search_banks"),
+        ("uninsured deposits of a bank", "fdic_get_bank_financials"),
+        ("how many banks are there", "fdic_get_industry"),
+        ("bank failures", "fdic_get_failures"),
+        ("bank branches in a county", "fdic_get_local_deposits"),
     ],
 )
 def test_search_finds_tools(query, expected):
