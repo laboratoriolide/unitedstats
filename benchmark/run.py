@@ -18,6 +18,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
 from benchmark.questions import Check, Question
+from benchmark.wide import Figure, Row, WideQuestion, rows
 from unitedstats.bls import client as bls_client
 from unitedstats.census import files as census_files
 from unitedstats.core import cache
@@ -29,12 +30,17 @@ REPLIES = Path(__file__).parent / "replies"
 BLS_REPLIES = REPLIES / "bls.json"
 CENSUS_REPLIES = REPLIES / "census"
 
+PLAN_LABEL = "Names the right tool"
+PLAN_CHECKS = (PLAN_LABEL, "Warns about the usual mistake", "Says it has no data")
+FROM_PLAN = ", from the plan"
+DIRECT = ", calling the tool directly"
+
 Status = Literal["PASS", "FAIL", "REVISED", "PENDING"]
 
 
 @dataclass(frozen=True)
 class Outcome:
-    question: Question
+    question: Question | WideQuestion
     label: str
     status: Status
     detail: str
@@ -213,6 +219,123 @@ async def run(
 ) -> list[Outcome]:
     async with Client(mcp) as session:
         return [o for q in questions for o in await ask(q, session, today)]
+
+
+def judge(
+    figure: Figure, found: list[Row], today: date | None
+) -> tuple[Status, str] | None:
+    """Status and detail of one figure, or None if the replies do not have it."""
+    try:
+        got = figure.find(found)
+    except LookupError:
+        return None
+    if isinstance(got, str) or isinstance(figure.expected, str):
+        same = got == figure.expected
+    else:
+        same = math.isclose(
+            got, figure.expected, rel_tol=0, abs_tol=figure.tolerance + 1e-6
+        )
+    allowed = (
+        f" (within {figure.tolerance:g}: {figure.why})" if figure.tolerance else ""
+    )
+    if same:
+        return "PASS", f"{got}{allowed}"
+    detail = f"got {got}, expected {figure.expected}{allowed}"
+    if today and figure.revised_on and today >= figure.revised_on:
+        return "REVISED", f"{detail}; the agency revised it on {figure.revised_on}"
+    return "FAIL", detail
+
+
+async def ask_wide(
+    question: WideQuestion, session: Client, today: date | None, fetch: bool
+) -> list[Outcome]:
+    """Judge the plan, then each figure from the plan's own calls.
+
+    A figure those calls do not return fails, and is asked for again with the call that
+    does. That tells a plan that points the wrong way from a figure that is wrong.
+    With `fetch` false only the plan is judged, which needs no network.
+    """
+    outcomes: list[Outcome] = []
+
+    def add(label: str, status: Status, detail: str) -> None:
+        outcomes.append(Outcome(question, label, status, detail))
+
+    async def call(tool: str, arguments: dict[str, Any]) -> list[Row]:
+        reply = await session.call_tool(
+            "call_tool", {"name": tool, "arguments": arguments}, raise_on_error=False
+        )
+        if reply.is_error:
+            add(f"Runs {tool}", "FAIL", reply.content[0].text)
+            return []
+        return rows(reply.structured_content)
+
+    plan = (
+        await session.call_tool("plan_query", {"question": question.text})
+    ).structured_content
+    gaps = [gap["agency"] for gap in plan["not_covered"]]
+    steps = [step for topic in plan["topics"] for step in topic["steps"]]
+    if not question.tool:
+        add(
+            "Says it has no data",
+            "PASS" if question.agency in gaps else "FAIL",
+            f"names {', '.join(gaps) or 'no agency'}",
+        )
+        return outcomes
+
+    tools = list(dict.fromkeys(step["tool"] for step in steps))
+    add(
+        PLAN_LABEL,
+        "PASS" if question.tool in tools else "FAIL",
+        f"{question.tool}"
+        if question.tool in tools
+        else f"wants {question.tool}, names {', '.join(tools) or 'no tool'}",
+    )
+    if question.warning:
+        caveats = " ".join(c for topic in plan["topics"] for c in topic["caveats"])
+        given = question.warning in caveats
+        add(
+            "Warns about the usual mistake",
+            "PASS" if given else "FAIL",
+            f"{'' if given else 'missing: '}{question.warning}",
+        )
+    if not fetch:
+        return outcomes
+
+    found: list[Row] = []
+    for step in steps:
+        # BLS allows 25 calls a day, and the plan itself says to skip what is not needed.
+        done = all(judge(figure, found, today) for figure in question.figures)
+        if step["tool"].startswith("bls_") and done:
+            continue
+        found += await call(step["tool"], step["arguments"])
+    direct: list[Row] | None = None
+    for figure in question.figures:
+        result = judge(figure, found, today)
+        if result is not None:
+            add(figure.label, *result)
+            continue
+        add(f"{figure.label}{FROM_PLAN}", "FAIL", "the plan's calls do not return it")
+        if direct is None:
+            direct = await call(question.tool, question.arguments)
+        result = judge(figure, direct, today)
+        add(
+            f"{figure.label}{DIRECT}",
+            *(result or ("FAIL", f"{question.tool} did not return it")),
+        )
+    return outcomes
+
+
+async def run_wide(
+    questions: tuple[WideQuestion, ...], today: date | None = None, fetch: bool = True
+) -> list[Outcome]:
+    async with Client(mcp) as session:
+        return [o for q in questions for o in await ask_wide(q, session, today, fetch)]
+
+
+def is_plan_check(outcome: Outcome) -> bool:
+    """Whether it judges the plan, not the figures the tools return."""
+    label = outcome.label
+    return label in PLAN_CHECKS or label.endswith(FROM_PLAN)
 
 
 def question_status(outcomes: list[Outcome]) -> Status:
