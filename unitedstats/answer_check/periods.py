@@ -2,7 +2,10 @@
 
 import re
 from datetime import UTC, date, datetime, timedelta
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
+
+if TYPE_CHECKING:
+    from unitedstats.answer_check.schemas import Wanted
 
 PATTERN = (
     r"^(FY\d{4}|\d{4}-(19|20)\d\d|"
@@ -16,8 +19,8 @@ PER_YEAR = {"A": 1, "F": 1, "H": 2, "Q": 4, "M": 12}
 
 class Parts(NamedTuple):
     year: int
-    kind: str  # A, F, H, Q, M, D (a day) or R (several years, as in the 5-year ACS)
-    number: int
+    kind: str  # A, F, H, Q, M, D (a day) or R (a range of years)
+    number: int  # for R, how many years apart the first and the last are
 
 
 def parts(period: str) -> Parts:
@@ -30,7 +33,7 @@ def parts(period: str) -> Parts:
     if rest[0] in "QH":
         return Parts(int(year), rest[0], int(rest[1:]))
     if len(rest) == 4:
-        return Parts(int(rest), "R", 1)
+        return Parts(int(rest), "R", int(rest) - int(year))
     if len(rest) == 5:
         return Parts(int(year), "D", int(rest.replace("-", "")))
     return Parts(int(year), "M", int(rest))
@@ -41,6 +44,8 @@ def write(year: int, kind: str, number: int) -> str:
         return str(year)
     if kind == "F":
         return f"FY{year}"
+    if kind == "R":
+        return f"{year - number}-{year}"
     return f"{year}-{number:02d}" if kind == "M" else f"{year}-{kind}{number}"
 
 
@@ -74,6 +79,12 @@ def is_real(period: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+def first_year(wanted: "Wanted", default: int) -> int:
+    """The year to read from: the first one cited, or the one it is compared with."""
+    years = [parts(period).year - 1 for period in wanted.periods]
+    return min([default, *years])
 
 
 def day_windows(periods: set[str], changes: bool) -> list[tuple[date, date]]:
