@@ -48,6 +48,14 @@ from unitedstats.server import mcp
             "Green cards and naturalizations",
         ),
         ("How many border encounters were there in 2026?", "Border encounters"),
+        (
+            "Which state has the highest adjusted gross income?",
+            "Income and tax on tax returns, by state",
+        ),
+        ("Who is leaving California?", "Moves between states, from tax returns"),
+        ("How many banks failed in 2009?", "Bank failures"),
+        ("What are the largest banks?", "Banks: number, size and profits"),
+        ("Who has the most bank deposits?", "Bank deposits and branches by place"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
@@ -114,6 +122,35 @@ def test_every_state_takes_three_calls_for_the_newest_figure():
     topic = plan_query("Which state has the highest unemployment rate?").topics[0]
     steps = [s for s in topic.steps if s.tool == "bls_get_latest"]
     assert [len(s.arguments["series_ids"]) for s in steps] == [25, 25, 1]
+
+
+def test_moves_are_planned_for_the_states_named():
+    def steps(question):
+        topics = plan_query(question).topics
+        topic = next(t for t in topics if t.label.startswith("Moves"))
+        return [(s.tool, s.arguments) for s in topic.steps]
+
+    between = steps("How many people moved from California to Texas in 2024?")
+    assert between[0] == (
+        "irs_get_migration_flows",
+        {"state": "California", "other_states": ["Texas"], "years": [2024]},
+    )
+    ranks = [a["rank_by"] for _, a in steps("People moving to Texas")[1:]]
+    assert ranks == ["people_in", "people_out"]
+    assert steps("Which states are people leaving?")[1][1]["lowest"]
+
+
+def test_tax_return_questions():
+    def arguments(question):
+        topics = plan_query(question).topics
+        topic = next(t for t in topics if t.label.startswith("Income and tax"))
+        return [s.arguments for s in topic.steps]
+
+    assert arguments("Which state pays the most income tax?")[1]["items"] == [
+        "income_tax"
+    ]
+    rich = arguments("How many millionaires live in New York?")
+    assert rich[1] == {"states": ["New York"], "by_income_class": True}
 
 
 def test_wage_question_without_an_occupation_adds_none():
@@ -237,6 +274,18 @@ def steps(question):
 )
 def test_census_steps_are_filled_in(question, tool, arguments):
     assert steps(question)[tool] == arguments
+
+
+def test_bank_steps_are_filled_in():
+    found = steps("How many banks failed in Georgia from 2008 to 2010?")
+    assert found["fdic_get_failures"] == {
+        "state": "Georgia",
+        "start_year": 2008,
+        "end_year": 2010,
+    }
+    found = steps("Which banks have the most bank deposits in Texas?")
+    assert found == {"fdic_get_local_deposits": {"state": "Texas"}}
+    assert plan_query("How big are credit unions?").not_covered
 
 
 def test_state_income_uses_the_acs_only():

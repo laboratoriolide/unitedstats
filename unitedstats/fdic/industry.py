@@ -1,0 +1,349 @@
+"""All banks together: totals, failures, and deposits by place."""
+
+from datetime import UTC, date, datetime
+from difflib import get_close_matches
+
+from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
+from unitedstats.fdic import constants
+from unitedstats.fdic.client import (
+    Request,
+    Row,
+    between,
+    both,
+    check_order,
+    check_quarter,
+    check_state,
+    check_year,
+    cite,
+    fetch,
+    iso_date,
+    number,
+    quarter_day,
+    quarter_of,
+    text,
+    whole,
+)
+from unitedstats.fdic.constants import Frequency
+from unitedstats.fdic.schemas import (
+    Failure,
+    FailuresResult,
+    FailureYear,
+    IndustryResult,
+    IndustryRow,
+    LocalBank,
+    LocalDepositsResult,
+)
+
+# Without dates, periods given.
+DEFAULT_PERIODS: dict[Frequency, int] = {"quarter": 8, "year": 10}
+MAX_LISTED = 500
+HEAD_OFFICE = (
+    "A bank counts, with all its business, in the state of its head office. For "
+    "deposits held in a state, use fdic_get_local_deposits."
+)
+
+
+def resolve_industry(
+    frequency: Frequency, state: str | None, start: str | None, end: str | None
+) -> tuple[Request, str | None]:
+    """The request, and the state's code."""
+    code = check_state(state)
+    if frequency == "quarter":
+        start, end = check_quarter(start), check_quarter(end)
+        check_order(start, end)
+        period = (
+            between("REPDTE", start and quarter_day(start), end and quarter_day(end))
+            if start or end
+            else None
+        )
+        filters = both(constants.INSURED, f"STALP:{code}" if code else None, period)
+        return Request(constants.INDUSTRY, filters, group_by="REPDTE"), code
+    start, end = check_year(start), check_year(end)
+    check_order(start, end)
+    period = between("YEAR", start, end) if start or end else None
+    # CB is commercial banks. USA is every state and territory.
+    filters = both("CB_SI:CB", f"STALP:{code or 'USA'}", period)
+    return Request(constants.HISTORY, filters), code
+
+
+def _quarter(row: Row) -> IndustryRow:
+    return IndustryRow(
+        period=quarter_of(row["REPDTE"]),
+        institutions=row["count"],
+        branches=None,
+        assets=number(row, "sum_ASSET"),
+        deposits=number(row, "sum_DEP"),
+        domestic_deposits=number(row, "sum_DEPDOM"),
+        net_loans=number(row, "sum_LNLSNET"),
+        equity=number(row, "sum_EQ"),
+        net_income=number(row, "sum_NETINCQ"),
+        net_income_year_to_date=number(row, "sum_NETINC"),
+    )
+
+
+def _year(row: Row) -> IndustryRow:
+    return IndustryRow(
+        period=str(row["YEAR"]),
+        institutions=whole(row, "BANKS") or 0,
+        # FDIC has no count of branches for 1934 and writes 0.
+        branches=None if str(row["YEAR"]) == "1934" else whole(row, "BRANCHES"),
+        # It also writes 0 for amounts it does not have, such as equity before 1984.
+        assets=number(row, "ASSET") or None,
+        deposits=number(row, "DEP") or None,
+        domestic_deposits=None,
+        net_loans=number(row, "LNLSNET") or None,
+        equity=number(row, "EQ") or None,
+        net_income=number(row, "NETINC") or None,
+        net_income_year_to_date=None,
+    )
+
+
+async def get_industry(
+    frequency: Frequency, state: str | None, start: str | None, end: str | None
+) -> IndustryResult:
+    request, code = resolve_industry(frequency, state, start, end)
+    reply = await fetch(request)
+    build = _quarter if frequency == "quarter" else _year
+    rows = sorted(map(build, reply.rows), key=lambda r: r.period, reverse=True)
+    if start is None and end is None:
+        rows = rows[: DEFAULT_PERIODS[frequency]]
+    if not rows:
+        first = (
+            constants.FIRST_QUARTER if frequency == "quarter" else constants.FIRST_YEAR
+        )
+        raise NotFound(f"FDIC has no totals for that period. They start in {first}.")
+    if frequency == "quarter":
+        coverage = "All FDIC-insured commercial banks and savings institutions"
+        warnings = [
+            (
+                "Added up from the banks' reports as FDIC has them now. A total can "
+                "differ slightly from the one its Quarterly Banking Profile printed, "
+                "because banks correct their reports."
+            )
+        ]
+    else:
+        coverage = "FDIC-insured commercial banks, without savings institutions"
+        warnings = [
+            (
+                "Commercial banks only. For all insured institutions, use frequency "
+                "quarter: a Q4 row has the year's net income in "
+                "net_income_year_to_date. Do not mix the two in one comparison."
+            )
+        ]
+    if code:
+        coverage += f", with head office in {constants.STATES[code]}"
+        warnings.append(HEAD_OFFICE)
+    warnings.append("Dollars of each date, not adjusted for inflation.")
+    return IndustryResult(
+        coverage=coverage,
+        rows=rows,
+        units=constants.THOUSANDS,
+        citation=cite(request.dataset, f"data through {rows[0].period}", reply),
+        warnings=warnings,
+        provenance=reply.provenance,
+    )
+
+
+def this_year() -> int:
+    return datetime.now(UTC).year
+
+
+def resolve_failures(
+    start_year: int | None,
+    end_year: int | None,
+    state: str | None,
+    include_assistance: bool,
+) -> tuple[Request, int, int]:
+    """The request, and the first and last year."""
+    last = this_year() if end_year is None else end_year
+    first = max(last - 9, constants.FIRST_YEAR) if start_year is None else start_year
+    if not constants.FIRST_YEAR <= first <= last <= this_year():
+        raise InvalidInput(
+            f"Years go from {constants.FIRST_YEAR} to {this_year()}, the first one "
+            "before the last."
+        )
+    code = check_state(state)
+    filters = both(
+        between("FAILYR", str(first), str(last)),
+        f"PSTALP:{code}" if code else None,
+        None if include_assistance else "RESTYPE:FAILURE",
+    )
+    return Request(constants.FAILURES, filters), first, last
+
+
+def _failure(row: Row) -> Failure:
+    day = iso_date(text(row, "FAILDATE"))
+    if day is None:
+        raise UpstreamError(f"FDIC sent no date for the failure of {row['NAME']}.")
+    how = text(row, "RESTYPE1")
+    return Failure(
+        name=row["NAME"],
+        cert=whole(row, "CERT") or None,
+        city=text(row, "CITY"),
+        state=text(row, "PSTALP"),
+        date=day,
+        kind=str(row["RESTYPE"]).lower(),
+        resolution=constants.RESOLUTIONS.get(how, how) if how else None,
+        acquirer=text(row, "BIDNAME"),
+        assets=number(row, "QBFASSET"),
+        deposits=number(row, "QBFDEP"),
+        estimated_loss=number(row, "COST"),
+        loss_as_of=text(row, "COSTMOSTRECENTASOF"),
+    )
+
+
+def _failure_year(year: int, banks: list[Failure]) -> FailureYear:
+    losses = [b.estimated_loss for b in banks if b.estimated_loss is not None]
+    complete = year >= constants.FIRST_LOSS_YEAR and len(losses) == len(banks)
+    return FailureYear(
+        year=year,
+        count=len(banks),
+        assets=sum(b.assets or 0 for b in banks),
+        deposits=sum(b.deposits or 0 for b in banks),
+        estimated_loss=sum(losses) if complete else None,
+    )
+
+
+async def get_failures(
+    start_year: int | None,
+    end_year: int | None,
+    state: str | None,
+    include_assistance: bool,
+    limit: int,
+) -> FailuresResult:
+    if not 0 <= limit <= MAX_LISTED:
+        raise InvalidInput(f"limit goes from 0 to {MAX_LISTED}.")
+    request, first, last = resolve_failures(
+        start_year, end_year, state, include_assistance
+    )
+    reply = await fetch(request)
+    # Two banks of the same name have failed on the same day.
+    banks = sorted(map(_failure, reply.rows), key=lambda b: (b.name, b.cert or 0))
+    banks.sort(key=lambda b: b.date, reverse=True)
+    by_year: dict[int, list[Failure]] = {y: [] for y in range(last, first - 1, -1)}
+    for bank in banks:
+        by_year[int(bank.date[:4])].append(bank)
+
+    warnings = [
+        (
+            "Losses are estimates that FDIC revises until it has sold what the banks "
+            "owned. Null means it gives none, not that there was no loss."
+        ),
+        (
+            "Counts are from FDIC's list as loaded on the day in the citation, which "
+            "can miss a failure of the last few weeks."
+        ),
+    ]
+    if any(b.kind == "assistance" for b in banks):
+        warnings.append(
+            "Includes banks that got assistance and stayed open. They are not failures."
+        )
+    if len(banks) > limit:
+        warnings.append(f"`banks` lists {limit} of {len(banks)}. Raise limit for more.")
+    return FailuresResult(
+        total=len(banks),
+        years=[_failure_year(year, found) for year, found in by_year.items()],
+        banks=banks[:limit],
+        units=constants.THOUSANDS,
+        citation=cite(constants.FAILURES, f"failures of {first} to {last}", reply),
+        warnings=warnings,
+        provenance=reply.provenance,
+    )
+
+
+def newest_deposits_year(today: date) -> int:
+    """FDIC counts deposits each June 30 and publishes them in September."""
+    return today.year if today.month >= 10 else today.year - 1
+
+
+def resolve_deposits(state: str, year: int | None) -> tuple[Request, str, int]:
+    """The request, the state's code and the year."""
+    code = check_state(state)
+    if code is None:
+        raise InvalidInput("Give a state.")
+    today = datetime.now(UTC).date()
+    year = newest_deposits_year(today) if year is None else year
+    if not constants.FIRST_DEPOSITS_YEAR <= year <= today.year:
+        raise InvalidInput(
+            f"Years go from {constants.FIRST_DEPOSITS_YEAR} to {today.year}."
+        )
+    return Request(constants.DEPOSITS, f"YEAR:{year} AND STALPBR:{code}"), code, year
+
+
+def county_key(name: str) -> str:
+    """'Fairfax City' and 'Fairfax (City)' are one; 'Fairfax' is the county."""
+    words = name.casefold().replace("(", " ").replace(")", " ").split()
+    if len(words) > 1 and words[-1] in ("county", "parish"):
+        words.pop()
+    return " ".join(words)
+
+
+async def get_local_deposits(
+    state: str, county: str | None, year: int | None, limit: int
+) -> LocalDepositsResult:
+    if not 1 <= limit <= MAX_LISTED:
+        raise InvalidInput(f"limit goes from 1 to {MAX_LISTED}.")
+    request, code, year = resolve_deposits(state, year)
+    reply = await fetch(request)
+    if not reply.rows:
+        raise NotFound(
+            f"FDIC has no deposits for {constants.STATES[code]} in {year}. It "
+            "publishes each year in September."
+        )
+    rows, area = reply.rows, constants.STATES[code]
+    if county is not None:
+        names = {county_key(n): n for r in rows if (n := text(r, "CNTYNAMB"))}
+        key = county_key(county)
+        if key not in names:
+            close = get_close_matches(key, names, n=5, cutoff=0.5)
+            raise NotFound(
+                f"No branches in {county!r}, {area}, in {year}. "
+                + (
+                    f"Closest names: {', '.join(names[c] for c in close)}."
+                    if close
+                    else f"Some that have them: {', '.join(sorted(names.values())[:10])}."
+                )
+            )
+        rows = [r for r in rows if county_key(text(r, "CNTYNAMB") or "") == key]
+        area = f"{names[key]}, {area}"
+
+    by_bank: dict[int, list[Row]] = {}
+    for row in rows:
+        by_bank.setdefault(int(row["CERT"]), []).append(row)
+    held = {
+        cert: sum(number(r, "DEPSUMBR") or 0 for r in found)
+        for cert, found in by_bank.items()
+    }
+    total = sum(held.values())
+    order = sorted(held, key=lambda cert: (-held[cert], cert))
+    warnings = [
+        (
+            "Banks choose the office where they book deposits. Large accounts, online "
+            "banks and card companies can put deposits from all over the country in "
+            "one office, so a total is not what local people have saved."
+        ),
+        "Credit unions are not included.",
+    ]
+    if len(order) > limit:
+        warnings.append(f"`banks` lists {limit} of {len(order)}. Raise limit for more.")
+    return LocalDepositsResult(
+        area=area,
+        date=f"{year}-06-30",
+        institutions=len(order),
+        branches=len(rows),
+        deposits=total,
+        banks=[
+            LocalBank(
+                cert=cert,
+                name=by_bank[cert][0]["NAMEFULL"],
+                branches=len(by_bank[cert]),
+                deposits=held[cert],
+                share=100 * held[cert] / total if total else None,
+            )
+            for cert in order[:limit]
+        ],
+        units=f"{constants.THOUSANDS}. Shares in percent",
+        citation=cite(constants.DEPOSITS, f"deposits on June 30, {year}", reply),
+        warnings=warnings,
+        provenance=reply.provenance,
+    )
