@@ -144,6 +144,8 @@ async def migration_files() -> None:
             for b in STATES
             if a != b and into[a].get(b) != out[b].get(a)
         ]
+        for a, b in apart:
+            print(f"  {b} to {a}: inflow {into[a].get(b)}, outflow {out[b].get(a)}")
         withheld = sum(not into[a].get(b) for a in STATES for b in STATES)
         off = []
         for flows in (into, out):
@@ -170,6 +172,9 @@ async def migration_files() -> None:
 
 
 async def guide() -> None:
+    for year in range(2012, 2025):
+        old = await tools.irs_get_state_migration(["HI", "VA"], [year])
+        print(year, [(r.state, r.left, r.arrived) for r in old.rows])
     result = await tools.irs_get_state_migration(["HI", "VA"], [2024])
     rows = {row.state: row for row in result.rows}
     for (state, name), wanted in GUIDE.items():
