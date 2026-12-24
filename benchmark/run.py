@@ -15,13 +15,19 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastmcp import Client
+from fastmcp.exceptions import ToolError
 
 from benchmark.questions import Check, Question
 from unitedstats.bls import client as bls_client
+from unitedstats.census import files as census_files
 from unitedstats.core import cache
+from unitedstats.core.errors import NotFound
+from unitedstats.core.http import Download
 from unitedstats.server import mcp
 
-BLS_REPLIES = Path(__file__).parent / "replies" / "bls.json"
+REPLIES = Path(__file__).parent / "replies"
+BLS_REPLIES = REPLIES / "bls.json"
+CENSUS_REPLIES = REPLIES / "census"
 
 Status = Literal["PASS", "FAIL", "REVISED", "PENDING"]
 
@@ -35,9 +41,9 @@ class Outcome:
 
 
 @contextmanager
-def saved_replies(path: Path = BLS_REPLIES) -> Iterator[None]:
-    """Answer BLS requests from the saved file, as BLS did on the day it was saved."""
-    rows = json.loads(path.read_text())["series"]
+def saved_replies() -> Iterator[None]:
+    """Answer from the saved replies, as the agencies did on the day of saving."""
+    rows = json.loads(BLS_REPLIES.read_text())["series"]
 
     async def post(url: str, body: dict[str, Any]) -> dict[str, Any]:
         years = range(int(body["startyear"]), int(body["endyear"]) + 1)
@@ -54,8 +60,32 @@ def saved_replies(path: Path = BLS_REPLIES) -> Iterator[None]:
             "Results": {"series": series},
         }
 
-    with _replaced_post(post):
+    with _replaced_post(post), _saved_census_files():
         yield
+
+
+@contextmanager
+def _saved_census_files() -> Iterator[None]:
+    def content(url: str) -> bytes:
+        path = CENSUS_REPLIES / url.split("/")[-1]
+        if not path.exists():
+            raise NotFound(f"No saved copy of {url}.")
+        return path.read_bytes()
+
+    async def get_file(url: str) -> Download:
+        return Download(content(url), datetime(2026, 12, 23, tzinfo=UTC), None)
+
+    async def first_lines(url: str, past_end: Any) -> bytes:
+        return content(url)
+
+    original = census_files.get_file, census_files._first_lines
+    census_files.clear()
+    census_files.get_file, census_files._first_lines = get_file, first_lines
+    try:
+        yield
+    finally:
+        census_files.get_file, census_files._first_lines = original
+        census_files.clear()
 
 
 @contextmanager
@@ -162,6 +192,16 @@ async def ask(question: Question, session: Client, today: date | None) -> list[O
         else:
             results.append(reply.structured_content)
     values = question.read(results)
+    if question.follow_up is not None:
+        tool, arguments = question.follow_up
+        try:
+            reply = await session.call_tool(
+                "call_tool", {"name": tool, "arguments": arguments(values)}
+            )
+        except (KeyError, ToolError) as exc:
+            outcomes.append(outcome(tool, "FAIL", f"could not run: {exc}"))
+        else:
+            values |= {(tool, k): v for k, v in reply.structured_content.items()}
     for check in question.checks:
         if check.compute is not None:
             outcomes.append(outcome(check.label, *compare(check, values, today)))

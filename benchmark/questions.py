@@ -10,8 +10,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-# (series ID, period) -> value
-Values = dict[tuple[str, str], float | None]
+# (what the figure is, period) -> value. For BLS the first part is the series ID.
+Values = dict[tuple[str, str], Any]
 
 BLS = "Bureau of Labor Statistics"
 BEA = "Bureau of Economic Analysis"
@@ -56,6 +56,57 @@ class Question:
     arguments: dict[str, Any] = field(default_factory=dict)
     # Turns the replies of the planned calls into values.
     read: Callable[[list[dict[str, Any]]], Values] = bls_values
+    # A tool the plan's caveats name, whose arguments come from those values. Its
+    # results are added as (tool name, field) -> value.
+    follow_up: tuple[str, Callable[[Values], dict[str, Any]]] | None = None
+
+
+def acs_values(results: list[dict[str, Any]]) -> Values:
+    """'VARIABLE' for the estimate and 'VARIABLE margin' for its margin of error."""
+    values: Values = {}
+    for result in results:
+        for row in result.get("observations", []):
+            values[row["variable"], row["period"]] = row["estimate"]
+            values[f"{row['variable']} margin", row["period"]] = row["margin_of_error"]
+    return values
+
+
+def household_income_values(results: list[dict[str, Any]]) -> Values:
+    """The ACS, and each column of the income report under its row's label."""
+    values = acs_values(results)
+    for result in results:
+        for row in result.get("rows", []):
+            for column, value in zip(result["columns"], row["values"], strict=True):
+                values[row["label"], column] = value
+    return values
+
+
+def trade_values(results: list[dict[str, Any]]) -> Values:
+    return {
+        (f"{partner['name']} {flow}", row["period"]): row[flow]
+        for result in results
+        for partner in result["partners"]
+        for row in partner["observations"]
+        for flow in ("exports", "imports", "balance")
+    }
+
+
+def ecuadorian_origin_test(values: Values) -> dict[str, Any]:
+    return {
+        "first_estimate": values["B03001_021", "2024"],
+        "first_margin_of_error": values["B03001_021 margin", "2024"],
+        "second_estimate": values["B03001_021", "2025"],
+        "second_margin_of_error": values["B03001_021 margin", "2025"],
+    }
+
+
+def one_decimal(series: str, period: str) -> Callable[[Values], float]:
+    def compute(values: Values) -> float:
+        value = values[series, period]
+        assert value is not None, f"{series} has no value for {period}"
+        return round(value, 1)
+
+    return compute
 
 
 def level(series: str, period: str) -> Callable[[Values], float | None]:
@@ -84,6 +135,8 @@ def percent_change(
     return compute
 
 
+# Column of the income report that holds the median.
+INCOME = "2025 | Median income (dollars) | Estimate"
 YEARS_2025_2026 = {"start_year": 2025, "end_year": 2026}
 
 QUESTIONS = (
@@ -123,7 +176,7 @@ QUESTIONS = (
             Check(
                 "Figure before the revision, thousands",
                 60,
-                waiting_for="revision history",
+                waiting_for="the BLS file of earlier payroll estimates",
             ),
         ),
         warning="BLS revises recent months",
@@ -180,12 +233,12 @@ QUESTIONS = (
             Check(
                 "First estimate, percent, annual rate",
                 3.4,
-                waiting_for="BEA national accounts and revision history",
+                waiting_for="BEA's past GDP estimates",
             ),
             Check(
                 "Second estimate, percent, annual rate",
                 4.3,
-                waiting_for="BEA national accounts and revision history",
+                waiting_for="BEA's past GDP estimates",
             ),
         ),
     ),
@@ -220,10 +273,14 @@ QUESTIONS = (
         "P60-289 table 1, and ACS 1-year table B19013",
         "Mixing the two surveys, or giving one without naming it",
         (
-            Check("Income report, dollars", 87_460, waiting_for="Census income report"),
-            Check("ACS, dollars", 84_780, waiting_for="Census ACS"),
-            Check("ACS margin of error, dollars", 215, waiting_for="Census ACS"),
+            Check("Income report, dollars", 87_460, level("All households", INCOME)),
+            Check("ACS, dollars", 84_780, level("B19013_001", "2025")),
+            Check(
+                "ACS margin of error, dollars", 215, level("B19013_001 margin", "2025")
+            ),
         ),
+        warning="Give both, name the survey beside each",
+        read=household_income_values,
     ),
     Question(
         9,
@@ -232,10 +289,16 @@ QUESTIONS = (
         "Trade in goods with Ecuador, not adjusted",
         "Using 2026, which shows a US surplus of $1,024.8 million to October",
         (
-            Check("Balance, $ million", -543.3, waiting_for="Census goods trade"),
-            Check("US exports, $ million", 8_505.6, waiting_for="Census goods trade"),
-            Check("US imports, $ million", 9_048.9, waiting_for="Census goods trade"),
+            Check("Balance, $ million", -543.3, one_decimal("Ecuador balance", "2025")),
+            Check(
+                "US exports, $ million", 8_505.6, one_decimal("Ecuador exports", "2025")
+            ),
+            Check(
+                "US imports, $ million", 9_048.9, one_decimal("Ecuador imports", "2025")
+            ),
         ),
+        warning="The newest year is usually incomplete",
+        read=trade_values,
     ),
     Question(
         10,
@@ -244,15 +307,18 @@ QUESTIONS = (
         "ACS 1-year table B03001, 2024 and 2025",
         "Reporting growth of 24,896 as real",
         (
-            Check("2024", 1_044_023, waiting_for="Census ACS"),
-            Check("2024 margin of error", 36_540, waiting_for="Census ACS"),
-            Check("2025", 1_068_919, waiting_for="Census ACS"),
-            Check("2025 margin of error", 39_874, waiting_for="Census ACS"),
+            Check("2024", 1_044_023, level("B03001_021", "2024")),
+            Check("2024 margin of error", 36_540, level("B03001_021 margin", "2024")),
+            Check("2025", 1_068_919, level("B03001_021", "2025")),
+            Check("2025 margin of error", 39_874, level("B03001_021 margin", "2025")),
             Check(
                 "Statistically significant at 90%",
-                "no",
-                waiting_for="significance test",
+                False,
+                level("calc_difference_test", "significant"),
             ),
         ),
+        warning="run calc_difference_test",
+        read=acs_values,
+        follow_up=("calc_difference_test", ecuadorian_origin_test),
     ),
 )
