@@ -10,12 +10,15 @@ from unitedstats.census import scripts as census
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.core.errors import InvalidInput
 from unitedstats.dhs import scripts as dhs
+from unitedstats.fdic import scripts as fdic
 from unitedstats.fema import scripts as fema
 from unitedstats.fhfa import scripts as fhfa
 from unitedstats.frb import scripts as frb
+from unitedstats.irs import scripts as irs
 from unitedstats.nyfed import scripts as nyfed
 from unitedstats.reproduce.schemas import Language, ReproductionCode
 from unitedstats.treasury import scripts as treasury
+from unitedstats.usaspending import scripts as usaspending
 
 # Data tool -> function that takes the tool's own arguments and writes its scripts.
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
@@ -37,14 +40,23 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "treasury_get_budget_breakdown": treasury.breakdown_scripts,
     "treasury_get_interest_rates": treasury.rates_scripts,
     "treasury_get_interest_expense": treasury.interest_scripts,
+    "usaspending_get_awards": usaspending.awards_scripts,
+    "usaspending_rank_awards": usaspending.rank_scripts,
     "fhfa_get_house_prices": fhfa.prices_scripts,
     "fhfa_rank_house_prices": fhfa.ranking_scripts,
+    "fdic_get_bank_financials": fdic.financials_scripts,
+    "fdic_get_industry": fdic.industry_scripts,
+    "fdic_get_failures": fdic.failures_scripts,
+    "fdic_get_local_deposits": fdic.deposits_scripts,
     "frb_get_series": frb.series_scripts,
     "dhs_get_immigration": dhs.immigration_scripts,
     "dhs_get_green_card_classes": dhs.class_scripts,
     "dhs_get_border_encounters": dhs.encounter_scripts,
     "fema_get_disaster_totals": fema.totals_scripts,
     "fema_search_disasters": fema.disasters_scripts,
+    "irs_get_state_income": irs.income_scripts,
+    "irs_get_state_migration": irs.state_migration_scripts,
+    "irs_get_migration_flows": irs.flows_scripts,
 }
 
 

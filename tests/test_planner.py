@@ -35,6 +35,11 @@ from unitedstats.server import mcp
             "What was the US deficit last year?",
             "Federal budget: receipts, spending and the deficit",
         ),
+        ("How much foreign aid goes to Ecuador?", "Federal contracts, grants and aid"),
+        (
+            "Which agency awards the most federal contracts?",
+            "Federal contracts, grants and aid",
+        ),
         ("What are interest payments now?", "Interest on the national debt"),
         ("How much did home prices rise in Texas?", "House prices"),
         ("How much did FEMA pay in Florida?", "Disasters and federal disaster aid"),
@@ -48,6 +53,14 @@ from unitedstats.server import mcp
             "Green cards and naturalizations",
         ),
         ("How many border encounters were there in 2026?", "Border encounters"),
+        (
+            "Which state has the highest adjusted gross income?",
+            "Income and tax on tax returns, by state",
+        ),
+        ("Who is leaving California?", "Moves between states, from tax returns"),
+        ("How many banks failed in 2009?", "Bank failures"),
+        ("What are the largest banks?", "Banks: number, size and profits"),
+        ("Who has the most bank deposits?", "Bank deposits and branches by place"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
         ("What is the definition of gross rent?", "Definitions and methods"),
     ],
@@ -80,6 +93,15 @@ def test_new_york_fed_is_not_the_state():
 def test_trade_deficit_is_not_the_budget_deficit():
     plan = plan_query("What is the US trade deficit with China?")
     assert [topic.label for topic in plan.topics] == ["Trade in goods"]
+
+
+def test_spending_in_a_place_is_planned_next_to_the_budget():
+    plan = plan_query("How much was federal spending in Texas in 2024?")
+    assert [topic.label for topic in plan.topics] == [
+        "Federal budget: receipts, spending and the deficit",
+        "Federal contracts, grants and aid",
+    ]
+    assert plan.topics[1].steps[0].arguments["state"] == "Texas"
 
 
 def test_rate_on_the_debt_is_not_the_fed_rate():
@@ -115,6 +137,35 @@ def test_every_state_takes_three_calls_for_the_newest_figure():
     topic = plan_query("Which state has the highest unemployment rate?").topics[0]
     steps = [s for s in topic.steps if s.tool == "bls_get_latest"]
     assert [len(s.arguments["series_ids"]) for s in steps] == [25, 25, 1]
+
+
+def test_moves_are_planned_for_the_states_named():
+    def steps(question):
+        topics = plan_query(question).topics
+        topic = next(t for t in topics if t.label.startswith("Moves"))
+        return [(s.tool, s.arguments) for s in topic.steps]
+
+    between = steps("How many people moved from California to Texas in 2024?")
+    assert between[0] == (
+        "irs_get_migration_flows",
+        {"state": "California", "other_states": ["Texas"], "years": [2024]},
+    )
+    ranks = [a["rank_by"] for _, a in steps("People moving to Texas")[1:]]
+    assert ranks == ["people_in", "people_out"]
+    assert steps("Which states are people leaving?")[1][1]["lowest"]
+
+
+def test_tax_return_questions():
+    def arguments(question):
+        topics = plan_query(question).topics
+        topic = next(t for t in topics if t.label.startswith("Income and tax"))
+        return [s.arguments for s in topic.steps]
+
+    assert arguments("Which state pays the most income tax?")[1]["items"] == [
+        "income_tax"
+    ]
+    rich = arguments("How many millionaires live in New York?")
+    assert rich[1] == {"states": ["New York"], "by_income_class": True}
 
 
 def test_wage_question_without_an_occupation_adds_none():
@@ -237,6 +288,52 @@ def steps(question):
     ],
 )
 def test_census_steps_are_filled_in(question, tool, arguments):
+    assert steps(question)[tool] == arguments
+
+
+def test_bank_steps_are_filled_in():
+    found = steps("How many banks failed in Georgia from 2008 to 2010?")
+    assert found["fdic_get_failures"] == {
+        "state": "Georgia",
+        "start_year": 2008,
+        "end_year": 2010,
+    }
+    found = steps("Which banks have the most bank deposits in Texas?")
+    assert found == {"fdic_get_local_deposits": {"state": "Texas"}}
+    assert plan_query("How big are credit unions?").not_covered
+
+
+@pytest.mark.parametrize(
+    "question, tool, arguments",
+    [
+        (
+            "How much foreign aid did Ecuador get in 2024?",
+            "usaspending_get_awards",
+            {"country": "Ecuador", "start_year": 2024, "end_year": 2024},
+        ),
+        (
+            "How much foreign aid did Ecuador get in 2024?",
+            "usaspending_rank_awards",
+            {"by": "agency", "country": "Ecuador", "fiscal_year": 2024},
+        ),
+        (
+            "How many federal contracts did NASA award in Georgia?",
+            "usaspending_get_awards",
+            {"state": "Georgia", "agency": "NASA"},
+        ),
+        (
+            "Which states get the most grants from the Education Department?",
+            "usaspending_rank_awards",
+            {"by": "state", "agency": "ED"},
+        ),
+        (
+            "Which countries receive the most foreign aid?",
+            "usaspending_rank_awards",
+            {"by": "country"},
+        ),
+    ],
+)
+def test_awards_steps_are_filled_in(question, tool, arguments):
     assert steps(question)[tool] == arguments
 
 

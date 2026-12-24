@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), and disasters and disaster aid from the Federal Emergency Management Agency (FEMA). It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), and federal contracts, grants and other awards from USAspending.gov. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -44,9 +44,16 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `treasury_get_budget_breakdown` | Returns receipts by source and outlays by function |
 | `treasury_get_interest_rates` | Returns the average interest rate on the debt, by type of security |
 | `treasury_get_interest_expense` | Returns the interest paid on the debt, by month or fiscal year |
+| `usaspending_get_awards` | Returns federal contracts, grants and other awards by year, quarter or month, for an agency, state or country |
+| `usaspending_rank_awards` | Ranks agencies, states or countries by the federal awards of one fiscal year |
 | `fhfa_search_places` | Finds the code of a metro, state or census division in the FHFA House Price Index |
 | `fhfa_get_house_prices` | Returns the index for the US, states or metros, with its changes |
 | `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
+| `fdic_search_banks` | Finds a bank by name, or lists the largest banks of the country or a state |
+| `fdic_get_bank_financials` | Returns the quarterly balance sheet, profits and ratios of up to 10 banks |
+| `fdic_get_industry` | Returns the number of banks and their total assets, deposits and profits, for the country or a state |
+| `fdic_get_failures` | Returns bank failures by year, and each bank with its estimated loss |
+| `fdic_get_local_deposits` | Returns deposits, branches and market shares in a state or county |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
 | `frb_get_series` | Returns observations for those series, with a citation |
 | `dhs_get_immigration` | Returns new green cards or naturalizations by country of birth and fiscal year |
@@ -54,6 +61,9 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `dhs_get_border_encounters` | Returns border encounters by citizenship, by month or fiscal year |
 | `fema_get_disaster_totals` | Counts the disasters FEMA declared and adds up its aid, by year, state or type |
 | `fema_search_disasters` | Lists disasters with their date, state and aid, by name or by size |
+| `irs_get_state_income` | Returns income, federal income tax and other lines of tax returns by state and size of income |
+| `irs_get_state_migration` | Returns the taxpayers, and their income, that moved into and out of each state |
+| `irs_get_migration_flows` | Returns where those moving to a state came from and where those leaving went |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `us_search_docs` | Finds how an agency defines or measures something, in its own words, with a citation |
@@ -178,6 +188,21 @@ The Treasury tools read the [Fiscal Data](https://fiscaldata.treasury.gov/) API,
 
 Each Monthly Treasury Statement revises earlier months. The tools use the newest statement that prints a period; `treasury_get_budget` also takes an older `statement`, so the archive below does not need copies.
 
+## Federal awards
+
+The tools read the [USAspending.gov API](https://api.usaspending.gov/docs/endpoints), which needs no key. Results are cached for six hours.
+
+- Awards start in fiscal 2008. The API's search does not take earlier dates.
+- Amounts are obligations: what agencies committed to pay, less what they cancelled. They are not outlays and do not match the federal budget.
+- A place can be where the money is used or where the recipient is. In fiscal 2025 that was $125 million against $67 million for Ecuador (read on 2026-12-24).
+- Medicare is recorded in a few states, such as Minnesota and North Dakota, so state totals are not what residents receive.
+- Defense contracts appear 90 days late.
+- Flood insurance adds up to $1.3 trillion a year to "other" awards in fiscal 2009 to 2013.
+- The tools give totals only. They do not name recipients.
+- USAspending.gov keeps correcting past years, and the archive below does not keep its earlier figures.
+
+The names of agencies, states and countries are in `unitedstats/usaspending/places.py`. The "Live USAspending check" workflow says when they change.
+
 ## FHFA house prices
 
 The tools read the [master file](https://www.fhfa.gov/data/hpi/datasets) of the FHFA House Price Index®, which needs no key. FHFA replaces it once a month. Results are cached for six hours.
@@ -191,6 +216,21 @@ The tools read the [master file](https://www.fhfa.gov/data/hpi/datasets) of the 
 The index has no prices in dollars. FHFA's distress-free, nonmetropolitan, manufactured home, county, ZIP code and tract indexes are not covered.
 
 This product uses FHFA data but is neither endorsed nor certified by FHFA.
+
+## FDIC bank data
+
+The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which needs no key. The data are in the [public domain](https://archive.fdic.gov/Content%20and%20Copyright), and FDIC asks to be acknowledged. Amounts are in thousands of dollars, as FDIC publishes them. Results are cached for six hours.
+
+| Data | From |
+|---|---|
+| Each bank by quarter, and all insured institutions by quarter | 1984 |
+| Commercial banks by year, with branches | 1934 |
+| Failures | 1934. Losses by year since 1986 |
+| Deposits by branch, each June 30 | 1994 |
+
+- Quarterly totals leave out the insured branches of foreign banks, as FDIC's Quarterly Banking Profile does.
+- FDIC corrects past reports and the API has only the newest version. The archive below does not keep them.
+- Credit unions are not covered.
 
 ## Federal Reserve Board releases
 
@@ -248,6 +288,24 @@ The tools join two [OpenFEMA](https://www.fema.gov/about/openfema) datasets, whi
 - The [OpenFEMA terms](https://www.fema.gov/about/openfema/terms-conditions) bind whoever uses the API. They allow statistics and reporting, and ask users to indemnify FEMA and to destroy their copies if it requests so. The archive below therefore keeps none.
 
 This product uses the Federal Emergency Management Agency's OpenFEMA API, but is not endorsed by FEMA. The Federal Government or FEMA cannot vouch for the data or analyses derived from these data after the data have been retrieved from the Agency's website(s).
+
+## IRS tax return statistics
+
+The tools read the files of the IRS's Statistics of Income, which need no key. The server finds the newest year by itself. Results are cached for six hours.
+
+| File | Years | Latest published |
+|---|---|---|
+| [Historic Table 2](https://www.irs.gov/statistics/soi-tax-stats-historic-table-2): income and tax by state and size of income | Tax years 2014 to 2023 | August 2026 |
+| [Migration data](https://www.irs.gov/statistics/soi-tax-stats-migration-data): moves between states | 2011-2012 to 2023-2024 | November 2026 |
+
+- Both count tax returns. People who do not file are missing, and movers count only if they filed in both years.
+- The migration counts from 2011-2012 to 2017-2018 jump in ways that real moves do not explain, and [a study](https://doi.org/10.1007/s11113-021-09663-6) advises against using them. Results with those years carry a warning.
+- The IRS withholds flows between two states with fewer than 10 returns. The tools give those as null.
+- Moves between counties, income by county or ZIP code, and earlier years are not covered.
+- Each year has its own address, so the archive below does not keep these files.
+- The IRS states no licence for the files. They are works of the U.S. government, with no copyright in the United States.
+
+UnitedStats is not affiliated with or endorsed by the IRS, and does not give tax advice.
 
 ## Past versions of figures
 
