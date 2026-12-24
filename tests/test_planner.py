@@ -53,6 +53,9 @@ from unitedstats.server import mcp
             "Income and tax on tax returns, by state",
         ),
         ("Who is leaving California?", "Moves between states, from tax returns"),
+        ("How many banks failed in 2009?", "Bank failures"),
+        ("What are the largest banks?", "Banks: number, size and profits"),
+        ("Who has the most bank deposits?", "Bank deposits and branches by place"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
@@ -271,6 +274,18 @@ def steps(question):
 )
 def test_census_steps_are_filled_in(question, tool, arguments):
     assert steps(question)[tool] == arguments
+
+
+def test_bank_steps_are_filled_in():
+    found = steps("How many banks failed in Georgia from 2008 to 2010?")
+    assert found["fdic_get_failures"] == {
+        "state": "Georgia",
+        "start_year": 2008,
+        "end_year": 2010,
+    }
+    found = steps("Which banks have the most bank deposits in Texas?")
+    assert found == {"fdic_get_local_deposits": {"state": "Texas"}}
+    assert plan_query("How big are credit unions?").not_covered
 
 
 def test_state_income_uses_the_acs_only():

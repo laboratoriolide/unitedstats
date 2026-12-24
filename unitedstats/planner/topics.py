@@ -284,6 +284,57 @@ def _moves(question: str) -> tuple[PlanStep, ...]:
     )
 
 
+def _in_state(question: str) -> dict[str, Any]:
+    """The state, if the question names one and only one."""
+    states = questions.states(question)
+    return {"state": states[0]} if len(states) == 1 else {}
+
+
+def _bank_failures(question: str) -> tuple[PlanStep, ...]:
+    arguments = _in_state(question)
+    years = questions.years(question)
+    if years:
+        arguments |= {"start_year": years[0], "end_year": years[-1]}
+    return (
+        PlanStep("fdic_get_failures", "Failures by year, and each bank", arguments),
+    )
+
+
+def _banks(question: str) -> tuple[PlanStep, ...]:
+    state = _in_state(question)
+    return (
+        PlanStep(
+            "fdic_get_industry",
+            "How many banks there are, with their assets, deposits and profits. "
+            "`frequency` year goes back to 1934, for commercial banks",
+            state,
+        ),
+        PlanStep(
+            "fdic_search_banks",
+            "The largest banks. For one bank, add its `name`, then pass its number to "
+            "fdic_get_bank_financials",
+            state,
+        ),
+    )
+
+
+def _bank_deposits(question: str) -> tuple[PlanStep, ...]:
+    national = PlanStep(
+        "fdic_get_industry",
+        "Deposits and branches of all commercial banks, by year",
+        {"frequency": "year"},
+    )
+    places = tuple(
+        PlanStep(
+            "fdic_get_local_deposits",
+            "Deposits, branches and market shares. Add `county` for one county",
+            {"state": state},
+        )
+        for state in questions.states(question)
+    )
+    return places or (national,)
+
+
 # What one BLS call takes without a key.
 IDS_PER_CALL = 25
 
@@ -1157,6 +1208,78 @@ TOPICS = (
         _disasters,
     ),
     Topic(
+        "Bank failures",
+        (
+            "bank failure",
+            "failed bank",
+            "bank fail",
+            "bank failed",
+            "banks failed",
+            "how many banks failed",
+            "bank collapse",
+            "bank collapsed",
+            "banks collapsed",
+            "bank closure",
+            "banking crisis",
+            "bank run",
+            "savings and loan crisis",
+            "silicon valley bank",
+        ),
+        (),
+        (
+            (
+                "Say whether you count failures only, or also banks that got assistance "
+                "and stayed open (include_assistance)."
+            ),
+            "The loss is an estimate of what the insurance fund lost, not depositors.",
+        ),
+        _bank_failures,
+    ),
+    Topic(
+        "Banks: number, size and profits",
+        (
+            "number of banks",
+            "how many banks",
+            "largest bank",
+            "biggest bank",
+            "banking industry",
+            "banking sector",
+            "banking system",
+            "commercial bank",
+            "savings institution",
+            "bank asset",
+            "bank profit",
+            "bank earnings",
+            "bank loan",
+            "uninsured deposit",
+            "fdic",
+        ),
+        (),
+        (
+            (
+                "FDIC's figures are for banks, not for the holding companies that own "
+                "them. JPMorgan Chase & Co. is larger than JPMorgan Chase Bank."
+            ),
+            (
+                "A state's total covers the banks with their head office there, with all "
+                "their business elsewhere. It is not the banking done in the state."
+            ),
+        ),
+        _banks,
+    ),
+    Topic(
+        "Bank deposits and branches by place",
+        ("bank deposit", "bank branch", "bank branches", "local bank"),
+        (),
+        (
+            (
+                "Banks choose the office where they book deposits, so a place with a "
+                "large head office shows more than its people have saved."
+            ),
+        ),
+        _bank_deposits,
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",
@@ -1254,6 +1377,12 @@ NOT_COVERED = (
         ("mortgage",),
         "Freddie Mac",
         "https://www.freddiemac.com/pmms",
+    ),
+    Gap(
+        "Credit unions",
+        ("credit union",),
+        "National Credit Union Administration",
+        "https://ncua.gov/analysis",
     ),
     Gap(
         "The bank prime rate and the discount rate",

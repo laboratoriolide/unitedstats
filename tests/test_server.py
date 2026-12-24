@@ -71,6 +71,11 @@ def test_three_entry_tools():
         ("adjusted gross income", "irs_get_state_income"),
         ("income of people leaving California", "irs_get_state_migration"),
         ("where do people moving to Texas come from", "irs_get_migration_flows"),
+        ("biggest banks", "fdic_search_banks"),
+        ("uninsured deposits of a bank", "fdic_get_bank_financials"),
+        ("how many banks are there", "fdic_get_industry"),
+        ("bank failures", "fdic_get_failures"),
+        ("bank branches in a county", "fdic_get_local_deposits"),
     ],
 )
 def test_search_finds_tools(query, expected):
