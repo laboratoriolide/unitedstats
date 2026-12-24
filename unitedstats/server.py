@@ -13,13 +13,15 @@ from fastmcp.server.transforms.search import (
 
 from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
+from unitedstats.fhfa import tools as fhfa
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
 
 mcp = FastMCP(
     "UnitedStats",
     instructions=(
-        "US official statistics. Only the Bureau of Labor Statistics so far. Start "
+        "US official statistics from the Bureau of Labor Statistics and house "
+        "prices from the Federal Housing Finance Agency. Start "
         "with plan_query: it names the calls that answer a question. search_tools "
         "finds a single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its series citation and "
@@ -34,6 +36,9 @@ for function in (
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
+    fhfa.fhfa_search_places,
+    fhfa.fhfa_get_house_prices,
+    fhfa.fhfa_rank_house_prices,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):

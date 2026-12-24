@@ -32,6 +32,9 @@ def test_three_entry_tools():
         ("find a series id", "bls_search_series"),
         ("R script to replicate", "reproduce_code"),
         ("figure before it was revised", "us_get_vintage"),
+        ("home prices in Miami", "fhfa_get_house_prices"),
+        ("where did home prices rise the most", "fhfa_rank_house_prices"),
+        ("metro area code", "fhfa_search_places"),
     ],
 )
 def test_search_finds_tools(query, expected):

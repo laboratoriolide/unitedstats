@@ -56,10 +56,11 @@ def plan_query(question: str) -> QueryPlan:
 
     guidance = list(GUIDANCE) if topics else []
     states = [s for s in STATES if re.search(rf"\b{s.lower()}\b", text)]
-    if topics and states:
+    national = any(s.tool.startswith("bls_") for t in topics for s in t.steps)
+    if national and states:
         guidance.append(
-            f"The question names {', '.join(states)}, but these series are national. "
-            "Do not present them as state figures. bls_get_series accepts a state "
+            f"The question names {', '.join(states)}, but the BLS series here are "
+            "national. Do not present them as state figures. bls_get_series accepts a state "
             "series ID if you have one."
         )
     if gaps:

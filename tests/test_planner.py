@@ -17,6 +17,7 @@ from unitedstats.server import mcp
         ("How many job openings are there?", "Job openings and quits"),
         ("What is employment in the US?", "Payroll jobs"),
         ("Are wages rising?", "Wages and hours"),
+        ("How much did home prices rise in Texas?", "House prices"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
@@ -38,6 +39,11 @@ def test_minimum_wage_is_not_answered_with_average_pay():
 def test_state_is_flagged_as_national_data():
     guidance = " ".join(plan_query("Unemployment in Texas and Ohio").guidance)
     assert "Ohio, Texas" in guidance and "national" in guidance
+
+
+def test_state_house_prices_are_not_called_national():
+    guidance = " ".join(plan_query("House prices in Texas").guidance)
+    assert "national" not in guidance
 
 
 def test_unmatched_question_says_so():
