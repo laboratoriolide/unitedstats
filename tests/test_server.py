@@ -27,6 +27,8 @@ def test_three_entry_tools():
 @pytest.mark.parametrize(
     "query, expected",
     [
+        ("definition of a household", "us_search_docs"),
+        ("methodology documentation", "us_search_docs"),
         ("inflation", "bls_get_series"),
         ("current jobless rate", "bls_get_latest"),
         ("find a series id", "bls_search_series"),

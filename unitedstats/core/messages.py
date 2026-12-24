@@ -14,6 +14,9 @@ from fastmcp.exceptions import ValidationError as WrongArguments
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from pydantic import ValidationError
 
+from unitedstats.core import arguments
+from unitedstats.core.errors import InvalidInput
+
 # Text a caller sent is repeated only up to this length.
 MAX_SHOWN = 80
 
@@ -59,6 +62,10 @@ class ClearErrorsMiddleware(Middleware):
         message = context.message
         name = message.name
         sent = message.arguments or {}
+        try:
+            arguments.check(sent)
+        except InvalidInput as exc:
+            raise ToolError(str(exc)) from None
         if name == "call_tool" and isinstance(sent.get("name"), str):
             if sent["name"] in ("call_tool", "search_tools"):
                 raise ToolError(f"Call {sent['name']} directly, not with call_tool.")
