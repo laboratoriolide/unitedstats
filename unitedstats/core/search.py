@@ -147,6 +147,7 @@ SPANISH = {
     "banco": "bank",
     "bancario": "bank",
     "beneficio": "profit benefit",
+    "bruto": "gross",
     "casa": "house",
     "causa": "cause",
     "ciudadania": "citizenship",
