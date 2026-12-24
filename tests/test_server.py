@@ -65,6 +65,8 @@ def test_three_entry_tools():
         ("who became a US citizen", "dhs_get_immigration"),
         ("employment-based green cards", "dhs_get_green_card_classes"),
         ("migrants at the southwest border", "dhs_get_border_encounters"),
+        ("disaster aid by state", "fema_get_disaster_totals"),
+        ("which hurricanes hit Florida", "fema_search_disasters"),
     ],
 )
 def test_search_finds_tools(query, expected):

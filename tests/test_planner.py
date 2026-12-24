@@ -37,6 +37,7 @@ from unitedstats.server import mcp
         ),
         ("What are interest payments now?", "Interest on the national debt"),
         ("How much did home prices rise in Texas?", "House prices"),
+        ("How much did FEMA pay in Florida?", "Disasters and federal disaster aid"),
         (
             "Is factory output growing?",
             "Industrial production and capacity utilization",
@@ -122,6 +123,21 @@ def test_wage_question_without_an_occupation_adds_none():
 def test_state_house_prices_are_not_called_national():
     guidance = " ".join(plan_query("House prices in Texas").guidance)
     assert "national" not in guidance
+
+
+def test_disaster_steps_are_filled_in():
+    plan = plan_query("How much aid did hurricanes bring to Florida in 2022?")
+    totals, search = plan.topics[0].steps
+    assert totals.arguments == {
+        "states": ["Florida"],
+        "start_year": 2022,
+        "end_year": 2022,
+        "incident_types": ["Hurricane", "Tropical Storm"],
+        "group_by": ["year"],
+    }
+    assert search.arguments["order_by"] == "largest"
+    ranking = plan_query("Which states got the most disaster aid?").topics[0].steps[0]
+    assert ranking.arguments == {"group_by": ["state"]}
 
 
 def test_unmatched_question_says_so():
