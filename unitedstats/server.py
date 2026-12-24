@@ -19,6 +19,7 @@ from unitedstats.census import tools as census
 from unitedstats.core import cache
 from unitedstats.core.messages import ClearErrorsMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
+from unitedstats.docs import tools as docs
 from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
@@ -43,7 +44,8 @@ mcp = FastMCP(
         "calc_difference_test finds it significant. Before replying, run "
         "check_answer on every figure and correct what it reports. Then offer "
         "reproduce_code, which writes a Python or R script for the same data. "
-        "us_get_vintage gives a figure as it stood on a past date."
+        "us_get_vintage gives a figure as it stood on a past date. us_search_docs finds "
+        "how an agency defines or measures something, in its own words."
     ),
 )
 names = []
@@ -74,6 +76,8 @@ for function in (
     frb.frb_get_series,
     archive.us_list_archive,
     archive.us_get_vintage,
+    docs.us_search_docs,
+    docs.us_read_doc,
 ):
     names.append(mcp.add_tool(function).name)
 mcp.add_middleware(ClearErrorsMiddleware(names))

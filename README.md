@@ -44,6 +44,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `frb_get_series` | Returns observations for those series, with a citation |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
+| `us_search_docs` | Finds how an agency defines or measures something, in its own words, with a citation |
+| `us_read_doc` | Returns the full text of a section that `us_search_docs` found |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
 
 ## Run it
@@ -180,6 +182,23 @@ Agencies replace old figures when they revise them. The `Archive` workflow downl
 
 To keep copies in your own folder, run `uv run python -m unitedstats.archive.collect FOLDER` and set `UNITEDSTATS_ARCHIVE_DIR` to that folder.
 
+## Definitions and methods
+
+`us_search_docs` searches the text of these documents. The `Documents` workflow reads them every Monday and keeps the text in `library.json.gz` on the `docs` branch, where the server finds it with no account.
+
+| Agency | Documents |
+|---|---|
+| Census Bureau | ACS subject definitions and accuracy of the data, CPS subject definitions, population estimates methods, foreign trade definitions |
+| Bureau of Economic Analysis | Glossary, and the 14 chapters of the NIPA Handbook on the national accounts |
+| Federal Reserve Board | Methods of industrial production (G.17) and consumer credit (G.19) |
+| FHFA | House price index questions and answers |
+
+- BLS refuses cloud machines on its website, so its Handbook of Methods is not copied. The search names the chapter to open.
+- Each document is listed in `unitedstats/docs/documents.py`. Three Census addresses have the year in them. Update the ACS ones each September and the population one each December.
+- If a document fails, the workflow run fails and the text of the last run stays.
+
+To build the library yourself, run `uv run python -m unitedstats.docs.collect library.json.gz` and set `UNITEDSTATS_DOCS_FILE` to that file.
+
 ## Adding an agency
 
 Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks, `schemas.py` defines the results, `tools.py` holds the tools and `scripts.py` writes the code for `reproduce_code`. Then:
@@ -189,7 +208,8 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/bls/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Until then `check_answer` lists the agency's figures as not checked.
 4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
-6. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
+6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
+7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 

@@ -8,6 +8,7 @@ For people and AI agents who change this repository. The [README](README.md) say
 |---|---|
 | `unitedstats/<agency>/` | One folder per agency |
 | `unitedstats/core/` | What every agency uses: HTTP calls, cache, errors, provenance |
+| `unitedstats/docs/` | The agencies' definitions and methods, searchable |
 | `unitedstats/hosting/` | The web server: settings, token, limits. Local use needs none of it |
 | `unitedstats/planner/`, `answer_check/`, `calc/`, `reproduce/`, `archive/` | Tools that work across agencies |
 | `benchmark/` | Questions with known answers |

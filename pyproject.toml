@@ -35,7 +35,9 @@ dev = [
     "mypy>=1.10",
     "polars>=1.0",
     "types-openpyxl>=3.1.5.20261223",
+    "pypdf>=6",
 ]
+docs = []
 
 [tool.setuptools.packages.find]
 include = ["unitedstats*"]

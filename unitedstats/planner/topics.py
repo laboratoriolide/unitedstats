@@ -118,6 +118,16 @@ def _population(question: str) -> tuple[PlanStep, ...]:
     )
 
 
+def _documentation(question: str) -> tuple[PlanStep, ...]:
+    return (
+        PlanStep(
+            "us_search_docs",
+            "The agency's own definition or method. Shorten the query to the concept",
+            {"query": " ".join(question.split())[:300]},
+        ),
+    )
+
+
 # What one BLS call takes without a key.
 IDS_PER_CALL = 25
 
@@ -731,6 +741,39 @@ TOPICS = (
                 "say so instead of giving the current figure."
             ),
         ),
+    ),
+    Topic(
+        "Definitions and methods",
+        (
+            "definition",
+            "define",
+            "defined",
+            "mean by",
+            "methodology",
+            "methodologies",
+            "count as",
+            "counted as",
+            "how is",
+            "how are",
+            "how does the",
+            "calculated",
+            "measured",
+            "glossary",
+            "handbook",
+        ),
+        (),
+        (
+            (
+                "Quote or paraphrase only what the passage says, with its citation. Two "
+                "agencies can define the same word differently: use the one that "
+                "publishes the figure."
+            ),
+            (
+                "BLS pages are links only. Give the link, and do not say what the page "
+                "contains."
+            ),
+        ),
+        _documentation,
     ),
 )
 

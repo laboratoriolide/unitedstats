@@ -154,8 +154,8 @@ async def get_json(url: str, params: dict[str, str]) -> dict[str, Any]:
         raise UpstreamError(f"{url} did not answer with JSON.") from exc
 
 
-async def get_file(url: str) -> Download:
-    """Download a published file. A web page in its place is an error.
+async def get_file(url: str, page: bool = False) -> Download:
+    """Download a published file. A web page in its place is an error, unless `page`.
 
     Agencies answer some refusals with HTTP 200 and an HTML page, so the status
     alone does not show that the file arrived.
@@ -165,7 +165,7 @@ async def get_file(url: str) -> Download:
     if not content:
         raise UpstreamError(f"{url} answered with an empty file.")
     start = content[:200].lstrip(b"\xef\xbb\xbf \r\n\t").lower()
-    if start.startswith((b"<!doctype html", b"<html")):
+    if not page and start.startswith((b"<!doctype html", b"<html")):
         raise UpstreamError(f"{url} answered with a web page instead of the file.")
     return Download(
         content, datetime.now(UTC), _http_date(response.headers.get("last-modified"))
