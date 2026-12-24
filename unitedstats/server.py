@@ -19,6 +19,7 @@ from unitedstats.census import tools as census
 from unitedstats.core import cache
 from unitedstats.core.messages import ClearErrorsMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
+from unitedstats.ers import tools as ers
 from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
@@ -33,8 +34,9 @@ mcp = FastMCP(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
         "prices), the Census Bureau, the New York Fed (overnight interest rates), "
         "the Federal Reserve Board (industrial production, consumer credit), "
-        "the Treasury (federal debt and budget) and the Federal Housing Finance "
-        "Agency (house prices). Start with "
+        "the Treasury (federal debt and budget), the Federal Housing Finance "
+        "Agency (house prices) and the USDA Economic Research Service (food prices, "
+        "farm income, food insecurity). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -72,6 +74,11 @@ for function in (
     fhfa.fhfa_rank_house_prices,
     frb.frb_search_series,
     frb.frb_get_series,
+    ers.ers_get_food_prices,
+    ers.ers_get_food_price_forecasts,
+    ers.ers_search_farm_series,
+    ers.ers_get_farm_finances,
+    ers.ers_get_food_security,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):

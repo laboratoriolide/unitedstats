@@ -13,6 +13,7 @@ from unitedstats.answer_check.schemas import (
 from unitedstats.bls.checks import read_series as read_bls
 from unitedstats.census.checks import read_series as read_census
 from unitedstats.core.errors import InvalidInput, UpstreamError, UpstreamUnavailable
+from unitedstats.ers.checks import read_series as read_ers
 from unitedstats.fhfa.checks import read_series as read_fhfa
 from unitedstats.frb.checks import read_series as read_frb
 from unitedstats.nyfed.checks import read_series as read_nyfed
@@ -28,6 +29,7 @@ READERS: dict[str, Reader] = {
     "treasury": read_treasury,
     "fhfa": read_fhfa,
     "frb": read_frb,
+    "ers": read_ers,
 }
 
 

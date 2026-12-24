@@ -39,6 +39,12 @@ from unitedstats.server import mcp
             "Industrial production and capacity utilization",
         ),
         ("How much credit card debt is there?", "Consumer credit"),
+        ("Will groceries cost more next year?", "Food prices"),
+        (
+            "What is farm income in Iowa?",
+            "Farm income, sales, costs and subsidies",
+        ),
+        ("How many households go hungry?", "Food insecurity and hunger"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
@@ -199,3 +205,11 @@ def test_state_income_uses_the_acs_only():
     found = steps("What is the median income in Texas?")
     assert list(found) == ["census_get_acs"]
     assert asyncio.run(mcp.get_tool("census_get_acs")) is not None
+
+
+def test_farm_plan_uses_the_places_of_the_question():
+    steps = plan_query("What is net farm income in Iowa?").topics[0].steps
+    assert steps[0].arguments["places"] == ["Iowa"]
+    ranking = plan_query("Which states have the most food insecurity?").topics[0]
+    assert ranking.steps[0].arguments == {"places": ["all states"]}
+    assert plan_query("How many people get SNAP?").not_covered

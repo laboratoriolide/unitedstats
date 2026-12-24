@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, and the house price index of the Federal Housing Finance Agency (FHFA), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -42,6 +42,11 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
 | `frb_get_series` | Returns observations for those series, with a citation |
+| `ers_get_food_prices` | Returns food price changes by type of food, with USDA's forecast for this year and next |
+| `ers_get_food_price_forecasts` | Returns every monthly forecast of a year, next to what happened |
+| `ers_search_farm_series` | Finds a series on farm income, sales, costs, government payments, assets or debt |
+| `ers_get_farm_finances` | Returns those series for the nation or states, in current or constant dollars |
+| `ers_get_food_security` | Returns the share of households that are food insecure, by group or state |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -184,6 +189,23 @@ This product uses FHFA data but is neither endorsed nor certified by FHFA.
 | `frb` | The series name: `IP.B50001.S` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, shares, sums or other calculations.
+
+## USDA food and farm data
+
+The `ers_` tools read files the [Economic Research Service](https://www.ers.usda.gov/data-products/) publishes, with no key. They are in the public domain, and [USDA asks to be credited](https://www.usda.gov/policies-and-links). Results are cached for six hours.
+
+| Data | From | Updated |
+|---|---|---|
+| Food price changes and forecasts | 1974; forecasts for this year and next | Monthly |
+| Forecasts made each month | 2003 | Monthly |
+| Farm income, sales, costs, assets and debt | 1910 for the nation; for states, 1924 for sales and 1949 for income | February, September and December |
+| Food insecurity | 2001 for the nation, 2006-2008 for states | Ended: 2024 is the last year |
+
+- Food price forecasts dated before 2023 are what today's method would have given, not what ERS published then. Results say so.
+- National farm figures after the last year with state figures are forecasts, and are marked.
+- [USDA ended the food security report](https://www.fna.usda.gov/newsroom/usda-0219.25) in September 2025.
+- The archive below does not keep these files. ERS keeps its own past farm releases and food price forecasts on its pages.
+- Not covered: SNAP, harvests and numbers of farms, which other USDA agencies publish.
 
 ## Past versions of figures
 

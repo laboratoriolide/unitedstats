@@ -54,6 +54,11 @@ def test_three_entry_tools():
         ("home prices in Miami", "fhfa_get_house_prices"),
         ("where did home prices rise the most", "fhfa_rank_house_prices"),
         ("metro area code", "fhfa_search_places"),
+        ("grocery prices forecast", "ers_get_food_prices"),
+        ("was the food price forecast right", "ers_get_food_price_forecasts"),
+        ("farm income by state", "ers_get_farm_finances"),
+        ("find a farm expense series", "ers_search_farm_series"),
+        ("hungry families", "ers_get_food_security"),
     ],
 )
 def test_search_finds_tools(query, expected):
