@@ -32,6 +32,7 @@ from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
 from unitedstats.treasury import tools as treasury
+from unitedstats.usaspending import tools as usaspending
 
 mcp = FastMCP(
     "UnitedStats",
@@ -43,7 +44,8 @@ mcp = FastMCP(
         "prices), the CDC (births and deaths), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
-        "returns) and the FDIC (banks and bank failures). Start with "
+        "returns), the FDIC (banks and bank failures) and USAspending.gov (federal "
+        "contracts, grants and other awards). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -85,6 +87,8 @@ for function in (
     treasury.treasury_get_budget_breakdown,
     treasury.treasury_get_interest_rates,
     treasury.treasury_get_interest_expense,
+    usaspending.usaspending_get_awards,
+    usaspending.usaspending_rank_awards,
     fhfa.fhfa_search_places,
     fhfa.fhfa_get_house_prices,
     fhfa.fhfa_rank_house_prices,

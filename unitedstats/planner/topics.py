@@ -19,6 +19,8 @@ from unitedstats.irs.constants import (
     MIGRATION_FIRST_YEAR,
     STATES,
 )
+from unitedstats.usaspending import places
+from unitedstats.usaspending.constants import FIRST_YEAR as AWARDS_FIRST_YEAR
 
 
 class PlanStep(NamedTuple):
@@ -333,6 +335,67 @@ def _bank_deposits(question: str) -> tuple[PlanStep, ...]:
         for state in questions.states(question)
     )
     return places or (national,)
+
+
+def _awards(question: str) -> tuple[PlanStep, ...]:
+    years = [y for y in questions.years(question) if y >= AWARDS_FIRST_YEAR]
+    span = {"start_year": years[0], "end_year": years[-1]} if years else {}
+    year = {"fiscal_year": years[-1]} if years else {}
+    agencies = places.agencies_in(question)[:2]
+    spots = [{"country": name} for name in places.countries_in(question)]
+    spots = (spots + [{"state": name} for name in questions.states(question)])[:2]
+    steps = []
+    for spot in spots:
+        for who in [{"agency": agency} for agency in agencies] or [{}]:
+            steps.append(
+                PlanStep(
+                    "usaspending_get_awards",
+                    "Awards used in that place, by type. Pass location='recipient' for "
+                    "awards to recipients located there",
+                    spot | who | span,
+                )
+            )
+        if not agencies:
+            steps.append(
+                PlanStep(
+                    "usaspending_rank_awards",
+                    "The agencies behind them",
+                    {"by": "agency"} | spot | year,
+                )
+            )
+    if spots:
+        return tuple(steps)
+    ranked = re.search(r"\b(state|countr(?:y|ies))s?\b", question.lower())
+    by = "agency"
+    if ranked:
+        by = "state" if ranked[1] == "state" else "country"
+    for agency in agencies:
+        steps.append(
+            PlanStep(
+                "usaspending_get_awards",
+                "The agency's awards by type",
+                {"agency": agency} | span,
+            )
+        )
+        if ranked:
+            steps.append(
+                PlanStep(
+                    "usaspending_rank_awards",
+                    f"Its awards by {by}",
+                    {"by": by, "agency": agency} | year,
+                )
+            )
+    if not agencies:
+        steps = [
+            PlanStep(
+                "usaspending_rank_awards",
+                f"Awards of one fiscal year by {by}. `award_type` keeps contracts or "
+                "grants only",
+                {"by": by} | year,
+            ),
+            PlanStep("usaspending_get_awards", "All awards by type and year", span),
+        ]
+    return tuple(steps)
 
 
 # What one BLS call takes without a key.
@@ -911,6 +974,49 @@ TOPICS = (
             ),
         ),
         _tax_returns,
+    ),
+    Topic(
+        "Federal contracts, grants and aid",
+        (
+            "federal contract",
+            "government contract",
+            "defense contract",
+            "federal contractor",
+            "contractor",
+            "federal grant",
+            "government grant",
+            "grant",
+            "federal award",
+            "federal money",
+            "federal fund to",
+            # The budget topic above has these too, and comes first.
+            "federal spending",
+            "government spending",
+            "government spend",
+            "foreign aid",
+            "foreign assistance",
+            "aid to",
+            "usaid",
+            "usaspending",
+        ),
+        (),
+        (
+            (
+                "These are obligations, not outlays. For what the government spent in "
+                "total or by function, use treasury_get_budget."
+            ),
+            (
+                "Say whether a place is where the money is used or where the recipient "
+                "is: the two totals can differ widely."
+            ),
+            (
+                "Awards in a foreign country are not the same as foreign aid. They "
+                "include Social Security paid to people who live there, embassy costs "
+                "and military contracts, so name the agencies. ForeignAssistance.gov has "
+                "the official aid totals."
+            ),
+        ),
+        _awards,
     ),
     Topic(
         "Interest on the national debt",
