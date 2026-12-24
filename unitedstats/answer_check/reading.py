@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 
 from unitedstats.answer_check.schemas import Reading, ReadSeries, Wanted
 from unitedstats.core.errors import (
@@ -27,6 +27,16 @@ async def read_each(wanted: dict[str, Wanted], read_one: ReadOne) -> Reading:
             known = {p.url for p in reading.provenance}
             reading.provenance.extend(p for p in provenance if p.url not in known)
     return reading
+
+
+def pick(name: str, options: Iterable[str], what: str) -> str:
+    """The option as the source writes it, whatever the case of the name."""
+    known = {option.lower(): option for option in options}
+    if name.strip().lower() not in known:
+        raise InvalidInput(
+            f"There is no {what} {name!r}. Use: {'; '.join(known.values())}."
+        )
+    return known[name.strip().lower()]
 
 
 def split_id(series_id: str, parts: int, form: str) -> list[str]:
