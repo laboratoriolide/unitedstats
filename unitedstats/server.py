@@ -6,10 +6,7 @@ are added.
 """
 
 from fastmcp import FastMCP
-from fastmcp.server.transforms.search import (
-    BM25SearchTransform,
-    serialize_tools_for_output_markdown,
-)
+from fastmcp.server.transforms.search import serialize_tools_for_output_markdown
 
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
@@ -19,9 +16,13 @@ from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
 from unitedstats.core import cache
 from unitedstats.core.messages import ClearErrorsMiddleware
+from unitedstats.core.search import ToolSearch
+from unitedstats.core.size import SizeLimitMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
 from unitedstats.dhs import tools as dhs
 from unitedstats.docs import tools as docs
+from unitedstats.export import files
+from unitedstats.export.tools import export_excel
 from unitedstats.fdic import tools as fdic
 from unitedstats.fema import tools as fema
 from unitedstats.fhfa import tools as fhfa
@@ -53,7 +54,8 @@ mcp = FastMCP(
         "their margin of error, and say one rose or fell only if "
         "calc_difference_test finds it significant. Before replying, run "
         "check_answer on every figure and correct what it reports. Then offer "
-        "reproduce_code, which writes a Python or R script for the same data. "
+        "reproduce_code, which writes a Python or R script for the same data, or "
+        "export_excel, which puts it in a workbook. "
         "us_get_vintage gives a figure as it stood on a past date. us_search_docs finds "
         "how an agency defines or measures something, in its own words."
     ),
@@ -65,6 +67,7 @@ for function in (
     reproduce_code,
     docs.us_search_docs,
     docs.us_read_doc,
+    export_excel,
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
@@ -114,7 +117,7 @@ for function in (
     names.append(mcp.add_tool(function).name)
 mcp.add_middleware(ClearErrorsMiddleware(names))
 mcp.add_transform(
-    BM25SearchTransform(
+    ToolSearch(
         always_visible=["plan_query"],
         search_result_serializer=serialize_tools_for_output_markdown,
     )
@@ -124,6 +127,9 @@ mcp.add_transform(
 def main() -> None:
     chosen = settings.read()
     cache.set_limit(chosen.cache_mb)
+    files.folder, files.public_url = chosen.export_dir, chosen.public_url
+    can_export = chosen.transport == "http" or chosen.export_dir is not None
+    mcp.add_middleware(SizeLimitMiddleware(chosen.max_answer_kb, can_export))
     mcp.add_middleware(ToolTimeoutMiddleware(chosen.tool_timeout))
     if chosen.transport == "stdio":
         mcp.run()

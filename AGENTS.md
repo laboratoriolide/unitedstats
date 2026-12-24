@@ -10,7 +10,7 @@ For people and AI agents who change this repository. The [README](README.md) say
 | `unitedstats/core/` | What every agency uses: HTTP calls, cache, errors, provenance |
 | `unitedstats/docs/` | The agencies' definitions and methods, searchable |
 | `unitedstats/hosting/` | The web server: settings, token, limits. Local use needs none of it |
-| `unitedstats/planner/`, `answer_check/`, `calc/`, `reproduce/`, `archive/` | Tools that work across agencies |
+| `unitedstats/planner/`, `answer_check/`, `calc/`, `reproduce/`, `export/`, `archive/` | Tools that work across agencies |
 | `benchmark/` | Questions with known answers |
 | `scripts/` | Checks against the real agencies, run by the "Live" workflows |
 
@@ -21,7 +21,8 @@ For people and AI agents who change this repository. The [README](README.md) say
 - **Parse large files with `asyncio.to_thread`.** Otherwise everyone waits while one file is read.
 - **Return a typed model with `Provenance` and a citation.** Raise the errors in `core/errors.py`; never return an error as a result.
 - **Never put a key or an address that holds one in an error or a log.**
-- **Every tool only reads.** Mark it `readOnlyHint`. The web server runs all tools for strangers, so none may write files or run code.
+- **Every tool only reads.** Mark it `readOnlyHint`. The web server runs all tools for strangers, so none may write files there or run code. `export_excel` is the one exception: it saves a file, in local use only and only in the folder the user chose.
+- **Refuse an answer that is too large; never cut it without saying so.** `core/size.py` refuses any answer over 100 KB. Give each tool an argument that narrows it.
 - **Take field names from a real answer, not from documentation.** Tests with made-up answers repeat the mistakes of whoever wrote them. Add a script to `scripts/` and run it with a "Live" workflow, because some agencies block cloud machines.
 - **Check the terms of use before adding a source,** and carry any notice the agency requires in `Provenance.notice`.
 - **No API keys,** except the free one for BEA.
