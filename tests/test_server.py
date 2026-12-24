@@ -38,6 +38,7 @@ def test_three_entry_tools():
         ("net migration by state", "census_get_population"),
         ("find an ACS variable", "census_search_acs"),
         ("is the change statistically significant", "calc_difference_test"),
+        ("verify the figures in my answer", "check_answer"),
         ("figure before it was revised", "us_get_vintage"),
     ],
 )
