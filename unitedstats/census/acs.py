@@ -257,7 +257,7 @@ def read_geographies(geographies: list[str]) -> Selection:
     return selection
 
 
-def _in_group(geo_id: str, level: str, state: str) -> bool:
+def in_group(geo_id: str, level: str, state: str) -> bool:
     return geo_id.startswith(level) and geo_id.partition("US")[2].startswith(state)
 
 
@@ -268,7 +268,7 @@ def _find(
         g
         for level, state in selection.groups
         for g in known
-        if _in_group(g.geo_id, level, state)
+        if in_group(g.geo_id, level, state)
     ]
     if selection.groups and not found:
         raise NotFound(_not_listed("that group of places", dataset))

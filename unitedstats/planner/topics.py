@@ -10,6 +10,7 @@ from typing import Any, NamedTuple
 
 from unitedstats.census import questions
 from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR
+from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
 
 
 class PlanStep(NamedTuple):
@@ -85,8 +86,28 @@ def _population(question: str) -> tuple[PlanStep, ...]:
     origins = questions.origins(question)
     if origins:
         return (_acs("People of that Hispanic origin", origins, question),)
+    named = questions.counties(question)
+    places = named or questions.states(question)
+    arguments: dict[str, Any] = {"geographies": places or ["United States"]}
+    ranking = None if named else questions.ranking(question)
+    if ranking:
+        by_county = re.search(r"\bcount(y|ies)\b", question.lower())
+        group = "all counties" if by_county else "all states"
+        arguments = {
+            "geographies": [f"{group} in {state}" for state in places]
+            if by_county and places
+            else [group],
+            **ranking,
+        }
+    years = [y for y in questions.years(question) if y >= POPULATION_FIRST_YEAR]
+    if years:
+        arguments["years"] = years[-1:] if ranking else years
     return (
-        _acs("Total population", ["B01003_001"], question),
+        PlanStep(
+            "census_get_population",
+            "Population each July 1, with births, deaths and migration",
+            arguments,
+        ),
         PlanStep(
             "census_search_acs",
             "Only if the question is about a group: find its line first",
@@ -247,6 +268,10 @@ TOPICS = (
         "Population and origin",
         (
             "population",
+            "births",
+            "deaths",
+            "migration",
+            "people live",
             "demographic",
             "ancestry",
             "descent",
@@ -263,7 +288,12 @@ TOPICS = (
         (),
         (
             (
-                "These are survey estimates. Before saying a figure grew or fell, run "
+                "census_get_population is the official count between censuses, from "
+                "2020 on, and has no margin of error. Take a change from one vintage: "
+                "never subtract figures of two vintages, or of it and the ACS."
+            ),
+            (
+                "ACS figures are survey estimates. Before saying one grew or fell, run "
                 "calc_difference_test with both estimates and margins of error, and "
                 "report the change only if it is significant."
             ),

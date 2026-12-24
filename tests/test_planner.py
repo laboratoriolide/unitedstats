@@ -85,8 +85,32 @@ def steps(question):
         ),
         (
             "What is the population of West Virginia?",
-            "census_get_acs",
-            {"variables": ["B01003_001"], "geographies": ["West Virginia"]},
+            "census_get_population",
+            {"geographies": ["West Virginia"]},
+        ),
+        (
+            "How did the population of Harris County, Texas change from 2020 to 2025?",
+            "census_get_population",
+            {"geographies": ["Harris County, Texas"], "years": [2020, 2025]},
+        ),
+        (
+            "What is Miami-Dade County, Florida's population?",
+            "census_get_population",
+            {"geographies": ["Miami-Dade County, Florida"]},
+        ),
+        (
+            "Which counties in Texas had the fastest population growth in 2025?",
+            "census_get_population",
+            {
+                "geographies": ["all counties in Texas"],
+                "rank_by": "percent_change",
+                "years": [2025],
+            },
+        ),
+        (
+            "Which states lost the most population?",
+            "census_get_population",
+            {"geographies": ["all states"], "rank_by": "change", "lowest": True},
         ),
         (
             "What was median household income in 2025?",

@@ -9,6 +9,8 @@ ACS_FILES = "https://www2.census.gov/programs-surveys/acs/summary_file"
 # Earlier years are published in another layout.
 ACS_FIRST_YEAR = 2021
 
+POPULATION_FILES = "https://www2.census.gov/programs-surveys/popest/datasets"
+
 # The yearly report "Income in the United States". A new one comes out each September
 # under a new number: update these three together.
 REPORT_YEAR = 2025

@@ -45,6 +45,7 @@ for function in (
     census.census_search_acs,
     census.census_get_acs,
     census.census_get_report_table,
+    census.census_get_population,
     calc_difference_test,
     archive.us_list_archive,
     archive.us_get_vintage,

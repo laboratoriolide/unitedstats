@@ -76,3 +76,35 @@ def states(question: str) -> list[str]:
 
 def years(question: str) -> list[int]:
     return sorted({int(y) for y in re.findall(r"\b(?:19|20)\d\d\b", question)})
+
+
+def counties(question: str) -> list[str]:
+    """Counties written with their state, as in "Harris County, Texas"."""
+    found = []
+    for state in states(question):
+        pattern = rf"((?:[A-Z][\w.'-]+ ){{1,3}}(?:County|Parish)),? (?:in )?{state}\b"
+        found += [f"{name}, {state}" for name in re.findall(pattern, question)]
+    return found
+
+
+def ranking(question: str) -> dict[str, str | bool] | None:
+    """What to order places by, if the question asks which state or county leads."""
+    text = question.lower()
+    if not re.search(
+        r"\b(which|what|top|list|rank\w*)\b.*\b(states|count(y|ies))\b", text
+    ):
+        return None
+    lowest = bool(
+        re.search(r"\b(los\w+|lost|declin\w+|shr[aiu]nk\w*|smallest|fewest)\b", text)
+    )
+    if re.search(r"\b(fast\w*|percent|rate)\b", text):
+        by = "percent_change"
+    elif (
+        lowest
+        and not re.search(r"\b(smallest|fewest)\b", text)
+        or re.search(r"\b(gr[eo]w\w*|gain\w*|add\w*)\b", text)
+    ):
+        by = "change"
+    else:
+        by = "population"
+    return {"rank_by": by} | ({"lowest": True} if lowest else {})
