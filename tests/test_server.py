@@ -32,6 +32,7 @@ def test_three_entry_tools():
         ("find a series id", "bls_search_series"),
         ("R script to replicate", "reproduce_code"),
         ("verify the figures in my answer", "check_answer"),
+        ("figure before it was revised", "us_get_vintage"),
     ],
 )
 def test_search_finds_tools(query, expected):

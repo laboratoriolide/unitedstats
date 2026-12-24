@@ -12,6 +12,7 @@ from fastmcp.server.transforms.search import (
 )
 
 from unitedstats.answer_check.tools import check_answer
+from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -25,7 +26,8 @@ mcp = FastMCP(
         "their own name may fail. Cite each figure with its series citation and "
         "reference period, and say when it is preliminary. Before replying, run "
         "check_answer on every figure and correct what it reports. Then offer "
-        "reproduce_code, which writes a Python or R script for the same data."
+        "reproduce_code, which writes a Python or R script for the same data. "
+        "us_get_vintage gives a figure as it stood on a past date."
     ),
 )
 for function in (
@@ -35,6 +37,8 @@ for function in (
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
+    archive.us_list_archive,
+    archive.us_get_vintage,
 ):
     mcp.add_tool(function)
 mcp.add_transform(
