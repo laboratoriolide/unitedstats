@@ -39,6 +39,42 @@ name = "Federal Housing Finance Agency"
 en = "House price indexes for the country, the states and about 400 metro areas."
 es = "Índices de precios de vivienda del país, los estados y unas 400 áreas metropolitanas."
 
+[[sources]]
+prefix = "cdc_"
+name = "Centers for Disease Control and Prevention"
+en = "Births, deaths and their causes, and infant and maternal mortality. Most recent figures are provisional."
+es = "Nacimientos, muertes y sus causas, y mortalidad infantil y materna. La mayoría de las cifras recientes son provisionales."
+
+[[sources]]
+prefix = "dhs_"
+name = "Department of Homeland Security"
+en = "Green cards and naturalizations by country of birth, and border encounters by citizenship."
+es = "Tarjetas de residencia y naturalizaciones por país de nacimiento, y encuentros en la frontera por nacionalidad."
+
+[[sources]]
+prefix = "irs_"
+name = "Internal Revenue Service"
+en = "Income and federal income tax by state, and taxpayers who moved from one state to another."
+es = "Ingresos e impuesto federal a la renta por estado, y contribuyentes que se mudaron de un estado a otro."
+
+[[sources]]
+prefix = "usaspending_"
+name = "USAspending.gov"
+en = "Federal contracts, grants and other awards, by agency, state or country."
+es = "Contratos, subvenciones y otros fondos federales, por agencia, estado o país."
+
+[[sources]]
+prefix = "fdic_"
+name = "Federal Deposit Insurance Corporation"
+en = "The finances of each insured bank, bank failures since 1934, and deposits by state and county."
+es = "Las finanzas de cada banco asegurado, las quiebras bancarias desde 1934 y los depósitos por estado y condado."
+
+[[sources]]
+prefix = "fema_"
+name = "Federal Emergency Management Agency"
+en = "Disasters declared since 1953, by state and type, and the aid that followed."
+es = "Desastres declarados desde 1953, por estado y tipo, y la ayuda que se entregó."
+
 # The benchmark questions in Spanish, by number. English comes from benchmark/questions.py.
 
 [questions.1]

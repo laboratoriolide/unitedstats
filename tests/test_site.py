@@ -38,7 +38,7 @@ def test_every_source_is_described():
     agencies = {
         folder.name
         for folder in (SITE.parent / "unitedstats").iterdir()
-        if (folder / "client.py").exists() or folder.name == "census"
+        if (folder / "constants.py").exists() and (folder / "tools.py").exists()
     }
     assert agencies == described
 

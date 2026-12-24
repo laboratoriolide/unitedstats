@@ -325,7 +325,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
 6. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
-7. Describe it in English and Spanish in `site/content.toml`, for the website.
+7. Describe it in English and Spanish in `site/content.toml`, for the website. Its `NOTICE` appears there by itself.
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 

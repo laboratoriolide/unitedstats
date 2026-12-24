@@ -8,6 +8,7 @@ run on the benchmark's saved replies, so the build needs no network.
 """
 
 import asyncio
+import importlib
 import re
 import shutil
 import tomllib
@@ -20,12 +21,8 @@ from benchmark.run import question_status, run, saved_replies
 from unitedstats.answer_check.schemas import CitedFigure
 from unitedstats.answer_check.tools import READERS, check_answer
 from unitedstats.bls import client as bls
-from unitedstats.bls import constants as bls_constants
 from unitedstats.calc.tools import calc_difference_test
-from unitedstats.census import constants as census_constants
 from unitedstats.census.tools import census_get_acs
-from unitedstats.fhfa import constants as fhfa_constants
-from unitedstats.nyfed import constants as nyfed_constants
 from unitedstats.reproduce.tools import BUILDERS
 from unitedstats.server import mcp
 
@@ -36,12 +33,18 @@ REPO = "https://github.com/laboratoriolide/unitedstats-mcp"
 LANGUAGES = ("en", "es")
 AXIS = (1_000_000, 1_120_000)  # The hero chart, in people.
 TICKS = (1_000_000, 1_100_000)
-NOTICES = (
-    bls_constants.NOTICE,
-    census_constants.NOTICE,
-    nyfed_constants.NOTICE.format(names="reference rate"),
-    fhfa_constants.NOTICE,
-)
+
+
+def notices(content: Any) -> list[str]:
+    """The statement each publisher requires, where it has one."""
+    found = []
+    for source in content["sources"]:
+        name = source["prefix"].rstrip("_")
+        constants = importlib.import_module(f"unitedstats.{name}.constants")
+        if notice := getattr(constants, "NOTICE", None):
+            # Only the New York Fed's has a blank, for the rates in the result.
+            found.append(notice.replace("{names}", "reference rate"))
+    return found
 
 
 async def facts() -> dict[str, Any]:
@@ -217,7 +220,9 @@ def page_values(found: dict[str, Any], content: Any, lang: str) -> dict[str, str
         "benchmark_rows": benchmark_rows(content, found["benchmark"], lang),
         "passed": str(sum(s == "PASS" for _, s in found["benchmark"])),
         "asked": str(len(found["benchmark"])),
-        "notices": "\n".join(f"<li>{escape(notice)}</li>" for notice in NOTICES),
+        "notices": "\n".join(
+            f"<li>{escape(notice)}</li>" for notice in notices(content)
+        ),
         "licence": f'<a href="{REPO}/blob/main/LICENSE">{licence}</a> · '
         if (ROOT / "LICENSE").exists()
         else "",
