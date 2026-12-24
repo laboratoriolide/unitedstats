@@ -1,0 +1,7 @@
+Table ID|Line|Indent|Unique ID|Label|Title|Universe|Type
+B01002|0.5|0||Median age --|Median Age by Sex|Total population|float
+B01002|1.0|1|B01002_001|Total:|Median Age by Sex|Total population|float
+B01003|1.0|0|B01003_001|Total|Total Population|Total population|int
+B03001|1.0|0|B03001_001|Total:|Hispanic or Latino Origin by Specific Origin|Total population|int
+B03001|21.0|3|B03001_021|Ecuadorian|Hispanic or Latino Origin by Specific Origin|Total population|int
+B19013|1.0|0|B19013_001|Median household income (in 2024 inflation-adjusted dollars)|Median Household Income (in 2024 inflation-adjusted dollars)|Households|int
