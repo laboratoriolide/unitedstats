@@ -31,7 +31,8 @@ def server():
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             body = served.get(self.path)
-            self.send_response(200 if body else 404)
+            closed = "/2025/" in self.path and "5YR" in self.path
+            self.send_response(200 if body else 401 if closed else 404)
             self.send_header("Content-Length", str(len(body or b"")))
             self.end_headers()
             self.wfile.write(body or b"")
@@ -173,6 +174,9 @@ def test_five_year_files_are_read_down_to_counties():
     result = get_acs(["B19013"], ["all counties in California"], dataset="5-year")
     figure = result.observations[0]
     assert (figure.period, figure.estimate) == ("2020-2024", 85000)
+    # Census answers HTTP 401, not 404, for the 5-year files it has yet to release.
+    with pytest.raises(NotFound, match="latest are for 2024"):
+        get_acs(["B19013"], ["United States"], [2025], "5-year")
     missing = get_acs(["B19013"], ["0500000US35013"], [2024], "5-year")
     assert missing.observations[0].estimate is None
     with pytest.raises(NotFound, match="counties only"):

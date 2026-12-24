@@ -170,6 +170,21 @@ This product uses FHFA data but is neither endorsed nor certified by FHFA.
 - The discontinued G.17 series on electric power use are left out.
 - The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
 
+## Checking an answer
+
+`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed.
+
+| `source` | `series_id` |
+|---|---|
+| `bls` | The BLS ID: `LNS14000000` |
+| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households` |
+| `nyfed` | `SOFR`, `EFFR/target_high` |
+| `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
+| `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
+| `frb` | The series name: `IP.B50001.S` |
+
+It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, shares, sums or other calculations.
+
 ## Past versions of figures
 
 Agencies replace old figures when they revise them. The `Archive` workflow downloads the files listed in `unitedstats/archive/files.py` twice a day and keeps a dated copy of each one that changed. The copies are attached to one GitHub release per year (`archive-2026`), and the index is `index.json` on the `archive` branch. The server reads both with no account.
@@ -186,7 +201,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
-3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/bls/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Until then `check_answer` lists the agency's figures as not checked.
+3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/frb/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Say how its series are written in `SERIES_IDS`, and add one of each kind to `scripts/live_check_answers.py`. Until then `check_answer` lists the agency's figures as not checked.
 4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
 6. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.

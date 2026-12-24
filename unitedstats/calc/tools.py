@@ -59,16 +59,18 @@ def calc_difference_test(
     margin = standard_error * CRITICAL[confidence_level]
     significant = abs(z_score) > CRITICAL[confidence_level]
     size = f"{abs(difference):,.10g}"
+    # Four significant digits, never written as 5.408e+04.
+    around = f"{float(f'{margin:.4g}'):,.10g}"
     if significant:
         direction = "higher" if difference > 0 else "lower"
         conclusion = (
-            f"The second estimate is {direction} by {size} (±{margin:,.4g}). The "
+            f"The second estimate is {direction} by {size} (±{around}). The "
             f"difference is statistically significant at the {confidence_level} "
             "percent level."
         )
     else:
         conclusion = (
-            f"The difference of {size} is within its margin of error (±{margin:,.4g}), "
+            f"The difference of {size} is within its margin of error (±{around}), "
             f"so it is not statistically significant at the {confidence_level} percent "
             "level. Do not report it as a rise or a fall. This does not show that the "
             "two are equal."
