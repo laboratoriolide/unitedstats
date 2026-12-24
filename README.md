@@ -162,6 +162,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
 6. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
+7. Describe it in English and Spanish in `site/content.toml`, for the website.
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 
@@ -184,6 +185,16 @@ uv run python -m benchmark --live FILE    # asks BLS its four questions now, sav
 | PENDING | The server has no data for it yet |
 
 CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
+
+## Website
+
+`site/index.html` holds the text in English and Spanish. The tools, counts, examples and benchmark results come from the code, so they follow it.
+
+```bash
+uv run python -m scripts.build_site      # writes build/site, no network
+```
+
+The `Website` workflow publishes it on GitHub Pages after CI passes on `main`.
 
 ## Independence
 

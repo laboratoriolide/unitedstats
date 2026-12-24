@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UnitedStats: {en}US official statistics for AI assistants{es}estadísticas oficiales de EE. UU. para asistentes de IA{/}</title>
+<meta name="description" content="{en}An open-source MCP server that gives AI assistants US official statistics with citations, margins of error and a way to check the answer. A LIDE project.{es}Un servidor MCP de código abierto que da a los asistentes de IA estadísticas oficiales de EE. UU. con citas, márgenes de error y una forma de verificar la respuesta. Un proyecto de LIDE.{/}">
+<link rel="icon" href="{{root}}assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="{{root}}assets/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">{en}Skip to content{es}Ir al contenido{/}</a>
+<header>
+  <a class="brand" href="#main"><img src="{{root}}assets/mark.svg" alt="" width="36" height="36">UnitedStats</a>
+  <nav aria-label="{en}Main{es}Principal{/}">
+    <a href="#checks">{en}Checks{es}Verificación{/}</a>
+    <a href="#sources">{en}Sources{es}Fuentes{/}</a>
+    <a href="#benchmark">{en}Benchmark{es}Pruebas{/}</a>
+    <a href="#run">{en}Run it{es}Instalación{/}</a>
+    <a href="#about">{en}About{es}Acerca de{/}</a>
+    <a href="{{repo}}">GitHub</a>
+    <a href="{{alt_href}}" hreflang="{{alt_lang}}" lang="{{alt_lang}}">{en}Español{es}English{/}</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="hero-text">
+    <h1>{en}Official US statistics your AI can back up{es}Estadísticas oficiales de EE. UU. que tu IA puede respaldar{/}</h1>
+    <p class="lede">{en}UnitedStats connects AI assistants to {{source_count}} official US sources. Every figure comes with its citation, and survey estimates come with their margin of error.{es}UnitedStats conecta a los asistentes de IA con {{source_count}} fuentes oficiales de EE. UU. Cada cifra viene con su cita, y las estimaciones de encuestas vienen con su margen de error.{/}</p>
+    <p class="actions"><a class="button" href="#run">{en}Run it on your computer{es}Úsalo en tu computadora{/}</a> <a href="{{repo}}">{en}Read the code{es}Ver el código{/}</a></p>
+    <p class="status">{en}In early development. There is no hosted version yet.{es}En desarrollo inicial. Todavía no hay una versión en línea.{/}</p>
+    <p class="byline">{en}Main developer: <a href="https://danielstats.io">Daniel Sánchez Pazmiño</a>. A project of <a href="https://laboratoriolide.org/en/">LIDE</a>.{es}Desarrollador principal: <a href="https://danielstats.io">Daniel Sánchez Pazmiño</a>. Un proyecto de <a href="https://laboratoriolide.org/es/">LIDE</a>.{/}</p>
+  </div>
+  <figure class="ranges">
+    <h2>{en}Did the Ecuadorian-origin population of the US grow in 2025?{es}¿Creció en 2025 la población de origen ecuatoriano en EE. UU.?{/}</h2>
+    {{range_rows}}
+    <div class="axis" aria-hidden="true">{{range_axis}}</div>
+    <p><strong>{en}The survey cannot tell.{es}La encuesta no permite saberlo.{/}</strong> {en}The estimate rose by {{diff}}, but the two ranges overlap and the change is not statistically significant. UnitedStats runs that test, so the assistant does not report growth.{es}La estimación subió en {{diff}}, pero los dos rangos se cruzan y el cambio no es estadísticamente significativo. UnitedStats hace esa prueba para que el asistente no reporte un crecimiento.{/}</p>
+    <figcaption>{en}Bars show the 90% margin of error. Source: U.S. Census Bureau, American Community Survey 1-year estimates, table B03001.{es}Las barras muestran el margen de error al 90%. Fuente: U.S. Census Bureau, American Community Survey, estimaciones de 1 año, tabla B03001.{/}</figcaption>
+  </figure>
+</section>
+
+<section id="checks">
+  <h2>{en}It re-reads the figures before the assistant answers{es}Vuelve a leer las cifras antes de que el asistente responda{/}</h2>
+  <p class="intro">{en}An assistant can send its draft to <code>check_answer</code>, which fetches each cited series again and reports what is wrong, with the fix. Sources it can check so far: {{checked_sources}}.{es}El asistente puede enviar su borrador a <code>check_answer</code>, que consulta otra vez cada serie citada e indica qué está mal y cómo corregirlo. Fuentes que puede verificar por ahora: {{checked_sources}}.{/}</p>
+  <div class="check">
+    <div class="draft">
+      <h3>{en}Draft answer{es}Borrador{/}</h3>
+      <p class="say">{en}“Consumer prices fell <mark>0.4%</mark> in November 2026, seasonally adjusted.”{es}«Los precios al consumidor bajaron <mark>0,4%</mark> en noviembre de 2026, con ajuste estacional».{/}</p>
+    </div>
+    <div class="verdict">
+      <h3>{en}What <code>check_answer</code> returns{es}Lo que devuelve <code>check_answer</code>{/}</h3>
+      <dl lang="en">{{problems}}</dl>
+    </div>
+    <div class="fixed">
+      <h3>{en}Corrected answer{es}Respuesta corregida{/}</h3>
+      <p class="say">{en}“Consumer prices fell <strong>{{cpi_change}}%</strong> in November 2026, seasonally adjusted.”{es}«Los precios al consumidor bajaron <strong>{{cpi_change}}%</strong> en noviembre de 2026, con ajuste estacional».{/}</p>
+      <p class="cite">{en}Source: Bureau of Labor Statistics, series CUSR0000SA0. Read in December 2026.{es}Fuente: Bureau of Labor Statistics, serie CUSR0000SA0. Consultada en diciembre de 2026.{/}</p>
+    </div>
+  </div>
+  <div class="three">
+    <div>
+      <h3>{en}A plan before the search{es}Un plan antes de buscar{/}</h3>
+      <p>{en}<code>plan_query</code> takes the question and names the calls to make, the usual mistakes, and what the server cannot answer yet.{es}<code>plan_query</code> recibe la pregunta e indica qué consultas hacer, los errores comunes y lo que el servidor todavía no puede responder.{/}</p>
+    </div>
+    <div>
+      <h3>{en}Figures as first published{es}Cifras como se publicaron{/}</h3>
+      <p>{en}Agencies revise their figures. Since December 23, 2026, UnitedStats keeps dated copies of the main revised files, so you can see what a figure was on a past date.{es}Las agencias revisan sus cifras. Desde el 23 de diciembre de 2026, UnitedStats guarda copias fechadas de los principales archivos que se revisan, para que puedas ver cuál era una cifra en una fecha pasada.{/}</p>
+    </div>
+    <div>
+      <h3>{en}A script to repeat the work{es}Un código para repetir el trabajo{/}</h3>
+      <p>{en}<code>reproduce_code</code> writes a Python or R script that fetches the same data from the agency, without UnitedStats and without a key. It covers {{script_count}} tools.{es}<code>reproduce_code</code> escribe un código en Python o R que obtiene los mismos datos de la agencia, sin UnitedStats y sin clave. Cubre {{script_count}} herramientas.{/}</p>
+    </div>
+  </div>
+</section>
+
+<section id="sources" class="field">
+  <h2>{en}{{source_count}} sources, {{tool_count}} tools{es}{{source_count}} fuentes, {{tool_count}} herramientas{/}</h2>
+  <p class="intro">{en}You need no account and no API key. The assistant sees three tools and finds the rest by searching.{es}No necesitas cuenta ni clave de API. El asistente ve tres herramientas y encuentra las demás con una búsqueda.{/}</p>
+  <div class="sources">
+{{source_rows}}
+  </div>
+</section>
+
+<section id="benchmark">
+  <h2>{en}{{passed}} of {{asked}} test questions pass{es}{{passed}} de {{asked}} preguntas de prueba aprobadas{/}</h2>
+  <p class="intro">{en}Each question has an answer read on the agency's own page and a usual wrong answer. The test checks the data and warnings the server returns, using replies saved in December 2026. It does not test what an AI model writes with them.{es}Cada pregunta tiene una respuesta leída en la página de la propia agencia y un error común. La prueba revisa los datos y las advertencias que devuelve el servidor, con respuestas guardadas en diciembre de 2026. No evalúa lo que un modelo de IA escribe con ellos.{/}</p>
+  <table>
+    <thead><tr><th>{en}Question{es}Pregunta{/}</th><th>{en}Usual mistake{es}Error común{/}</th><th>{en}Result{es}Resultado{/}</th></tr></thead>
+    <tbody>
+{{benchmark_rows}}
+    </tbody>
+  </table>
+</section>
+
+<section id="run">
+  <h2>{en}Run it on your computer{es}Úsalo en tu computadora{/}</h2>
+  <p class="intro">{en}You need <a href="https://git-scm.com/">Git</a> and <a href="https://docs.astral.sh/uv/">uv</a>. These commands download the code and add it to Claude Code. The package on PyPI is still a placeholder, so install from the repository.{es}Necesitas <a href="https://git-scm.com/">Git</a> y <a href="https://docs.astral.sh/uv/">uv</a>. Estos comandos descargan el código y lo agregan a Claude Code. El paquete en PyPI todavía no contiene el servidor, así que instálalo desde el repositorio.{/}</p>
+  <pre tabindex="0"><code>git clone {{repo}}.git
+cd unitedstats-mcp
+claude mcp add unitedstats -- uv run --directory "$PWD" unitedstats-mcp</code></pre>
+  <p>{en}In another MCP client, add a local server with the command <code>uv run --directory /path/to/unitedstats-mcp unitedstats-mcp</code>.{es}En otro cliente MCP, agrega un servidor local con el comando <code>uv run --directory /ruta/a/unitedstats-mcp unitedstats-mcp</code>.{/}</p>
+  <p>{en}Then ask, for example: “What was the US goods trade balance with Ecuador in 2025?”{es}Después pregunta, por ejemplo: «¿Cuál fue la balanza comercial de bienes de EE. UU. con Ecuador en 2025?».{/}</p>
+  <p>{en}Without a key, the Bureau of Labor Statistics allows 25 queries a day.{es}Sin clave, el Bureau of Labor Statistics permite 25 consultas al día.{/}</p>
+</section>
+
+<section id="about" class="about">
+  <h2>{en}Who makes it{es}Quién lo hace{/}</h2>
+  <div class="two">
+    <div>
+      <h3>Daniel Sánchez Pazmiño</h3>
+      <p class="role">{en}Main developer{es}Desarrollador principal{/}</p>
+      <p>{en}Daniel is an economist and co-director of LIDE. He also develops <a href="https://maplestats.danielstats.io/">MapleStats</a>, the server for Canadian open data that UnitedStats takes its design and core code from, and helps maintain <a href="https://dweskz.github.io/EcuDataMCP/">EcuDataMCP</a>, for Ecuador.{es}Daniel es economista y codirector de LIDE. También desarrolla <a href="https://maplestats.danielstats.io/">MapleStats</a>, el servidor de datos abiertos de Canadá del que UnitedStats toma su diseño y su código base, y ayuda a mantener <a href="https://dweskz.github.io/EcuDataMCP/">EcuDataMCP</a>, para Ecuador.{/}</p>
+      <p><a href="https://danielstats.io">danielstats.io</a> · <a href="https://github.com/dsanchezp18">GitHub</a></p>
+    </div>
+    <div>
+      <h3>LIDE</h3>
+      <p class="role">{en}Publisher{es}Responsable del proyecto{/}</p>
+      <p>{en}LIDE, the Ecuadorian Development Research Lab, is an independent, nonpartisan research center founded in 2020. It evaluates public policy and trains young researchers.{es}LIDE, el Laboratorio de Investigación para el Desarrollo del Ecuador, es un centro de investigación independiente y no partidista fundado en 2020. Evalúa políticas públicas y forma a jóvenes investigadores.{/}</p>
+      <p><a href="{en}https://laboratoriolide.org/en/{es}https://laboratoriolide.org/es/{/}">laboratoriolide.org</a></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p><strong>{en}UnitedStats is not affiliated with or endorsed by any US government agency or the Federal Reserve.{es}UnitedStats no está afiliado a ninguna agencia del gobierno de EE. UU. ni a la Reserva Federal, ni cuenta con su respaldo.{/}</strong> {en}What an AI assistant writes from these data can contain errors, so check the figures against the source.{es}Lo que un asistente de IA escribe con estos datos puede tener errores, así que revisa las cifras en la fuente.{/}</p>
+  <ul lang="en">
+{{notices}}
+  </ul>
+  <p>{{licence}}<a href="{{repo}}">{en}Source code{es}Código fuente{/}</a> · <a href="{{repo}}/issues">{en}Report a problem{es}Reportar un problema{/}</a> · <a href="{{alt_href}}" hreflang="{{alt_lang}}" lang="{{alt_lang}}">{en}Español{es}English{/}</a></p>
+</footer>
+</body>
+</html>
