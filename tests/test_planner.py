@@ -48,6 +48,11 @@ from unitedstats.server import mcp
             "Green cards and naturalizations",
         ),
         ("How many border encounters were there in 2026?", "Border encounters"),
+        (
+            "Which state has the highest adjusted gross income?",
+            "Income and tax on tax returns, by state",
+        ),
+        ("Who is leaving California?", "Moves between states, from tax returns"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
@@ -114,6 +119,35 @@ def test_every_state_takes_three_calls_for_the_newest_figure():
     topic = plan_query("Which state has the highest unemployment rate?").topics[0]
     steps = [s for s in topic.steps if s.tool == "bls_get_latest"]
     assert [len(s.arguments["series_ids"]) for s in steps] == [25, 25, 1]
+
+
+def test_moves_are_planned_for_the_states_named():
+    def steps(question):
+        topics = plan_query(question).topics
+        topic = next(t for t in topics if t.label.startswith("Moves"))
+        return [(s.tool, s.arguments) for s in topic.steps]
+
+    between = steps("How many people moved from California to Texas in 2024?")
+    assert between[0] == (
+        "irs_get_migration_flows",
+        {"state": "California", "other_states": ["Texas"], "years": [2024]},
+    )
+    ranks = [a["rank_by"] for _, a in steps("People moving to Texas")[1:]]
+    assert ranks == ["people_in", "people_out"]
+    assert steps("Which states are people leaving?")[1][1]["lowest"]
+
+
+def test_tax_return_questions():
+    def arguments(question):
+        topics = plan_query(question).topics
+        topic = next(t for t in topics if t.label.startswith("Income and tax"))
+        return [s.arguments for s in topic.steps]
+
+    assert arguments("Which state pays the most income tax?")[1]["items"] == [
+        "income_tax"
+    ]
+    rich = arguments("How many millionaires live in New York?")
+    assert rich[1] == {"states": ["New York"], "by_income_class": True}
 
 
 def test_wage_question_without_an_occupation_adds_none():

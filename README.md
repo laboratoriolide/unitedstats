@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), and disasters and disaster aid from the Federal Emergency Management Agency (FEMA). It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), and tax return statistics by state from the Internal Revenue Service (IRS). It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -54,6 +54,9 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `dhs_get_border_encounters` | Returns border encounters by citizenship, by month or fiscal year |
 | `fema_get_disaster_totals` | Counts the disasters FEMA declared and adds up its aid, by year, state or type |
 | `fema_search_disasters` | Lists disasters with their date, state and aid, by name or by size |
+| `irs_get_state_income` | Returns income, federal income tax and other lines of tax returns by state and size of income |
+| `irs_get_state_migration` | Returns the taxpayers, and their income, that moved into and out of each state |
+| `irs_get_migration_flows` | Returns where those moving to a state came from and where those leaving went |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -246,6 +249,24 @@ The tools join two [OpenFEMA](https://www.fema.gov/about/openfema) datasets, whi
 - The [OpenFEMA terms](https://www.fema.gov/about/openfema/terms-conditions) bind whoever uses the API. They allow statistics and reporting, and ask users to indemnify FEMA and to destroy their copies if it requests so. The archive below therefore keeps none.
 
 This product uses the Federal Emergency Management Agency's OpenFEMA API, but is not endorsed by FEMA. The Federal Government or FEMA cannot vouch for the data or analyses derived from these data after the data have been retrieved from the Agency's website(s).
+
+## IRS tax return statistics
+
+The tools read the files of the IRS's Statistics of Income, which need no key. The server finds the newest year by itself. Results are cached for six hours.
+
+| File | Years | Latest published |
+|---|---|---|
+| [Historic Table 2](https://www.irs.gov/statistics/soi-tax-stats-historic-table-2): income and tax by state and size of income | Tax years 2014 to 2023 | August 2026 |
+| [Migration data](https://www.irs.gov/statistics/soi-tax-stats-migration-data): moves between states | 2011-2012 to 2023-2024 | November 2026 |
+
+- Both count tax returns. People who do not file are missing, and movers count only if they filed in both years.
+- The migration counts from 2011-2012 to 2017-2018 jump in ways that real moves do not explain, and [a study](https://doi.org/10.1007/s11113-021-09663-6) advises against using them. Results with those years carry a warning.
+- The IRS withholds flows between two states with fewer than 10 returns. The tools give those as null.
+- Moves between counties, income by county or ZIP code, and earlier years are not covered.
+- Each year has its own address, so the archive below does not keep these files.
+- The IRS states no licence for the files. They are works of the U.S. government, with no copyright in the United States.
+
+UnitedStats is not affiliated with or endorsed by the IRS, and does not give tax advice.
 
 ## Past versions of figures
 

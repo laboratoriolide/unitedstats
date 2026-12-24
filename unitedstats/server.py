@@ -25,6 +25,7 @@ from unitedstats.fema import tools as fema
 from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
+from unitedstats.irs import tools as irs
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -38,8 +39,9 @@ mcp = FastMCP(
         "Federal Reserve Board (industrial production, consumer credit), the Treasury "
         "(federal debt and budget), the Federal Housing Finance Agency (house "
         "prices), the CDC (births and deaths), Homeland Security (green cards, "
-        "naturalizations, border encounters) and FEMA (disasters and disaster aid). "
-        "Start with "
+        "naturalizations, border encounters), FEMA (disasters and disaster aid) and "
+        "the Internal Revenue Service (income, tax and moves between states, from tax "
+        "returns). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -89,6 +91,9 @@ for function in (
     dhs.dhs_get_border_encounters,
     fema.fema_get_disaster_totals,
     fema.fema_search_disasters,
+    irs.irs_get_state_income,
+    irs.irs_get_state_migration,
+    irs.irs_get_migration_flows,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
