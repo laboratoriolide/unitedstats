@@ -33,6 +33,7 @@ from unitedstats.server import mcp
             "Federal budget: receipts, spending and the deficit",
         ),
         ("What are interest payments now?", "Interest on the national debt"),
+        ("How much did home prices rise in Texas?", "House prices"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
@@ -98,6 +99,11 @@ def test_every_state_takes_three_calls_for_the_newest_figure():
 
 def test_wage_question_without_an_occupation_adds_none():
     assert not [i for i in planned_ids("How fast are wages growing?") if "OEU" in i]
+
+
+def test_state_house_prices_are_not_called_national():
+    guidance = " ".join(plan_query("House prices in Texas").guidance)
+    assert "national" not in guidance
 
 
 def test_unmatched_question_says_so():

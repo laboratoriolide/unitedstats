@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, and the federal debt and budget from the Treasury, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, the federal debt and budget from the Treasury, and the house price index of the Federal Housing Finance Agency (FHFA), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -37,6 +37,9 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `treasury_get_budget_breakdown` | Returns receipts by source and outlays by function |
 | `treasury_get_interest_rates` | Returns the average interest rate on the debt, by type of security |
 | `treasury_get_interest_expense` | Returns the interest paid on the debt, by month or fiscal year |
+| `fhfa_search_places` | Finds the code of a metro, state or census division in the FHFA House Price Index |
+| `fhfa_get_house_prices` | Returns the index for the US, states or metros, with its changes |
+| `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -114,6 +117,20 @@ The Treasury tools read the [Fiscal Data](https://fiscaldata.treasury.gov/) API,
 | Interest expense | May 2010 |
 
 Each Monthly Treasury Statement revises earlier months. The tools use the newest statement that prints a period; `treasury_get_budget` also takes an older `statement`, so the archive below does not need copies.
+
+## FHFA house prices
+
+The tools read the [master file](https://www.fhfa.gov/data/hpi/datasets) of the FHFA House Price Index®, which needs no key. FHFA replaces it once a month. Results are cached for six hours.
+
+| Index | Places | From | Seasonally adjusted |
+|---|---|---|---|
+| Purchase-only | US and census divisions (monthly and quarterly), states, the 100 largest metros, Puerto Rico | 1991 | Yes |
+| All-transactions | US, census divisions, states, about 400 metros, Puerto Rico | 1975, later for many metros | No |
+| Expanded-data | US, census divisions, states, about 400 metros | 1991 | Yes |
+
+The index has no prices in dollars. FHFA's distress-free, nonmetropolitan, manufactured home, county, ZIP code and tract indexes are not covered.
+
+This product uses FHFA data but is neither endorsed nor certified by FHFA.
 
 ## Past versions of figures
 

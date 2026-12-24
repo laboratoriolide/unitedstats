@@ -551,6 +551,53 @@ TOPICS = (
         ),
     ),
     Topic(
+        "House prices",
+        (
+            "house price",
+            "home price",
+            "housing price",
+            "price of a house",
+            "price of a home",
+            "price of houses",
+            "price of homes",
+            "home value",
+            "house value",
+            "housing market",
+            "real estate",
+            "hpi",
+            "fhfa",
+        ),
+        (
+            PlanStep(
+                "fhfa_get_house_prices",
+                "The monthly national index, FHFA's headline",
+                {"places": ["USA"], "frequency": "monthly"},
+            ),
+            PlanStep(
+                "fhfa_get_house_prices",
+                "The quarterly index. In `places`, put the states or metros of the "
+                "question; fhfa_search_places gives metro codes",
+                {"places": ["USA"]},
+            ),
+            PlanStep(
+                "fhfa_rank_house_prices",
+                "Where prices rose the most. `order` lowest gives the opposite, and "
+                "`level` metro ranks metros",
+                {"level": "state"},
+            ),
+        ),
+        (
+            (
+                "The index measures how prices changed, not what a house costs. It has "
+                "no average or median price: do not turn it into dollars."
+            ),
+            (
+                "Name the index. Purchase-only is the headline; all-transactions "
+                "includes appraisals and is not seasonally adjusted, so the two differ."
+            ),
+        ),
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",
