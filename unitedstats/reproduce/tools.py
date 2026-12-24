@@ -19,6 +19,7 @@ from unitedstats.irs import scripts as irs
 from unitedstats.nyfed import scripts as nyfed
 from unitedstats.reproduce.schemas import Language, ReproductionCode
 from unitedstats.treasury import scripts as treasury
+from unitedstats.usaspending import scripts as usaspending
 
 # Data tool -> function that takes the tool's own arguments and writes its scripts.
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
@@ -40,6 +41,8 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "treasury_get_budget_breakdown": treasury.breakdown_scripts,
     "treasury_get_interest_rates": treasury.rates_scripts,
     "treasury_get_interest_expense": treasury.interest_scripts,
+    "usaspending_get_awards": usaspending.awards_scripts,
+    "usaspending_rank_awards": usaspending.rank_scripts,
     "fhfa_get_house_prices": fhfa.prices_scripts,
     "fhfa_rank_house_prices": fhfa.ranking_scripts,
     "fdic_get_bank_financials": fdic.financials_scripts,

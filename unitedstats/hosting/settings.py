@@ -7,6 +7,7 @@ server its operator meant to close.
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 
 SWITCHES = {"1": True, "true": True, "0": False, "false": False}
@@ -29,6 +30,12 @@ class Settings:
     tool_timeout: int = 120
     # Memory for data already downloaded.
     cache_mb: int = 256
+    # A larger answer is refused, with advice on how to narrow it.
+    max_answer_kb: int = 100
+    # Folder for Excel files. Local use only: a web server gives links instead.
+    export_dir: Path | None = None
+    # Address that callers use, for those links. Without it, the one they called.
+    public_url: str | None = None
 
 
 def _number(
@@ -55,6 +62,15 @@ def read(env: Mapping[str, str] = os.environ) -> Settings:
             "UNITEDSTATS_AUTH_TOKEN is empty. Set it, or set "
             "UNITEDSTATS_REQUIRE_AUTH=0 to let anyone use this server."
         )
+    export_dir = env.get("UNITEDSTATS_EXPORT_DIR", "").strip()
+    if transport == "http" and export_dir:
+        raise ValueError(
+            "UNITEDSTATS_EXPORT_DIR is for local use. A web server gives download "
+            "links, so callers cannot fill its disk."
+        )
+    public_url = env.get("UNITEDSTATS_PUBLIC_URL", "").strip().rstrip("/")
+    if public_url and not public_url.startswith(("https://", "http://")):
+        raise ValueError(f"UNITEDSTATS_PUBLIC_URL={public_url!r} is not a web address.")
     origins = env.get("UNITEDSTATS_ALLOWED_ORIGINS", "").split(",")
     return Settings(
         transport="http" if transport == "http" else "stdio",
@@ -73,4 +89,9 @@ def read(env: Mapping[str, str] = os.environ) -> Settings:
             env, "UNITEDSTATS_TOOL_TIMEOUT", Settings.tool_timeout, 5, 1_800
         ),
         cache_mb=_number(env, "UNITEDSTATS_CACHE_MB", Settings.cache_mb, 1, 65_536),
+        max_answer_kb=_number(
+            env, "UNITEDSTATS_MAX_ANSWER_KB", Settings.max_answer_kb, 10, 10_000
+        ),
+        export_dir=Path(export_dir).expanduser() if export_dir else None,
+        public_url=public_url or None,
     )

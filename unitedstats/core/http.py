@@ -144,8 +144,10 @@ async def _read(
         )
 
 
-async def post_json(url: str, body: dict[str, Any]) -> dict[str, Any]:
-    response = await _request("POST", url, 30.0, json=body)
+async def post_json(
+    url: str, body: dict[str, Any], timeout: float = 30.0
+) -> dict[str, Any]:
+    response = await _request("POST", url, timeout, json=body)
     try:
         return response.json()
     except ValueError as exc:

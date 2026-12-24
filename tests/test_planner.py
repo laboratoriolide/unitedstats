@@ -35,6 +35,11 @@ from unitedstats.server import mcp
             "What was the US deficit last year?",
             "Federal budget: receipts, spending and the deficit",
         ),
+        ("How much foreign aid goes to Ecuador?", "Federal contracts, grants and aid"),
+        (
+            "Which agency awards the most federal contracts?",
+            "Federal contracts, grants and aid",
+        ),
         ("What are interest payments now?", "Interest on the national debt"),
         ("How much did home prices rise in Texas?", "House prices"),
         ("How much did FEMA pay in Florida?", "Disasters and federal disaster aid"),
@@ -93,6 +98,15 @@ def test_new_york_fed_is_not_the_state():
 def test_trade_deficit_is_not_the_budget_deficit():
     plan = plan_query("What is the US trade deficit with China?")
     assert [topic.label for topic in plan.topics] == ["Trade in goods"]
+
+
+def test_spending_in_a_place_is_planned_next_to_the_budget():
+    plan = plan_query("How much was federal spending in Texas in 2024?")
+    assert [topic.label for topic in plan.topics] == [
+        "Federal budget: receipts, spending and the deficit",
+        "Federal contracts, grants and aid",
+    ]
+    assert plan.topics[1].steps[0].arguments["state"] == "Texas"
 
 
 def test_rate_on_the_debt_is_not_the_fed_rate():
@@ -292,6 +306,40 @@ def test_bank_steps_are_filled_in():
     found = steps("Which banks have the most bank deposits in Texas?")
     assert found == {"fdic_get_local_deposits": {"state": "Texas"}}
     assert plan_query("How big are credit unions?").not_covered
+
+
+@pytest.mark.parametrize(
+    "question, tool, arguments",
+    [
+        (
+            "How much foreign aid did Ecuador get in 2024?",
+            "usaspending_get_awards",
+            {"country": "Ecuador", "start_year": 2024, "end_year": 2024},
+        ),
+        (
+            "How much foreign aid did Ecuador get in 2024?",
+            "usaspending_rank_awards",
+            {"by": "agency", "country": "Ecuador", "fiscal_year": 2024},
+        ),
+        (
+            "How many federal contracts did NASA award in Georgia?",
+            "usaspending_get_awards",
+            {"state": "Georgia", "agency": "NASA"},
+        ),
+        (
+            "Which states get the most grants from the Education Department?",
+            "usaspending_rank_awards",
+            {"by": "state", "agency": "ED"},
+        ),
+        (
+            "Which countries receive the most foreign aid?",
+            "usaspending_rank_awards",
+            {"by": "country"},
+        ),
+    ],
+)
+def test_awards_steps_are_filled_in(question, tool, arguments):
+    assert steps(question)[tool] == arguments
 
 
 def test_state_income_uses_the_acs_only():
