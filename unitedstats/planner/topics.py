@@ -707,6 +707,119 @@ TOPICS = (
         ),
     ),
     Topic(
+        "Births and fertility",
+        (
+            "birth",
+            "birth rate",
+            "born",
+            "fertility",
+            "teen birth",
+            "teen pregnancy",
+            "preterm",
+            "premature",
+            "cesarean",
+            "c-section",
+            "low birthweight",
+        ),
+        (
+            PlanStep(
+                "cdc_get_birth_rates",
+                "The general fertility rate by month, for the nation. `topics` has "
+                "rates by age of mother, preterm births and others",
+                {},
+            ),
+            PlanStep(
+                "cdc_get_birth_death_counts",
+                "Number of births by month. `states` takes full state names",
+                {"measure": "births"},
+            ),
+        ),
+        (
+            (
+                "The counts stop well before the rates do. Say which month a count is "
+                "for, and do not present it as current. For newer births by state, "
+                "census_get_population has yearly ones, from July to June."
+            ),
+            "These are provisional figures. Say so.",
+        ),
+    ),
+    Topic(
+        "Deaths and causes of death",
+        (
+            "death",
+            "death rate",
+            "die",
+            "died",
+            "mortality",
+            "cause of death",
+            "causes of death",
+            "heart disease",
+            "cancer",
+            "covid",
+            "overdose",
+            "drug overdose",
+            "suicide",
+            "homicide",
+            "gun death",
+        ),
+        (
+            PlanStep(
+                "cdc_get_deaths",
+                "Number of deaths by month, all causes. `states` takes full state "
+                "names, and `frequency` can be 'year'",
+                {},
+            ),
+            PlanStep(
+                "cdc_get_death_rates",
+                "National death rates by month. Name the causes in `causes`",
+                {},
+            ),
+            PlanStep(
+                "cdc_get_state_death_rates",
+                "Death rates for every state. Name the causes in `causes`",
+                {},
+            ),
+            PlanStep(
+                "cdc_get_leading_causes",
+                "Final deaths for the ten leading causes, 1999 to 2017",
+                {},
+            ),
+        ),
+        (
+            "All but the 1999 to 2017 figures are provisional. Say so.",
+            (
+                "Compare places and years with the rates adjusted for age, not with the "
+                "number of deaths."
+            ),
+            "Do not add causes: some deaths are counted under two of them.",
+        ),
+    ),
+    Topic(
+        "Infant and maternal mortality",
+        (
+            "infant mortality",
+            "infant death",
+            "baby death",
+            "neonatal",
+            "sids",
+            "maternal mortality",
+            "maternal death",
+        ),
+        (
+            PlanStep(
+                "cdc_get_infant_maternal_mortality",
+                "Infant mortality by month, for the nation",
+                {"kind": "infant"},
+            ),
+            PlanStep(
+                "cdc_get_infant_maternal_mortality",
+                "Maternal mortality by month, for the nation",
+                {"kind": "maternal"},
+            ),
+        ),
+        ("These are provisional figures. Say so.",),
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",
@@ -735,6 +848,12 @@ TOPICS = (
 )
 
 NOT_COVERED = (
+    Gap(
+        "Life expectancy",
+        ("life expectancy",),
+        "National Center for Health Statistics (CDC)",
+        "https://www.cdc.gov/nchs/",
+    ),
     Gap(
         "Minimum wage (the wage series here are averages, not the legal minimum)",
         ("minimum wage",),
