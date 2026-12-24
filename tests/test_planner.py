@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from unitedstats.bls.series import BY_ID
+from unitedstats.bls.catalogue import describe
 from unitedstats.planner.tools import plan_query
 from unitedstats.planner.topics import TOPICS
 from unitedstats.server import mcp
@@ -22,6 +22,23 @@ from unitedstats.server import mcp
             "What was the US goods trade balance with Ecuador in 2025?",
             "Trade in goods",
         ),
+        (
+            "What is the interest rate now?",
+            "Federal funds and overnight interest rates",
+        ),
+        ("When was the last rate cut?", "Federal funds and overnight interest rates"),
+        ("How big is the national debt?", "National debt"),
+        (
+            "What was the US deficit last year?",
+            "Federal budget: receipts, spending and the deficit",
+        ),
+        ("What are interest payments now?", "Interest on the national debt"),
+        ("How much did home prices rise in Texas?", "House prices"),
+        (
+            "Is factory output growing?",
+            "Industrial production and capacity utilization",
+        ),
+        ("How much credit card debt is there?", "Consumer credit"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
@@ -40,9 +57,58 @@ def test_minimum_wage_is_not_answered_with_average_pay():
     assert plan_query("What is the minimum wage?").not_covered
 
 
+def test_new_york_fed_is_not_the_state():
+    plan = plan_query("What is the SOFR the New York Fed publishes?")
+    assert plan.topics and "national" not in " ".join(plan.guidance)
+
+
+def test_trade_deficit_is_not_the_budget_deficit():
+    plan = plan_query("What is the US trade deficit with China?")
+    assert [topic.label for topic in plan.topics] == ["Trade in goods"]
+
+
+def test_rate_on_the_debt_is_not_the_fed_rate():
+    plan = plan_query("What is the average interest rate on the national debt?")
+    assert plan.topics[0].label == "Interest on the national debt"
+
+
 def test_state_is_flagged_as_national_data():
-    guidance = " ".join(plan_query("Unemployment in Texas and Ohio").guidance)
+    guidance = " ".join(plan_query("Consumer prices in Texas and Ohio").guidance)
     assert "Ohio, Texas" in guidance and "national" in guidance
+
+
+def planned_ids(question):
+    steps = [s for t in plan_query(question).topics for s in t.steps]
+    return [i for s in steps for i in s.arguments.get("series_ids", [])]
+
+
+@pytest.mark.parametrize(
+    "question, series_id",
+    [
+        ("Unemployment in Texas and Ohio", "LASST390000000000003"),
+        ("What do registered nurses earn in California?", "OEUS060000000000029114113"),
+        ("What is the job openings rate in health care?", "JTS620000000000000JOR"),
+        ("How many people quit in Texas?", "JTS000000480000000QUL"),
+    ],
+)
+def test_state_industry_and_occupation_series_are_planned(question, series_id):
+    assert series_id in planned_ids(question)
+    assert "are national" not in " ".join(plan_query(question).guidance)
+
+
+def test_every_state_takes_three_calls_for_the_newest_figure():
+    topic = plan_query("Which state has the highest unemployment rate?").topics[0]
+    steps = [s for s in topic.steps if s.tool == "bls_get_latest"]
+    assert [len(s.arguments["series_ids"]) for s in steps] == [25, 25, 1]
+
+
+def test_wage_question_without_an_occupation_adds_none():
+    assert not [i for i in planned_ids("How fast are wages growing?") if "OEU" in i]
+
+
+def test_state_house_prices_are_not_called_national():
+    guidance = " ".join(plan_query("House prices in Texas").guidance)
+    assert "national" not in guidance
 
 
 def test_unmatched_question_says_so():
@@ -53,7 +119,7 @@ def test_unmatched_question_says_so():
 def test_plans_only_name_real_tools_and_series():
     for step in (step for topic in TOPICS for step in topic.steps):
         assert asyncio.run(mcp.get_tool(step.tool)) is not None
-        assert set(step.arguments.get("series_ids", [])) <= set(BY_ID)
+        assert all(map(describe, step.arguments.get("series_ids", [])))
 
 
 def steps(question):
@@ -85,8 +151,32 @@ def steps(question):
         ),
         (
             "What is the population of West Virginia?",
-            "census_get_acs",
-            {"variables": ["B01003_001"], "geographies": ["West Virginia"]},
+            "census_get_population",
+            {"geographies": ["West Virginia"]},
+        ),
+        (
+            "How did the population of Harris County, Texas change from 2020 to 2025?",
+            "census_get_population",
+            {"geographies": ["Harris County, Texas"], "years": [2020, 2025]},
+        ),
+        (
+            "What is Miami-Dade County, Florida's population?",
+            "census_get_population",
+            {"geographies": ["Miami-Dade County, Florida"]},
+        ),
+        (
+            "Which counties in Texas had the fastest population growth in 2025?",
+            "census_get_population",
+            {
+                "geographies": ["all counties in Texas"],
+                "rank_by": "percent_change",
+                "years": [2025],
+            },
+        ),
+        (
+            "Which states lost the most population?",
+            "census_get_population",
+            {"geographies": ["all states"], "rank_by": "change", "lowest": True},
         ),
         (
             "What was median household income in 2025?",

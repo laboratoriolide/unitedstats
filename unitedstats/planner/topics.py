@@ -1,15 +1,18 @@
 """Curated map from everyday words to the calls that answer them.
 
 A term matches whole words, singular or plural. tests/test_planner.py checks that
-every tool named here exists and that every series ID is in the curated list.
+every tool named here exists and that this server can describe every series ID.
 """
 
 import re
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
+from unitedstats.bls import search
+from unitedstats.bls.series import BY_ID
 from unitedstats.census import questions
 from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR
+from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
 
 
 class PlanStep(NamedTuple):
@@ -85,14 +88,59 @@ def _population(question: str) -> tuple[PlanStep, ...]:
     origins = questions.origins(question)
     if origins:
         return (_acs("People of that Hispanic origin", origins, question),)
+    named = questions.counties(question)
+    places = named or questions.states(question)
+    arguments: dict[str, Any] = {"geographies": places or ["United States"]}
+    ranking = None if named else questions.ranking(question)
+    if ranking:
+        by_county = re.search(r"\bcount(y|ies)\b", question.lower())
+        group = "all counties" if by_county else "all states"
+        arguments = {
+            "geographies": [f"{group} in {state}" for state in places]
+            if by_county and places
+            else [group],
+            **ranking,
+        }
+    years = [y for y in questions.years(question) if y >= POPULATION_FIRST_YEAR]
+    if years:
+        arguments["years"] = years[-1:] if ranking else years
     return (
-        _acs("Total population", ["B01003_001"], question),
+        PlanStep(
+            "census_get_population",
+            "Population each July 1, with births, deaths and migration",
+            arguments,
+        ),
         PlanStep(
             "census_search_acs",
             "Only if the question is about a group: find its line first",
             {"query": " ".join(question.split())[:200]},
         ),
     )
+
+
+# What one BLS call takes without a key.
+IDS_PER_CALL = 25
+
+
+def _found(
+    purpose: str, find: Callable[[str], search.Found]
+) -> Callable[[str], tuple[PlanStep, ...]]:
+    """Steps for the series of the state, industry or occupation a question names."""
+
+    def build(question: str) -> tuple[PlanStep, ...]:
+        ids = [
+            series.series_id
+            for series in find(question).series
+            if series.series_id not in BY_ID
+        ]
+        # A comparison of every state needs the newest figure, not three years of each.
+        tool = "bls_get_latest" if len(ids) > IDS_PER_CALL else "bls_get_series"
+        return tuple(
+            PlanStep(tool, purpose, {"series_ids": ids[i : i + IDS_PER_CALL]})
+            for i in range(0, len(ids), IDS_PER_CALL)
+        )
+
+    return build
 
 
 TOPICS = (
@@ -129,6 +177,115 @@ TOPICS = (
         ("This is an index level, not a rate.",),
     ),
     Topic(
+        "Industrial production and capacity utilization",
+        (
+            "industrial production",
+            "industrial output",
+            "industrial capacity",
+            "factory output",
+            "factory production",
+            "manufacturing output",
+            "manufacturing production",
+            "mining output",
+            "capacity utilization",
+            "vehicle assembly",
+            "vehicle assemblies",
+            "vehicle production",
+            "car production",
+            "auto production",
+            "g.17",
+        ),
+        (
+            PlanStep(
+                "frb_get_series",
+                "Industrial production, total and manufacturing, and capacity "
+                "utilization, all adjusted for season",
+                {"series_names": ["IP.B50001.S", "IP.B00004.S", "CAPUTL.B50001.S"]},
+            ),
+            PlanStep(
+                "frb_search_series",
+                "The series of one industry or product. Replace the query",
+                {"query": "motor vehicle assemblies"},
+            ),
+        ),
+        (
+            (
+                "Production is an index, not a rate or a dollar amount. Compute percent "
+                "changes from the adjusted index and say they are computed. Capacity "
+                "utilization is a percent: give its change in percentage points."
+            ),
+            (
+                "The Board revises recent months in each release, and longer spans once a "
+                "year. Do not repeat a figure from an earlier release as if it stood."
+            ),
+        ),
+    ),
+    Topic(
+        "Consumer credit",
+        (
+            "consumer credit",
+            "consumer debt",
+            "household debt",
+            "consumer borrowing",
+            "credit card",
+            "revolving credit",
+            "nonrevolving credit",
+            "student loan",
+            "student debt",
+            "auto loan",
+            "car loan",
+            "personal loan",
+            "g.19",
+        ),
+        (
+            PlanStep(
+                "frb_get_series",
+                "Consumer credit outstanding: total, revolving (mostly credit cards) "
+                "and nonrevolving, adjusted for season",
+                {"series_names": ["DTCTL.M", "DTCTLR.M", "DTCTLN.M"]},
+            ),
+            PlanStep(
+                "frb_get_series",
+                "Its growth, as an annual rate",
+                {
+                    "series_names": [
+                        "DTCTL_@%A_BA.M",
+                        "DTCTLR_@%A_BA.M",
+                        "DTCTLN_@%A_BA.M",
+                    ]
+                },
+            ),
+            PlanStep(
+                "frb_get_series",
+                "Student loans, motor vehicle loans, and the interest rates on credit "
+                "cards, 60-month new car loans and personal loans",
+                {
+                    "series_names": [
+                        "DTCTLNS_N.M",
+                        "DTCTLNV_N.M",
+                        "RIFSPBCICCI_N.M",
+                        "RIFLPBCIANM60_N.M",
+                        "RIFLPBCIPLM24_N.M",
+                    ]
+                },
+            ),
+        ),
+        (
+            (
+                "Consumer credit leaves out mortgages and other loans secured by real "
+                "estate, so it is not total household debt."
+            ),
+            (
+                "For growth, use the Board's own percent-change series. It removes breaks "
+                "in the data, which a change computed from the levels would count."
+            ),
+            (
+                "Student loans, motor vehicle loans and interest rates come out once a "
+                "quarter. Give the month of the figure."
+            ),
+        ),
+    ),
+    Topic(
         "Unemployment and participation",
         (
             "unemployment",
@@ -151,7 +308,14 @@ TOPICS = (
                 "LNS12300000",
             ),
         ),
-        ("Say whether a rate is seasonally adjusted: the two versions differ.",),
+        (
+            "Say whether a rate is seasonally adjusted: the two versions differ.",
+            (
+                "State rates come from a different programme (LAUS) than the national "
+                "rate, and the newest month is preliminary."
+            ),
+        ),
+        _found("The same measure for the states in the question", search.local_series),
     ),
     Topic(
         "Payroll jobs",
@@ -179,7 +343,18 @@ TOPICS = (
     ),
     Topic(
         "Wages and hours",
-        ("wage", "earnings", "hourly pay", "pay", "salary", "salaries", "hours worked"),
+        (
+            "wage",
+            "earnings",
+            "earn",
+            "hourly pay",
+            "pay",
+            "paid",
+            "salary",
+            "salaries",
+            "hours worked",
+            "occupation",
+        ),
         (
             _series(
                 "Average hourly earnings and weekly hours, private sector",
@@ -191,16 +366,107 @@ TOPICS = (
                 "CIS1010000000000I",
             ),
         ),
-        ("These are in current dollars, not adjusted for inflation.",),
+        (
+            "These are in current dollars, not adjusted for inflation.",
+            (
+                "Wages by occupation (series starting with OE) are for May of the year "
+                "shown, before tax, and leave out the self-employed. Say whether you "
+                "give the median or the mean. Some occupations, such as teachers, have "
+                "yearly wages only: the footnote of a missing value says why."
+            ),
+            (
+                "For an occupation that no step names, call bls_search_series with it. "
+                "BLS serves only the latest year of these wages, so do not claim a trend."
+            ),
+        ),
+        _found("Wages of the occupation in the question", search.wage_series),
     ),
     Topic(
         "Job openings and quits",
-        ("job opening", "jolts", "vacancy", "vacancies", "quit", "resignation"),
+        (
+            "job opening",
+            "jolts",
+            "vacancy",
+            "vacancies",
+            "quit",
+            "resignation",
+            "hires",
+            "layoff",
+            "laid off",
+            "job separation",
+            "labor turnover",
+            "job turnover",
+        ),
         (
             _series(
-                "Job openings and quits",
+                "Job openings, hires, quits and layoffs, in thousands",
                 "JTS000000000000000JOL",
+                "JTS000000000000000HIL",
                 "JTS000000000000000QUL",
+                "JTS000000000000000LDL",
+            ),
+        ),
+        (
+            (
+                "Openings are counted on the last business day of the month; hires, "
+                "quits and layoffs over the whole month. Say whether a figure is a level "
+                "or a rate."
+            ),
+            search.STATE_TURNOVER_NOTE,
+        ),
+        _found(
+            "The rates, or the industry or state in the question",
+            search.turnover_series,
+        ),
+    ),
+    Topic(
+        "Federal funds and overnight interest rates",
+        (
+            "interest rate",
+            "federal funds",
+            "fed funds",
+            "fed rate",
+            "policy rate",
+            "target range",
+            "rate cut",
+            "rate hike",
+            "cut rates",
+            "raise rates",
+            "raised rates",
+            "monetary policy",
+            "fomc",
+            "effr",
+            "obfr",
+            "sofr",
+            "bgcr",
+            "tgcr",
+            "repo rate",
+            "overnight rate",
+        ),
+        (
+            PlanStep(
+                "nyfed_get_rates",
+                "The effective federal funds rate with the Fed's target range, and SOFR",
+                {"rates": ["EFFR", "SOFR"]},
+            ),
+            PlanStep(
+                "nyfed_get_target_changes",
+                "When the Fed raised or lowered its target, and the target now",
+                {},
+            ),
+        ),
+        (
+            (
+                "The target range is what the Fed sets. The effective rate (EFFR) is what "
+                "banks paid each other that day. Say which one you give."
+            ),
+            (
+                "The newest rate is for the business day before it was published. Give "
+                "its date, and do not call it today's rate."
+            ),
+            (
+                "Pass on the notice in provenance and the copyright line in the citation: "
+                "the New York Fed requires both."
             ),
         ),
     ),
@@ -247,6 +513,10 @@ TOPICS = (
         "Population and origin",
         (
             "population",
+            "births",
+            "deaths",
+            "migration",
+            "people live",
             "demographic",
             "ancestry",
             "descent",
@@ -263,7 +533,12 @@ TOPICS = (
         (),
         (
             (
-                "These are survey estimates. Before saying a figure grew or fell, run "
+                "census_get_population is the official count between censuses, from "
+                "2020 on, and has no margin of error. Take a change from one vintage: "
+                "never subtract figures of two vintages, or of it and the ACS."
+            ),
+            (
+                "ACS figures are survey estimates. Before saying one grew or fell, run "
                 "calc_difference_test with both estimates and margins of error, and "
                 "report the change only if it is significant."
             ),
@@ -273,6 +548,163 @@ TOPICS = (
             ),
         ),
         _population,
+    ),
+    Topic(
+        "National debt",
+        (
+            "national debt",
+            "federal debt",
+            "public debt",
+            "government debt",
+            "us debt",
+            "treasury debt",
+            "debt limit",
+            "debt ceiling",
+            "debt held by the public",
+            "government owe",
+        ),
+        (
+            PlanStep("treasury_get_debt", "The newest daily figures", {}),
+            PlanStep(
+                "treasury_get_debt",
+                "The total at the end of each fiscal year. `start` and `end` reach "
+                "back to 1789",
+                {"frequency": "fiscal_year"},
+            ),
+        ),
+        (
+            (
+                "Say which debt it is. The total includes what the government owes its "
+                "own trust funds; debt held by the public does not."
+            ),
+            (
+                "The debt limit applies to a slightly different amount, which these "
+                "tools do not have."
+            ),
+        ),
+    ),
+    Topic(
+        "Federal budget: receipts, spending and the deficit",
+        (
+            "deficit",
+            "budget surplus",
+            "federal budget",
+            "federal spending",
+            "government spending",
+            "government spend",
+            "federal outlay",
+            "federal revenue",
+            "government revenue",
+            "tax revenue",
+            "tariff revenue",
+            "customs duty",
+            "customs duties",
+            "income tax",
+            "corporate tax",
+        ),
+        (
+            PlanStep(
+                "treasury_get_budget",
+                "Receipts, outlays and the deficit by fiscal year",
+                {},
+            ),
+            PlanStep(
+                "treasury_get_budget_breakdown",
+                "Receipts by source and outlays by function. Pass a September in "
+                "`months` for a full fiscal year",
+                {},
+            ),
+        ),
+        (
+            "This is the federal budget deficit, not the trade deficit.",
+            (
+                "Fiscal years run from October to September. Do not compare a year that "
+                "is not over with a full one."
+            ),
+        ),
+    ),
+    Topic(
+        "Interest on the national debt",
+        (
+            "interest on the debt",
+            "interest on the national debt",
+            "interest on the federal debt",
+            "interest on its debt",
+            "rate on the debt",
+            "rate on the national debt",
+            "rate on the federal debt",
+            "interest payment",
+            "interest expense",
+            "net interest",
+            "debt service",
+        ),
+        (
+            PlanStep(
+                "treasury_get_budget_breakdown",
+                "Net interest, the figure the budget uses",
+                {"categories": ["Net Interest"]},
+            ),
+            PlanStep(
+                "treasury_get_interest_expense",
+                "Gross interest by fiscal year, with what is paid to trust funds",
+                {},
+            ),
+            PlanStep(
+                "treasury_get_interest_rates",
+                "The average rate paid on the debt",
+                {"security": "Total Interest-bearing Debt"},
+            ),
+        ),
+        (
+            "Net and gross interest differ by hundreds of billions. Say which one it is.",
+        ),
+    ),
+    Topic(
+        "House prices",
+        (
+            "house price",
+            "home price",
+            "housing price",
+            "price of a house",
+            "price of a home",
+            "price of houses",
+            "price of homes",
+            "home value",
+            "house value",
+            "housing market",
+            "real estate",
+            "hpi",
+            "fhfa",
+        ),
+        (
+            PlanStep(
+                "fhfa_get_house_prices",
+                "The monthly national index, FHFA's headline",
+                {"places": ["USA"], "frequency": "monthly"},
+            ),
+            PlanStep(
+                "fhfa_get_house_prices",
+                "The quarterly index. In `places`, put the states or metros of the "
+                "question; fhfa_search_places gives metro codes",
+                {"places": ["USA"]},
+            ),
+            PlanStep(
+                "fhfa_rank_house_prices",
+                "Where prices rose the most. `order` lowest gives the opposite, and "
+                "`level` metro ranks metros",
+                {"level": "state"},
+            ),
+        ),
+        (
+            (
+                "The index measures how prices changed, not what a house costs. It has "
+                "no average or median price: do not turn it into dollars."
+            ),
+            (
+                "Name the index. Purchase-only is the headline; all-transactions "
+                "includes appraisals and is not seasonally adjusted, so the two differ."
+            ),
+        ),
     ),
     Topic(
         "Revisions and past versions of a figure",
@@ -347,9 +779,15 @@ NOT_COVERED = (
         "https://hts.usitc.gov/",
     ),
     Gap(
-        "Interest rates",
-        ("interest rate", "federal funds", "fed rate", "mortgage rate"),
+        "Mortgage rates",
+        ("mortgage",),
+        "Freddie Mac",
+        "https://www.freddiemac.com/pmms",
+    ),
+    Gap(
+        "The bank prime rate and the discount rate",
+        ("prime rate", "discount rate"),
         "Federal Reserve Board",
-        "https://www.federalreserve.gov/",
+        "https://www.federalreserve.gov/releases/h15/",
     ),
 )

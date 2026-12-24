@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from unitedstats.calc.tools import calc_difference_test
-from unitedstats.census import acs, questions, report, trade
+from unitedstats.census import acs, population, questions, report, trade
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -156,10 +156,104 @@ async def check_report() -> None:
     print("     table 2, ALL RACES:", history.rows[0].label, history.rows[-1].label)
 
 
+async def check_population() -> None:
+    async def get(places, years=None, **options):
+        settings = {
+            "rank_by": None,
+            "top": 10,
+            "lowest": False,
+            "min_population": 0,
+            "vintage": None,
+        }
+        return await population.get_population(places, years, **settings | options)
+
+    # census.gov press release of 2026-12-17, Vintage 2026.
+    nation = await get(["United States", "Texas", "California"], [2026], vintage=2026)
+    us, texas, california = (p.observations[0] for p in nation.places)
+    check(
+        "U.S. in 2026",
+        (us.change, us.natural_change, us.net_migration, us.percent_change),
+        (507881, 536225, -28344, 0.1486),
+    )
+    check("Texas", (texas.population, texas.change), (31931417, 188429))
+    check("California", (california.population, california.change), (39190157, -128853))
+    # Press release of March 2026, Vintage 2025. Percents leave out small counties.
+    ranking = {"vintage": 2025, "top": 3}
+    for by, options, expected in [
+        ("population", {}, [9694934, 5194625, 5045026]),
+        ("change", {}, [48695, 42966, 35411]),
+        ("percent_change", {"min_population": 20000}, [6.0, 5.7, 5.7]),
+    ]:
+        found = await get(["all counties"], [2025], rank_by=by, **options, **ranking)
+        values = [getattr(p.observations[0], by) for p in found.places]
+        values = [round(v, 1) for v in values] if by == "percent_change" else values
+        check(f"top counties by {by}", values, expected)
+        print("    ", [p.geography for p in found.places], found.total_places)
+
+    latest = await get(["Harris County, Texas", "Texas"])
+    print("     newest with counties:", latest.vintage, latest.warnings)
+    broken = []
+    for vintage in range(population.FIRST_VINTAGE, 2027):
+        for places in (["all states", "United States"], ["all counties"]):
+            url = population.url(vintage, places == ["all counties"])
+            try:
+                loaded = await population.files.load(url, population.parse)
+            except population.NotFound:
+                print("     not published:", url)
+                continue
+            for place in loaded.value:
+                for year, row in place.years.items():
+                    parts = (row["natural_change"], row["net_migration"])
+                    if None in (*parts, row["residual"], row["change"]):
+                        broken.append((vintage, place.name, year, "empty"))
+                    elif sum(parts) + row["residual"] != row["change"]:
+                        broken.append((vintage, place.name, year, "sum"))
+            print(f"     {vintage}: {len(loaded.value)} places")
+        if vintage <= 2025:
+            towns = await get(["all counties in Connecticut"], vintage=vintage)
+            print("     Connecticut:", [p.geography for p in towns.places])
+    check("places whose parts do not add up", broken[:20], [])
+
+    for arguments in [
+        {"geographies": ["usa", "northeast", "all states"], "years": [2020, 2026]},
+        {
+            "geographies": ["all counties"],
+            "years": [2025],
+            "rank_by": "percent_change",
+            "min_population": 20000,
+        },
+        {"geographies": ["Doña Ana County, New Mexico", "Texas"], "years": [2025]},
+        {"geographies": ["all states", "Texas"], "years": [2021]},
+    ]:
+        arguments["vintage"] = max(arguments["years"])
+        options = {k: v for k, v in arguments.items() if k != "geographies"}
+        result = await get(arguments["geographies"], **options)
+        expected = [
+            (p.geo_id, p.geography, o.year, o.population, o.change, o.net_migration)
+            for p in result.places
+            for o in p.observations
+        ]
+        for language in RUNNER:
+            rows = script_rows("census_get_population", arguments, language)
+            found = [
+                (
+                    r["geo_id"],
+                    r["geography"],
+                    int(r["year"]),
+                    *(number(r[c]) for c in ("population", "change", "net_migration")),
+                )
+                for r in rows
+            ]
+            if "rank_by" not in arguments:
+                found, expected = sorted(found), sorted(expected)
+            check(f"population, {language} script: same rows", found == expected, True)
+
+
 async def main() -> None:
     await check_trade()
     await check_acs()
     await check_report()
+    await check_population()
     if problems:
         sys.exit("FAILED: " + "; ".join(problems))
     print("OK")

@@ -2,11 +2,13 @@ from typing import Literal
 
 from fastmcp.tools import tool
 
-from unitedstats.census import acs, report, trade
+from unitedstats.census import acs, population, report, trade
 from unitedstats.census.schemas import (
     AcsResult,
     AcsSearchResult,
     Dataset,
+    PopulationResult,
+    RankBy,
     ReportTable,
     TradeResult,
 )
@@ -86,3 +88,39 @@ async def census_get_report_table(
     income by race, official income figure.
     """
     return await report.get_report_table(table, row_contains)
+
+
+@tool(annotations=READ_ONLY)
+async def census_get_population(
+    geographies: list[str] | None = None,
+    years: list[int] | None = None,
+    rank_by: RankBy | None = None,
+    top: int = 10,
+    lowest: bool = False,
+    min_population: int = 0,
+    vintage: int | None = None,
+) -> PopulationResult:
+    """Get the official population each July 1 since 2020, and why it changed.
+
+    Gives births, deaths, international and domestic migration for the nation,
+    regions, states and counties. `geographies` takes names ("Texas", "Harris County,
+    Texas"), GEO_IDs, "all states", "all counties" or "all counties in Texas"; the
+    default is the United States. `years` defaults to the latest. `rank_by` orders the
+    places in one year and keeps the first `top`; `lowest` starts from the other end,
+    for the biggest losses. Census leaves counties under 20,000 people out of its
+    percent rankings: use `min_population` for that. `vintage` reads the estimates as
+    published in an earlier year. These are not survey estimates and have no margin
+    of error.
+    Keywords: how many people live in, population growth, fastest growing, losing
+    population, net migration, births and deaths, components of change, population
+    estimates by state or county.
+    """
+    return await population.get_population(
+        geographies or ["United States"],
+        years,
+        rank_by,
+        top,
+        lowest,
+        min_population,
+        vintage,
+    )

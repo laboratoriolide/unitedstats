@@ -5,6 +5,17 @@ from pydantic import BaseModel, Field
 from unitedstats.core.models import Provenance
 
 Dataset = Literal["1-year", "5-year"]
+RankBy = Literal[
+    "population",
+    "change",
+    "percent_change",
+    "births",
+    "deaths",
+    "natural_change",
+    "international_migration",
+    "domestic_migration",
+    "net_migration",
+]
 
 
 class TradeObservation(BaseModel):
@@ -93,3 +104,42 @@ class ReportTable(BaseModel):
     warnings: list[str]
     citation: str
     provenance: Provenance
+
+
+class PopulationObservation(BaseModel):
+    year: int = Field(description="The population is the one on July 1 of this year.")
+    population: int | None
+    changes_since: str = Field(
+        description="Every change below runs from this date to July 1 of `year`."
+    )
+    change: int | None
+    percent_change: float | None = Field(
+        description="Computed here. Empty for 2020, which is not a full year."
+    )
+    births: int | None
+    deaths: int | None
+    natural_change: int | None = Field(description="Births minus deaths.")
+    international_migration: int | None = Field(description="Net, from abroad.")
+    domestic_migration: int | None = Field(
+        description="Net, from the rest of the country. Zero for the nation."
+    )
+    net_migration: int | None = Field(description="International plus domestic.")
+    residual: int | None = Field(
+        description="Change that Census cannot assign to births, deaths or migration."
+    )
+
+
+class PopulationPlace(BaseModel):
+    geo_id: str
+    geography: str
+    base_2020: int | None = Field(description="Population on April 1, 2020.")
+    observations: list[PopulationObservation] = Field(description="Newest first.")
+
+
+class PopulationResult(BaseModel):
+    vintage: int = Field(description="The yearly release all the figures come from.")
+    places: list[PopulationPlace] = Field(description="In rank order if ranked.")
+    total_places: int = Field(description="Places that matched, before `top`.")
+    warnings: list[str]
+    citations: list[str]
+    provenance: list[Provenance] = Field(description="One for each file.")
