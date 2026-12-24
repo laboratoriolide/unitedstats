@@ -14,6 +14,7 @@ GUIDANCE = (
         "Run the steps with call_tool. Report each figure with its units, reference "
         "period, seasonal adjustment and citation."
     ),
+    ("Before replying, pass every figure to check_answer and correct what it reports."),
     "After giving figures, offer reproduce_code with the same tool and arguments.",
 )
 

@@ -28,6 +28,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
 | `census_get_report_table` | Returns a table of the yearly report Income in the United States |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
+| `check_answer` | Reads the figures a draft answer cites again and reports the wrong ones, each with a fix |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -79,12 +80,32 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
-3. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
-4. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
+3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/bls/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Until then `check_answer` lists the agency's figures as not checked.
+4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
+5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
+6. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 
 Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest`. The R scripts are tested only where R, dplyr, httr2, jsonlite and readxl are installed.
+
+## Benchmark questions
+
+`benchmark/questions.py` holds ten questions whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
+
+```bash
+uv run python -m benchmark                # saved BLS replies, no network
+uv run python -m benchmark --live FILE    # calls BLS now and saves its replies in FILE
+```
+
+| Result | Meaning |
+|---|---|
+| PASS | The server's data gives the known answer |
+| FAIL | It does not, or a warning is missing |
+| REVISED | The live figure differs, after a date on which BLS announced a revision |
+| PENDING | The server has no data for it yet |
+
+CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when BLS revises them.
 
 ## Independence
 

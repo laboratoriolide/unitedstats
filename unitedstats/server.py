@@ -11,6 +11,7 @@ from fastmcp.server.transforms.search import (
     serialize_tools_for_output_markdown,
 )
 
+from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
 from unitedstats.calc.tools import calc_difference_test
@@ -27,13 +28,15 @@ mcp = FastMCP(
         "their own name may fail. Cite each figure with its series citation and "
         "reference period, and say when it is preliminary. Give survey estimates with "
         "their margin of error, and say one rose or fell only if "
-        "calc_difference_test finds it significant. Then offer "
+        "calc_difference_test finds it significant. Before replying, run "
+        "check_answer on every figure and correct what it reports. Then offer "
         "reproduce_code, which writes a Python or R script for the same data. "
         "us_get_vintage gives a figure as it stood on a past date."
     ),
 )
 for function in (
     plan_query,
+    check_answer,
     reproduce_code,
     bls.bls_search_series,
     bls.bls_get_series,
