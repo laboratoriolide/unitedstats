@@ -79,13 +79,13 @@ def _saved_census_files() -> Iterator[None]:
         return content(url)
 
     original = census_files.get_file, census_files._first_lines
-    census_files.clear()
+    cache.clear()
     census_files.get_file, census_files._first_lines = get_file, first_lines
     try:
         yield
     finally:
         census_files.get_file, census_files._first_lines = original
-        census_files.clear()
+        cache.clear()
 
 
 @contextmanager

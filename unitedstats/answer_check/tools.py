@@ -1,22 +1,34 @@
-from datetime import UTC, datetime
-
 from fastmcp.tools import tool
 
-from unitedstats.answer_check.compare import compare, period_end
+from unitedstats.answer_check.compare import compare
+from unitedstats.answer_check.periods import period_end
 from unitedstats.answer_check.schemas import (
     AnswerCheck,
     CitedFigure,
     Note,
     Problem,
     Reader,
+    Wanted,
 )
 from unitedstats.bls.checks import read_series as read_bls
+from unitedstats.census.checks import read_series as read_census
 from unitedstats.core.errors import InvalidInput, UpstreamError, UpstreamUnavailable
+from unitedstats.fhfa.checks import read_series as read_fhfa
+from unitedstats.frb.checks import read_series as read_frb
+from unitedstats.nyfed.checks import read_series as read_nyfed
+from unitedstats.treasury.checks import read_series as read_treasury
 
 MAX_FIGURES = 20
 
 # CitedFigure.source -> function that reads that agency's series again.
-READERS: dict[str, Reader] = {"bls": read_bls}
+READERS: dict[str, Reader] = {
+    "bls": read_bls,
+    "census": read_census,
+    "nyfed": read_nyfed,
+    "treasury": read_treasury,
+    "fhfa": read_fhfa,
+    "frb": read_frb,
+}
 
 
 @tool(annotations={"readOnlyHint": True})
@@ -26,8 +38,8 @@ async def check_answer(question: str, figures: list[CitedFigure]) -> AnswerCheck
     Call it once, with the user's question and every figure the answer will report.
     It reads each series again and reports what is wrong, with a fix: a value that
     differs, a missed scale (thousands), the wrong unit, sign or seasonal adjustment,
-    a national series given for a state, a newer period, and a figure that is not
-    published. Correct the problems, add what the notes ask for, and do not call a
+    a series for another place, a wrong margin of error, a newer period, and a figure
+    that is not published. It covers every agency on this server. Correct the problems, add what the notes ask for, and do not call a
     figure in not_checked verified.
     Keywords: verify, fact-check, validate numbers, wrong or outdated figure.
     """
@@ -51,17 +63,17 @@ async def check_answer(question: str, figures: list[CitedFigure]) -> AnswerCheck
             )
             result.not_checked.append(Note(figure=index, note=why))
 
-    this_year = datetime.now(UTC).year
     for source, group in by_source.items():
-        # The year before is the base of changes. This year and the last show
-        # whether a newer period is out.
-        years = {this_year - 1, this_year}
-        for _, figure, _ in group:
-            year = int(figure.period[:4])
-            years |= {min(year, this_year), min(year, this_year) - 1}
-        ids = list(dict.fromkeys(series_id for _, _, series_id in group))
+        wanted: dict[str, Wanted] = {}
+        for _, figure, series_id in group:
+            known = wanted.get(series_id, Wanted(set(), False))
+            # Without a measure, the figure is also compared with the changes.
+            wanted[series_id] = Wanted(
+                known.periods | {figure.period},
+                known.changes or figure.measure != "level",
+            )
         try:
-            reading = await READERS[source](ids, years)
+            reading = await READERS[source](wanted)
         except (UpstreamError, UpstreamUnavailable) as exc:
             result.not_checked += [
                 Note(figure=index, note=str(exc)) for index, _, _ in group
@@ -70,21 +82,24 @@ async def check_answer(question: str, figures: list[CitedFigure]) -> AnswerCheck
         result.provenance += reading.provenance
         newest = {
             series_id: max(period_end(f.period) for _, f, s in group if s == series_id)
-            for series_id in ids
+            for series_id in wanted
         }
         for index, figure, series_id in group:
-            series = reading.series.get(series_id)
-            if series is None:
+            if series_id in reading.unavailable:
+                why = reading.unavailable[series_id]
+                result.not_checked.append(Note(figure=index, note=why))
+                continue
+            if series_id in reading.errors:
                 result.problems.append(
                     Problem(
                         figure=index,
                         check="series",
-                        problem=f"{source.upper()} returned no data for {series_id!r} "
-                        "in the years needed.",
-                        fix="Check the series ID and the period.",
+                        problem=reading.errors[series_id],
+                        fix="Check the source, the series_id and the period.",
                     )
                 )
                 continue
+            series = reading.series[series_id]
             problems, notes, unchecked = compare(
                 index,
                 figure,

@@ -1,0 +1,41 @@
+name: Docker image
+
+# Builds the image and calls it as a client would. It publishes nothing.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TOKEN: only-for-this-check
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: docker build -t unitedstats .
+      - name: It refuses to start without a token
+        run: |
+          if timeout 60 docker run --rm unitedstats > refused.txt 2>&1; then exit 1; fi
+          cat refused.txt
+          grep -q "UNITEDSTATS_AUTH_TOKEN is empty" refused.txt
+      - name: It starts and answers a question
+        run: |
+          docker run -d --name server -p 8000:8000 -e UNITEDSTATS_AUTH_TOKEN="$TOKEN" unitedstats
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/health
+          ask() {
+            curl -sS -o answer.json -w '%{http_code}' http://localhost:8000/mcp "$@" \
+              -H 'Content-Type: application/json' \
+              -H 'Accept: application/json, text/event-stream' \
+              -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"plan_query","arguments":{"question":"unemployment rate"}}}'
+          }
+          test "$(ask)" = 401
+          test "$(ask -H "Authorization: Bearer $TOKEN")" = 200
+          cat answer.json
+          grep -q bls_get answer.json
+      - if: failure()
+        run: docker logs server
