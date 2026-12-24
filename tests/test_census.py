@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import census_files
 import pytest
 
-from unitedstats.census import acs, archive, constants, files, report, trade
+from unitedstats.census import acs, archive, constants, report, trade
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
 from unitedstats.reproduce.tools import reproduce_code
@@ -60,7 +60,6 @@ def census(server, monkeypatch):
             return datetime(2026, 12, 23, tzinfo=UTC)
 
     monkeypatch.setattr(acs, "datetime", Today)
-    files.clear()
     cache.clear()
 
 
@@ -223,7 +222,7 @@ def test_files_are_cached_and_checked(server):
     _, served = server
     assert not get_trade(["Ecuador"]).provenance.cached
     assert get_trade(["Ecuador"]).provenance.cached
-    files.clear()
+    cache.clear()
     original = served["/country.xlsx"]
     try:
         for wrong in (b"<!DOCTYPE html><p>Missing Key", b"not a spreadsheet"):
