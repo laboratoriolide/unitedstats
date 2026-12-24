@@ -65,6 +65,34 @@ To add it to Claude Code from a clone of this repository:
 claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp unitedstats-mcp
 ```
 
+## Run it as a web server
+
+The server also answers over HTTP, at `/mcp`, with a health check at `/health`:
+
+```bash
+docker build -t unitedstats .
+docker run -p 8000:8000 -e UNITEDSTATS_AUTH_TOKEN=choose-a-secret unitedstats
+```
+
+Clients send the token as `Authorization: Bearer choose-a-secret`. The image does not start without a token unless `UNITEDSTATS_REQUIRE_AUTH=0`, which lets anyone use it.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `UNITEDSTATS_TRANSPORT` | `stdio` | `http` for a web server. The image sets it |
+| `UNITEDSTATS_HOST`, `UNITEDSTATS_PORT` | `127.0.0.1`, `8000` | Where it listens. The image listens on `0.0.0.0` |
+| `UNITEDSTATS_AUTH_TOKEN` | none | The token that callers must send |
+| `UNITEDSTATS_REQUIRE_AUTH` | `0`, `1` in the image | Refuse to start without a token |
+| `UNITEDSTATS_RATE_LIMIT` | `120` | Requests per minute for each caller. `0` removes the limit |
+| `UNITEDSTATS_MAX_CONCURRENT` | `12` | Requests that run at the same time. Others wait up to 10 seconds |
+| `UNITEDSTATS_PROXY_HOPS` | `0` | Proxies in front that add the caller's address to `X-Forwarded-For`. Azure Container Apps is `1` |
+| `UNITEDSTATS_ALLOWED_ORIGINS` | none | Websites whose pages may call the server, separated by commas |
+| `UNITEDSTATS_TOOL_TIMEOUT` | `120` | Seconds a tool may run. Applies to local use too |
+| `UNITEDSTATS_CACHE_MB` | `256` | Memory for downloaded data, in MB. Applies to local use too |
+
+Behind a proxy, set `UNITEDSTATS_PROXY_HOPS`. Without it every caller looks like the proxy, and all of them share one limit. A value that is too high lets callers choose their own address and avoid the limit.
+
+A wrong value stops the server at start, with the reason. The logs name the tool that failed, not what was asked.
+
 ## BLS coverage
 
 `bls_search_series` finds these without calling BLS:
@@ -165,6 +193,21 @@ This product uses FHFA data but is neither endorsed nor certified by FHFA.
 - The discontinued G.17 series on electric power use are left out.
 - The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
 
+## Checking an answer
+
+`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed.
+
+| `source` | `series_id` |
+|---|---|
+| `bls` | The BLS ID: `LNS14000000` |
+| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households` |
+| `nyfed` | `SOFR`, `EFFR/target_high` |
+| `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
+| `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
+| `frb` | The series name: `IP.B50001.S` |
+
+It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, shares, sums or other calculations.
+
 ## Past versions of figures
 
 Agencies replace old figures when they revise them. The `Archive` workflow downloads the files listed in `unitedstats/archive/files.py` twice a day and keeps a dated copy of each one that changed. The copies are attached to one GitHub release per year (`archive-2026`), and the index is `index.json` on the `archive` branch. The server reads both with no account.
@@ -181,7 +224,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
-3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/bls/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Until then `check_answer` lists the agency's figures as not checked.
+3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/frb/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Say how its series are written in `SERIES_IDS`, and add one of each kind to `scripts/live_check_answers.py`. Until then `check_answer` lists the agency's figures as not checked.
 4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
 6. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
@@ -195,8 +238,8 @@ Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unit
 `benchmark/questions.py` holds ten questions whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
 
 ```bash
-uv run python -m benchmark                # saved BLS replies, no network
-uv run python -m benchmark --live FILE    # calls BLS now and saves its replies in FILE
+uv run python -m benchmark                # saved replies, no network
+uv run python -m benchmark --live FILE    # asks BLS its four questions now, saves the replies in FILE
 ```
 
 | Result | Meaning |
@@ -206,8 +249,12 @@ uv run python -m benchmark --live FILE    # calls BLS now and saves its replies 
 | REVISED | The live figure differs, after a date on which BLS announced a revision |
 | PENDING | The server has no data for it yet |
 
-CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when BLS revises them.
+CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
 
 ## Independence
 
 UnitedStats is an independent project developed by Daniel Sánchez at Laboratorio LIDE. It is not affiliated with or endorsed by any US government agency.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Parts of it come from [MapleStats](https://github.com/dsanchezp18/maplestats-mcp), copyright 2026 Daniel Sánchez Pazmiño, also MIT. The data keeps each agency's own terms, which every result states.

@@ -3,9 +3,17 @@
 import os
 from datetime import UTC, datetime
 
-from unitedstats.answer_check.schemas import Reading, ReadObservation, ReadSeries
+from unitedstats.answer_check.periods import parts
+from unitedstats.answer_check.schemas import (
+    Reading,
+    ReadObservation,
+    ReadSeries,
+    Wanted,
+)
 from unitedstats.bls import client, constants
+from unitedstats.bls.catalogue import REGIONS, describe
 from unitedstats.bls.series import BY_ID, SERIES
+from unitedstats.census.questions import states
 from unitedstats.core.errors import NotFound
 
 
@@ -25,21 +33,39 @@ def _windows(years: set[int], max_years: int) -> list[tuple[int, int]]:
 
 
 def _adjusted_twin(series_id: str) -> str | None:
-    known = BY_ID.get(series_id)
-    if known is None or known.seasonally_adjusted:
+    known = describe(series_id)
+    if known is None or known.seasonally_adjusted is not False:
         return None
-    return next(
-        (
+    if series_id in BY_ID:
+        same = (
             s.series_id
             for s in SERIES
             if s.title == known.title and s.seasonally_adjusted
-        ),
-        None,
+        )
+        return next(same, None)
+    # In IDs built from codes, the third letter is the adjustment.
+    return f"{series_id[:2]}S{series_id[3:]}"
+
+
+def _place(title: str) -> str:
+    if named := states(title):
+        return named[0]
+    return next((r for r in REGIONS.values() if title.endswith(f", {r}")), None) or (
+        "United States"
     )
 
 
-async def read_series(series_ids: list[str], years: set[int]) -> Reading:
-    asked = {s: s.strip().upper() for s in series_ids}
+async def read_series(wanted: dict[str, Wanted]) -> Reading:
+    this_year = datetime.now(UTC).year
+    # The year before is the base of changes. This year and the last show whether a
+    # newer period is out.
+    years = {this_year - 1, this_year}
+    for periods, _ in wanted.values():
+        for period in periods:
+            year = min(parts(period).year, this_year)
+            years |= {year, year - 1}
+
+    asked = {s: s.strip().upper() for s in wanted}
     valid = [s for s in asked.values() if client.SERIES_ID.fullmatch(s)]
     tier = constants.V2 if os.environ.get("BLS_API_KEY") else constants.V1
     observations: dict[str, dict[str, ReadObservation]] = {}
@@ -59,16 +85,20 @@ async def read_series(series_ids: list[str], years: set[int]) -> Reading:
                     for o in series.observations
                 }
             )
-    found = {}
+    reading = Reading({}, provenance, {}, {})
     for given, series_id in asked.items():
-        if series_id in observations:
-            known = BY_ID.get(series_id)
-            found[given] = ReadSeries(
-                observations=observations[series_id],
-                units=known.units if known else None,
-                seasonally_adjusted=known.seasonally_adjusted if known else None,
-                adjusted_twin=_adjusted_twin(series_id),
-                # Every series in the curated list is national.
-                national=True if known else None,
+        if series_id not in observations:
+            reading.errors[given] = (
+                f"BLS returned no data for {given!r} in the years needed."
             )
-    return Reading(found, provenance)
+            continue
+        known = describe(series_id)
+        reading.series[given] = ReadSeries(
+            observations=observations[series_id],
+            units=known.units if known else None,
+            seasonally_adjusted=known.seasonally_adjusted if known else None,
+            adjusted_twin=_adjusted_twin(series_id),
+            place=_place(known.title) if known else None,
+            yearly_average=True,
+        )
+    return reading

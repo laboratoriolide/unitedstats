@@ -19,7 +19,7 @@ from unitedstats.census.schemas import (
     Dataset,
 )
 from unitedstats.core import cache
-from unitedstats.core.errors import InvalidInput, NotFound
+from unitedstats.core.errors import InvalidInput, NotFound, NotPublic
 
 MAX_OBSERVATIONS = 600
 MAX_MATCHES = 20
@@ -163,7 +163,7 @@ async def latest_year(dataset: Dataset) -> int:
         try:
             # Total population, a small table that every release has.
             await _table(dataset, year, "B01003")
-        except NotFound:
+        except (NotFound, NotPublic):
             continue
         cache.put(key, year, constants.CACHE_SECONDS)
         return year
@@ -355,7 +355,7 @@ async def get_acs(
     for year in asked:
         try:
             shells = (await _lines(dataset, year)).value
-        except NotFound as exc:
+        except (NotFound, NotPublic) as exc:
             newest = await latest_year(dataset)
             raise NotFound(
                 f"No {dataset} ACS estimates for {year}. The latest are for {newest}."
