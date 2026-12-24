@@ -1,42 +1,45 @@
-import re
-
 from fastmcp.tools import tool
 
-from unitedstats.bls import client
+from unitedstats.bls import client, search
 from unitedstats.bls.schemas import DataResult, SearchResult, SeriesInfo
-from unitedstats.bls.series import SERIES
 
 READ_ONLY = {"readOnlyHint": True}
+MAX_QUERY_CHARS = 500
+# Every state and the District of Columbia, plus the national series beside them.
+MAX_MATCHES = 60
 
 
 @tool(annotations=READ_ONLY)
 def bls_search_series(query: str = "") -> SearchResult:
     """Find the BLS series ID for a US labour or price indicator.
 
-    Searches a short curated list of national headline series (CPI, core CPI,
-    PPI, unemployment, payrolls, earnings, hours, job openings, quits,
-    employment costs, productivity). An empty query lists them all.
-    Keywords: inflation, jobs, wages, labor market, jobless rate, cost of living.
+    Covers the national headline series (CPI, core CPI, PPI, unemployment, payrolls,
+    earnings, hours, employment costs, productivity); job openings, hires, quits and
+    layoffs by industry and by state; unemployment and labor force of each state; and
+    wages and employment of about 830 occupations, for the country or a state. Name the
+    measure, the place and the occupation or industry: "median wage registered nurses
+    Texas", "quits rate retail", "unemployment rate by state". An empty query lists the
+    headline series. It does not call BLS, so it costs none of the daily allowance.
+    Keywords: inflation, jobs, wages, salary, labor market, jobless rate, cost of
+    living, occupation, vacancies, turnover, state.
     """
-    words = re.findall(r"[a-z0-9]+", query.lower())
-    scored = []
-    for s in SERIES:
-        text = set(
-            re.findall(r"[a-z0-9]+", f"{s.series_id} {s.title} {s.keywords}".lower())
+    found = search.find(query[:MAX_QUERY_CHARS])
+    notes = list(found.notes)
+    if len(found.series) > MAX_MATCHES:
+        notes.append(
+            f"{len(found.series)} series fit; the first {MAX_MATCHES} are here. Name "
+            "fewer places, occupations or measures to see the rest."
         )
-        score = sum(word in text for word in words)
-        if score or not words:
-            scored.append((score, s))
-    scored.sort(key=lambda pair: -pair[0])
+    notes.append(
+        "For counties, metropolitan areas or other detail, pass any BLS series ID to "
+        "bls_get_series. A call takes up to 25 IDs without a key."
+    )
     return SearchResult(
         matches=[
             SeriesInfo(**{f: getattr(s, f) for f in SeriesInfo.model_fields})
-            for _, s in scored
+            for s in found.series[:MAX_MATCHES]
         ],
-        note=(
-            "Curated headline series only. For states, industries or other detail, "
-            "pass any BLS series ID to bls_get_series."
-        ),
+        notes=notes,
     )
 
 
@@ -51,7 +54,7 @@ async def bls_get_series(
     Defaults to the last three calendar years. Ask for several series in one
     call: each call counts against a daily allowance.
     Keywords: time series, history, trend, monthly data, inflation, unemployment,
-    jobs, wages.
+    jobs, wages, job openings, layoffs, state unemployment, wages by occupation.
     """
     return await client.get_series(series_ids, start_year, end_year)
 
