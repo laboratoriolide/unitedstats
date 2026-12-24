@@ -1,13 +1,15 @@
 """Curated map from everyday words to the calls that answer them.
 
 A term matches whole words, singular or plural. tests/test_planner.py checks that
-every tool named here exists and that every series ID is in the curated list.
+every tool named here exists and that this server can describe every series ID.
 """
 
 import re
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
+from unitedstats.bls import search
+from unitedstats.bls.series import BY_ID
 from unitedstats.census import questions
 from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR
 from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
@@ -116,6 +118,31 @@ def _population(question: str) -> tuple[PlanStep, ...]:
     )
 
 
+# What one BLS call takes without a key.
+IDS_PER_CALL = 25
+
+
+def _found(
+    purpose: str, find: Callable[[str], search.Found]
+) -> Callable[[str], tuple[PlanStep, ...]]:
+    """Steps for the series of the state, industry or occupation a question names."""
+
+    def build(question: str) -> tuple[PlanStep, ...]:
+        ids = [
+            series.series_id
+            for series in find(question).series
+            if series.series_id not in BY_ID
+        ]
+        # A comparison of every state needs the newest figure, not three years of each.
+        tool = "bls_get_latest" if len(ids) > IDS_PER_CALL else "bls_get_series"
+        return tuple(
+            PlanStep(tool, purpose, {"series_ids": ids[i : i + IDS_PER_CALL]})
+            for i in range(0, len(ids), IDS_PER_CALL)
+        )
+
+    return build
+
+
 TOPICS = (
     Topic(
         "Consumer prices and inflation",
@@ -172,7 +199,14 @@ TOPICS = (
                 "LNS12300000",
             ),
         ),
-        ("Say whether a rate is seasonally adjusted: the two versions differ.",),
+        (
+            "Say whether a rate is seasonally adjusted: the two versions differ.",
+            (
+                "State rates come from a different programme (LAUS) than the national "
+                "rate, and the newest month is preliminary."
+            ),
+        ),
+        _found("The same measure for the states in the question", search.local_series),
     ),
     Topic(
         "Payroll jobs",
@@ -200,7 +234,18 @@ TOPICS = (
     ),
     Topic(
         "Wages and hours",
-        ("wage", "earnings", "hourly pay", "pay", "salary", "salaries", "hours worked"),
+        (
+            "wage",
+            "earnings",
+            "earn",
+            "hourly pay",
+            "pay",
+            "paid",
+            "salary",
+            "salaries",
+            "hours worked",
+            "occupation",
+        ),
         (
             _series(
                 "Average hourly earnings and weekly hours, private sector",
@@ -212,17 +257,57 @@ TOPICS = (
                 "CIS1010000000000I",
             ),
         ),
-        ("These are in current dollars, not adjusted for inflation.",),
+        (
+            "These are in current dollars, not adjusted for inflation.",
+            (
+                "Wages by occupation (series starting with OE) are for May of the year "
+                "shown, before tax, and leave out the self-employed. Say whether you "
+                "give the median or the mean. Some occupations, such as teachers, have "
+                "yearly wages only: the footnote of a missing value says why."
+            ),
+            (
+                "For an occupation that no step names, call bls_search_series with it. "
+                "BLS serves only the latest year of these wages, so do not claim a trend."
+            ),
+        ),
+        _found("Wages of the occupation in the question", search.wage_series),
     ),
     Topic(
         "Job openings and quits",
-        ("job opening", "jolts", "vacancy", "vacancies", "quit", "resignation"),
+        (
+            "job opening",
+            "jolts",
+            "vacancy",
+            "vacancies",
+            "quit",
+            "resignation",
+            "hires",
+            "layoff",
+            "laid off",
+            "job separation",
+            "labor turnover",
+            "job turnover",
+        ),
         (
             _series(
-                "Job openings and quits",
+                "Job openings, hires, quits and layoffs, in thousands",
                 "JTS000000000000000JOL",
+                "JTS000000000000000HIL",
                 "JTS000000000000000QUL",
+                "JTS000000000000000LDL",
             ),
+        ),
+        (
+            (
+                "Openings are counted on the last business day of the month; hires, "
+                "quits and layoffs over the whole month. Say whether a figure is a level "
+                "or a rate."
+            ),
+            search.STATE_TURNOVER_NOTE,
+        ),
+        _found(
+            "The rates, or the industry or state in the question",
+            search.turnover_series,
         ),
     ),
     Topic(

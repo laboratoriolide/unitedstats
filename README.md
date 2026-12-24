@@ -20,7 +20,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 
 | Run with `call_tool` | What it does |
 |---|---|
-| `bls_search_series` | Finds the series ID in a curated list of national headline indicators |
+| `bls_search_series` | Finds the series ID of a headline indicator, or of a state, industry or occupation |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
 | `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
@@ -52,6 +52,21 @@ To add it to Claude Code from a clone of this repository:
 ```bash
 claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp unitedstats-mcp
 ```
+
+## BLS coverage
+
+`bls_search_series` finds these without calling BLS:
+
+| Topic | Detail |
+|---|---|
+| Headline series | Prices, unemployment, payroll jobs, earnings, hours, labor costs, productivity |
+| Job openings, hires, separations, quits, layoffs | 28 industries nationally; states and four regions for all industries together |
+| Unemployment and labor force | States, the District of Columbia and Puerto Rico |
+| Wages and employment by occupation | About 830 occupations, for the country or a state, latest May only |
+
+`bls_get_series` also takes any other BLS series ID, such as a county or a metropolitan area. Its result then has no title or units.
+
+Each May, when BLS publishes new wages by occupation, run the "Live BLS check" workflow with `occupations` ticked. It names the occupations that BLS dropped from the list in `unitedstats/bls/occupations.py`.
 
 ## BLS limits
 

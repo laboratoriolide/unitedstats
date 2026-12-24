@@ -4,6 +4,11 @@ name: Live check
 # address without a key, so it is not part of every CI run.
 on:
   workflow_dispatch:
+    inputs:
+      occupations:
+        description: Also ask BLS for every occupation (36 queries)
+        type: boolean
+        default: false
   pull_request:
     paths:
       - "unitedstats/answer_check/**"
@@ -51,3 +56,18 @@ jobs:
           r-base-core r-cran-dplyr r-cran-httr2 r-cran-readxl
       - run: uv sync --locked
       - run: uv run python scripts/live_check_census.py
+
+  occupations:
+    if: inputs.occupations
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run python scripts/check_occupations.py ${{ matrix.part }}
