@@ -660,6 +660,10 @@ TOPICS = (
                 "that one state lost or another gained."
             ),
             (
+                "The counts from 2011-2012 to 2017-2018 jump for reasons other than real "
+                "moves. Do not describe a trend that uses them."
+            ),
+            (
                 "2023-2024 compares the returns filed in 2023 and in 2024. Give both "
                 "years, not one."
             ),

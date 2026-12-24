@@ -27,7 +27,8 @@ SAVE = {
 }
 RUNNER = {"python": sys.executable, "r": "Rscript"}
 # irs.gov/pub/irs-soi/2324inpublicmigdoc.pdf, sections E.1.a and E.2.a, read
-# 2026-12-24: returns, people and AGI.
+# 2026-12-24: returns, people and AGI. The guide's title says 2023-2024, but its
+# examples are the figures of 2021-2022.
 GUIDE = {
     ("HI", "left"): (28636, 55721, 2203694),
     ("HI", "left_abroad"): (882, 2110, 75232),
@@ -138,14 +139,14 @@ async def migration_files() -> None:
             ).value
             for inflow in (True, False)
         ]
+        # The two files round AGI apart, and now and then only one withholds a flow.
         apart = [
-            (a, b)
+            (a, b, x, y)
             for a in STATES
             for b in STATES
-            if a != b and into[a].get(b) != out[b].get(a)
+            if a != b and (x := into[a].get(b)) and (y := out[b].get(a))
+            if (x.returns, x.people) != (y.returns, y.people) or abs(x.agi - y.agi) > 1
         ]
-        for a, b in apart:
-            print(f"  {b} to {a}: inflow {into[a].get(b)}, outflow {out[b].get(a)}")
         withheld = sum(not into[a].get(b) for a in STATES for b in STATES)
         off = []
         for flows in (into, out):
@@ -172,10 +173,7 @@ async def migration_files() -> None:
 
 
 async def guide() -> None:
-    for year in range(2012, 2025):
-        old = await tools.irs_get_state_migration(["HI", "VA"], [year])
-        print(year, [(r.state, r.left, r.arrived) for r in old.rows])
-    result = await tools.irs_get_state_migration(["HI", "VA"], [2024])
+    result = await tools.irs_get_state_migration(["HI", "VA"], [2022])
     rows = {row.state: row for row in result.rows}
     for (state, name), wanted in GUIDE.items():
         flow = getattr(rows[state], name)

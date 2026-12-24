@@ -155,6 +155,7 @@ The tools read the files of the IRS's Statistics of Income, which need no key. T
 | [Migration data](https://www.irs.gov/statistics/soi-tax-stats-migration-data): moves between states | 2011-2012 to 2023-2024 | November 2026 |
 
 - Both count tax returns. People who do not file are missing, and movers count only if they filed in both years.
+- The migration counts from 2011-2012 to 2017-2018 jump in ways that real moves do not explain, and [a study](https://doi.org/10.1007/s11113-021-09663-6) advises against using them. Results with those years carry a warning.
 - The IRS withholds flows between two states with fewer than 10 returns. The tools give those as null.
 - Moves between counties, income by county or ZIP code, and earlier years are not covered.
 - Each year has its own address, so the archive below does not keep these files.

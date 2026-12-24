@@ -25,6 +25,13 @@ MATCHING_WARNING = (
     "percent more of them. Do not read the step from 2021-2022 to 2022-2023 as a "
     "change in how many people moved."
 )
+VOLATILE_WARNING = (
+    "The counts from 2011-2012 to 2017-2018 jump in ways that real moves do not "
+    "explain: moves between states drop to 4.5 million people in 2014-2015 and reach "
+    "8.5 million in 2016-2017, against 6.2 to 7.0 million in the other years. A study "
+    "advises against using them (DeWaard et al. 2021, "
+    "https://doi.org/10.1007/s11113-021-09663-6). Do not describe a trend with them."
+)
 YEARS_WARNING = (
     "The IRS says that changes in how it processes returns can affect comparisons "
     "between years."
@@ -89,10 +96,14 @@ async def _load(
 
 
 def year_warnings(years: list[int]) -> list[str]:
-    if len(years) < 2:
-        return []
-    crosses = min(years) < constants.NEW_MATCHING_YEAR <= max(years)
-    return [YEARS_WARNING, *([MATCHING_WARNING] if crosses else [])]
+    warnings = []
+    if min(years) <= constants.LAST_VOLATILE_YEAR:
+        warnings.append(VOLATILE_WARNING)
+    if len(years) > 1:
+        warnings.append(YEARS_WARNING)
+        if min(years) < constants.NEW_MATCHING_YEAR <= max(years):
+            warnings.append(MATCHING_WARNING)
+    return warnings
 
 
 def _citations(years: list[int], *flows: list[Loaded[Migration]]) -> list[str]:

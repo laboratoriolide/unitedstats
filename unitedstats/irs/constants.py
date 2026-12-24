@@ -19,6 +19,9 @@ INCOME_KNOWN_YEAR = 2023
 MIGRATION_KNOWN_YEAR = 2024
 # From this year on, IRS matches about 5 percent more returns than before.
 NEW_MATCHING_YEAR = 2023
+# DeWaard et al. (2021), https://doi.org/10.1007/s11113-021-09663-6, studied the
+# files up to this one and advise against using them.
+LAST_VOLATILE_YEAR = 2018
 
 POSTAL = {
     "Alabama": "AL", "Alaska": "AK", "Arizona": "AZ", "Arkansas": "AR",

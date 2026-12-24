@@ -237,6 +237,11 @@ def test_change_of_method_is_flagged():
     )
 
 
+def test_years_with_unreliable_counts_are_flagged():
+    assert "DeWaard" in moves(states=["TX"], years=[2012]).warnings[0]
+    assert "DeWaard" not in " ".join(moves(states=["TX"], years=[2022]).warnings)
+
+
 def test_gains_and_losses():
     assert moves(rank_by="net_people", top=1).rows[0].state == "TX"
     assert moves(rank_by="net_people", top=1, lowest=True).rows[0].state == "CA"
