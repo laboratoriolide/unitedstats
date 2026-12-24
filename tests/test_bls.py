@@ -79,3 +79,18 @@ def test_errors(fake):
     fake(reply([], status="REQUEST_NOT_PROCESSED", message=["daily threshold"]))
     with pytest.raises(UpstreamUnavailable):
         asyncio.run(client.get_series(["CES0000000001"]))
+
+
+def test_empty_years_are_summed_up(fake):
+    messages = [
+        "No Data Available for Series LNS14000000 Year: 2024",
+        "No Data Available for Series LNS11300000 Year: 2024",
+        "Something else",
+    ]
+    fake(reply([ROW], message=messages))
+    result = asyncio.run(client.get_series(["LNS14000000", "LNS11300000"], 2024, 2026))
+    assert result.warnings == [
+        "Something else",
+        "No data in 2024 for 1 of the 1 series returned.",
+        "No data for LNS11300000 in 2024-2026.",
+    ]
