@@ -16,8 +16,10 @@ from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
 from unitedstats.calc.tools import calc_difference_test
 from unitedstats.census import tools as census
+from unitedstats.core.timeouts import ToolTimeoutMiddleware
 from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
+from unitedstats.hosting import settings
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -80,4 +82,11 @@ mcp.add_transform(
 
 
 def main() -> None:
-    mcp.run()
+    chosen = settings.read()
+    mcp.add_middleware(ToolTimeoutMiddleware(chosen.tool_timeout))
+    if chosen.transport == "stdio":
+        mcp.run()
+    else:
+        from unitedstats.hosting.app import serve
+
+        serve(mcp, chosen)
