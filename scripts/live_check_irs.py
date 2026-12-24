@@ -157,10 +157,12 @@ async def migration_files() -> None:
         arrived = sum(f.people for a in STATES if (f := into[a][files.OTHER_STATES]))
         left = sum(f.people for a in STATES if (f := out[a][files.OTHER_STATES]))
         same = bool(into["TX"].get(files.SAME_STATE))
+        stayed = sum(f.returns for a in STATES if (f := into[a][a]))
+        within = sum(f.returns for a in STATES if (f := into[a].get(files.SAME_STATE)))
         print(
             f"{migration.period(year)}: arrived {arrived}, left {left}, {withheld} "
             f"withheld, {len(apart)} pairs differ {apart[:3]}, {len(off)} totals off "
-            f"{off[:3]}, same state {same}"
+            f"{off[:3]}, returns that stayed {stayed}, within the state {within}"
         )
         expect(f"{year}: inflow and outflow differ", not apart)
         expect(f"{year}: totals are off", not off)

@@ -162,8 +162,10 @@ def parse_migration(content: bytes) -> Migration:
         about, other_code, _, label, *_ = row.values()
         state = FIPS_TO_POSTAL[about.zfill(2)]
         code = other_code.zfill(2)
-        if code in ("57", "96"):
-            continue  # 57 repeats 98, and 96 is the sum of 97 and 98
+        if code in ("57", "72", "96"):
+            # 57 repeats 98, and 96 is the sum of 97 and 98. 72 is Puerto Rico: it
+            # is part of 98, and only one stray row of 2011-2012 names it.
+            continue
         if code == "97":
             # Two different totals share this code. Only the label tells them apart.
             other = SAME_STATE if "same state" in label.lower() else OTHER_STATES

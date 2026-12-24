@@ -83,6 +83,8 @@ def migration_file(year, inflow):
             line("97", state, f"{label}US", total),
             line("98", state, f"{label}Foreign", 80 if inflow else 60),
         ]
+        if year == 2012 and inflow and state == "MA":
+            lines.append(line("72", "MA", "72", 11))  # the IRS file has this row
         if year >= 2014:
             lines.append(line("97", state, f"{label}Same State", 5000))
         lines.append(line(code, state, f"{state} Non-migrants", 90000))

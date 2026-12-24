@@ -96,8 +96,12 @@ ITEMS: dict[ItemName, Item] = {
     "unemployment": _item("02300", "Unemployment compensation"),
     "partnership_income": _item("26270", "Partnership and S-corporation net income"),
     "itemized_deductions": _item("04470", "Itemized deductions"),
-    "state_local_income_tax": _item("18425", "State and local income taxes deducted"),
-    "real_estate_tax": _item("18500", "Real estate taxes deducted"),
+    "state_local_income_tax": _item(
+        "18425", "State and local income taxes on Schedule A, before the limit"
+    ),
+    "real_estate_tax": _item(
+        "18500", "Real estate taxes on Schedule A, before the limit"
+    ),
     "mortgage_interest": _item("19300", "Mortgage interest deducted"),
     "charitable_contributions": _item("19700", "Charitable contributions deducted"),
     "taxable_income": _item("04800", "Taxable income"),
