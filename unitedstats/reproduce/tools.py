@@ -6,12 +6,14 @@ from pydantic import ValidationError
 
 from unitedstats.bls import scripts as bls
 from unitedstats.core.errors import InvalidInput
+from unitedstats.frb import scripts as frb
 from unitedstats.reproduce.schemas import Language, ReproductionCode
 
 # Data tool -> function that takes the tool's own arguments and writes its scripts.
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "bls_get_series": bls.series_scripts,
     "bls_get_latest": bls.latest_scripts,
+    "frb_get_series": frb.series_scripts,
 }
 
 

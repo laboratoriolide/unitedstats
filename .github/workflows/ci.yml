@@ -23,7 +23,7 @@ jobs:
       # The tests run the R scripts that reproduce_code writes.
       - run: >-
           sudo apt-get update && sudo apt-get install -y --no-install-recommends
-          r-base-core r-cran-dplyr r-cran-httr2 r-cran-jsonlite
+          r-base-core r-cran-dplyr r-cran-httr2 r-cran-jsonlite r-cran-xml2
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .

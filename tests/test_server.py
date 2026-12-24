@@ -31,6 +31,9 @@ def test_three_entry_tools():
         ("current jobless rate", "bls_get_latest"),
         ("find a series id", "bls_search_series"),
         ("R script to replicate", "reproduce_code"),
+        ("industrial production", "frb_get_series"),
+        ("student loan debt", "frb_get_series"),
+        ("find a consumer credit series", "frb_search_series"),
         ("figure before it was revised", "us_get_vintage"),
     ],
 )

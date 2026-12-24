@@ -2,6 +2,7 @@
 
 from unitedstats.archive.model import ArchivedFile
 from unitedstats.bls.archive import ARCHIVED as BLS
+from unitedstats.frb.archive import ARCHIVED as FRB
 
-FILES: tuple[ArchivedFile, ...] = (*BLS,)
+FILES: tuple[ArchivedFile, ...] = (*BLS, *FRB)
 BY_ID = {f.file_id: f for f in FILES}

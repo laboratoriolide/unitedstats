@@ -17,6 +17,11 @@ from unitedstats.server import mcp
         ("How many job openings are there?", "Job openings and quits"),
         ("What is employment in the US?", "Payroll jobs"),
         ("Are wages rising?", "Wages and hours"),
+        (
+            "Is factory output growing?",
+            "Industrial production and capacity utilization",
+        ),
+        ("How much credit card debt is there?", "Consumer credit"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )

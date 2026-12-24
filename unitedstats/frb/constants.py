@@ -1,0 +1,80 @@
+"""Addresses, terms and headline series of the Board's G.17 and G.19 releases.
+
+The Board publishes each release as one zipped XML file, with no key. It is retiring
+its Data Download Program on July 1, 2027 and names these files as a replacement
+(https://www.federalreserve.gov/feeds/g19.html, read 2026-12-24).
+"""
+
+from typing import Literal, NamedTuple
+
+ReleaseId = Literal["G17", "G19"]
+
+
+class Release(NamedTuple):
+    title: str
+    url: str
+    page: str
+
+
+RELEASES: dict[ReleaseId, Release] = {
+    "G17": Release(
+        "G.17 Industrial Production and Capacity Utilization",
+        "https://www.federalreserve.gov/releases/g17/data/FRB_g17_xml.zip",
+        "https://www.federalreserve.gov/releases/g17/current/",
+    ),
+    "G19": Release(
+        "G.19 Consumer Credit",
+        "https://www.federalreserve.gov/releases/g19/data/FRB_g19_xml.zip",
+        "https://www.federalreserve.gov/releases/g19/current/",
+    ),
+}
+
+AGENCY = "Board of Governors of the Federal Reserve System"
+# federalreserve.gov/disclaimer.htm, read 2026-12-24. The site has no robots.txt.
+LICENCE = (
+    "Public domain. Cite the Board as the source "
+    "(https://www.federalreserve.gov/disclaimer.htm)."
+)
+
+CACHE_SECONDS = 6 * 60 * 60
+DEFAULT_YEARS = 3
+MAX_SERIES = 25
+MAX_OBSERVATIONS = 3_000
+MAX_MATCHES = 20
+
+# Each G.17 name starts with what it measures, which its own description leaves out.
+G17_MEASURES = {
+    "IP": "Industrial production",
+    "CAP": "Industrial capacity",
+    "CAPUTL": "Capacity utilization",
+    "GVIP": "Gross value of products",
+    "RIW": "Relative importance in industrial production",
+    "MVA": "Motor vehicles",
+    "DIFF": "Industrial production",
+}
+
+# Electric power use, discontinued in 2005.
+SKIPPED_DATASETS = frozenset({"KW"})
+
+# Headline series -> everyday words their descriptions leave out.
+HEADLINES = {
+    "IP.B50001.S": "industrial output factory g17",
+    "IP.B00004.S": "factory output g17",
+    "IP.G21.S": "oil gas coal output g17",
+    "IP.G2211A2.S": "utility power output g17",
+    "CAPUTL.B50001.S": "capacity use slack g17",
+    "CAPUTL.B00004.S": "factory capacity use slack g17",
+    "MVA.TOTASS.S": "car truck auto production built g17",
+    "DTCTL.M": "household debt outstanding g19",
+    "DTCTLR.M": "credit card debt outstanding g19",
+    "DTCTLN.M": "auto student loan debt outstanding g19",
+    "DTCTL_@%A_BA.M": "household debt growth g19",
+    "DTCTLR_@%A_BA.M": "credit card debt growth g19",
+    "DTCTLN_@%A_BA.M": "auto student loan debt growth g19",
+    "DTCTLNS_N.M": "student debt g19",
+    "DTCTLNV_N.M": "car auto loan debt g19",
+    "RIFSPBCICCI_N.M": "credit card apr g19",
+    "RIFSPBCICC_N.M": "credit card apr g19",
+    "RIFLPBCIANM60_N.M": "car auto loan rate g19",
+    "RIFLPBCIPLM24_N.M": "personal loan rate g19",
+}
