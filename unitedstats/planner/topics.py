@@ -4,7 +4,13 @@ A term matches whole words, singular or plural. tests/test_planner.py checks tha
 every tool named here exists and that every series ID is in the curated list.
 """
 
+import re
+from collections.abc import Callable
 from typing import Any, NamedTuple
+
+from unitedstats.census import questions
+from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR
+from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
 
 
 class PlanStep(NamedTuple):
@@ -18,6 +24,8 @@ class Topic(NamedTuple):
     terms: tuple[str, ...]
     steps: tuple[PlanStep, ...]
     caveats: tuple[str, ...] = ()
+    # For steps whose arguments depend on the question. Added after `steps`.
+    build: Callable[[str], tuple[PlanStep, ...]] | None = None
 
 
 class Gap(NamedTuple):
@@ -29,6 +37,83 @@ class Gap(NamedTuple):
 
 def _series(purpose: str, *series_ids: str) -> PlanStep:
     return PlanStep("bls_get_series", purpose, {"series_ids": list(series_ids)})
+
+
+def _trade(question: str) -> tuple[PlanStep, ...]:
+    arguments: dict[str, Any] = {"partners": questions.partners(question)}
+    years = questions.years(question)
+    if years:
+        arguments |= {"start_year": years[0], "end_year": years[-1]}
+    return (PlanStep("census_get_trade", "Goods trade by partner", arguments),)
+
+
+def _acs(purpose: str, variables: list[str], question: str) -> PlanStep:
+    arguments: dict[str, Any] = {
+        "variables": variables,
+        "geographies": questions.states(question) or ["United States"],
+    }
+    years = [y for y in questions.years(question) if y >= ACS_FIRST_YEAR]
+    if years:
+        arguments["years"] = years
+    return PlanStep("census_get_acs", purpose, arguments)
+
+
+def _household_income(question: str) -> tuple[PlanStep, ...]:
+    if re.search(r"\b(gini|inequality)\b", question.lower()):
+        purpose = "The Gini index, income shares and percentiles since 1967"
+        return (PlanStep("census_get_report_table", purpose, {"table": 6}),)
+    survey = _acs(
+        "The median from the American Community Survey (ACS), with its margin of error",
+        ["B19013_001"],
+        question,
+    )
+    if questions.states(question):
+        return (survey,)
+    years = questions.years(question)
+    # Table 1 holds the last two years, table 2 every year since 1967.
+    history = any(year < REPORT_YEAR - 1 for year in years)
+    report = PlanStep(
+        "census_get_report_table",
+        "The headline median, from the yearly income report",
+        {"table": 2, "row_contains": "ALL RACES"}
+        if history
+        else {"table": 1, "row_contains": "All households"},
+    )
+    return (report, survey)
+
+
+def _population(question: str) -> tuple[PlanStep, ...]:
+    origins = questions.origins(question)
+    if origins:
+        return (_acs("People of that Hispanic origin", origins, question),)
+    named = questions.counties(question)
+    places = named or questions.states(question)
+    arguments: dict[str, Any] = {"geographies": places or ["United States"]}
+    ranking = None if named else questions.ranking(question)
+    if ranking:
+        by_county = re.search(r"\bcount(y|ies)\b", question.lower())
+        group = "all counties" if by_county else "all states"
+        arguments = {
+            "geographies": [f"{group} in {state}" for state in places]
+            if by_county and places
+            else [group],
+            **ranking,
+        }
+    years = [y for y in questions.years(question) if y >= POPULATION_FIRST_YEAR]
+    if years:
+        arguments["years"] = years[-1:] if ranking else years
+    return (
+        PlanStep(
+            "census_get_population",
+            "Population each July 1, with births, deaths and migration",
+            arguments,
+        ),
+        PlanStep(
+            "census_search_acs",
+            "Only if the question is about a group: find its line first",
+            {"query": " ".join(question.split())[:200]},
+        ),
+    )
 
 
 TOPICS = (
@@ -198,6 +283,79 @@ TOPICS = (
         ("The values are percent changes from the previous quarter, not levels.",),
     ),
     Topic(
+        "Trade in goods",
+        ("trade", "export", "import", "trading partner"),
+        (),
+        (
+            (
+                "Balance is exports minus imports, seen from the United States: negative "
+                "is a U.S. deficit. Say whose deficit it is."
+            ),
+            (
+                "The newest year is usually incomplete. Do not give it as an annual "
+                "figure or compare it with a full year."
+            ),
+            "Goods only, in current dollars, not seasonally adjusted.",
+        ),
+        _trade,
+    ),
+    Topic(
+        "Household income",
+        ("household income", "median income", "income inequality", "gini"),
+        (),
+        (
+            (
+                "The two medians come from different surveys and differ. Give both, name "
+                "the survey beside each, and never mix them in one comparison."
+            ),
+            (
+                "Compare years within one table of the income report, whose dollars are "
+                "adjusted to one year. Each ACS year is in its own dollars."
+            ),
+        ),
+        _household_income,
+    ),
+    Topic(
+        "Population and origin",
+        (
+            "population",
+            "births",
+            "deaths",
+            "migration",
+            "people live",
+            "demographic",
+            "ancestry",
+            "descent",
+            "origin",
+            "hispanic",
+            "latino",
+            "latina",
+            "immigrant",
+            "foreign-born",
+            "diaspora",
+            # "Dominican" alone is most often the Dominican Republic.
+            *(name for name in questions.ORIGINS if name != "dominican"),
+        ),
+        (),
+        (
+            (
+                "census_get_population is the official count between censuses, from "
+                "2020 on, and has no margin of error. Take a change from one vintage: "
+                "never subtract figures of two vintages, or of it and the ACS."
+            ),
+            (
+                "ACS figures are survey estimates. Before saying one grew or fell, run "
+                "calc_difference_test with both estimates and margins of error, and "
+                "report the change only if it is significant."
+            ),
+            (
+                "Hispanic origin is how people identify themselves, wherever they were "
+                "born. It is not the number of immigrants from that country."
+            ),
+        ),
+        _population,
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",
@@ -251,22 +409,23 @@ NOT_COVERED = (
         "https://www.bea.gov/",
     ),
     Gap(
-        "Household income and poverty",
-        ("household income", "median income", "family income", "poverty"),
+        "The official poverty rate (census_search_acs finds the ACS poverty tables, "
+        "which are a different measure)",
+        ("poverty",),
         "Census Bureau",
-        "https://www.census.gov/",
+        "https://www.census.gov/topics/income-poverty/poverty.html",
     ),
     Gap(
-        "Population and its characteristics",
-        ("population", "demographic", "ancestry", "immigrant", "foreign-born"),
-        "Census Bureau",
-        "https://www.census.gov/",
+        "Trade in services",
+        ("trade in services", "services trade", "services export", "services import"),
+        "Bureau of Economic Analysis",
+        "https://www.bea.gov/",
     ),
     Gap(
-        "Trade in goods",
-        ("trade", "export", "import", "tariff"),
-        "Census Bureau",
-        "https://www.census.gov/foreign-trade/",
+        "Tariff rates",
+        ("tariff",),
+        "U.S. International Trade Commission",
+        "https://hts.usitc.gov/",
     ),
     Gap(
         "Mortgage rates",
@@ -280,14 +439,4 @@ NOT_COVERED = (
         "Federal Reserve Board",
         "https://www.federalreserve.gov/releases/h15/",
     ),
-)
-
-STATES = tuple(
-    """Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|
-    Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|
-    Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|
-    New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|
-    Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|
-    Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming|
-    District of Columbia|Puerto Rico""".replace("\n    ", "").split("|")
 )
