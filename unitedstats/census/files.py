@@ -1,8 +1,6 @@
 """Download Census files and keep them, parsed, in memory for a few hours."""
 
 import asyncio
-import time
-from collections import OrderedDict
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import NamedTuple
@@ -11,13 +9,15 @@ from zipfile import BadZipFile
 import httpx
 
 from unitedstats.census import constants
-from unitedstats.core.errors import NotFound, UpstreamError, UpstreamUnavailable
+from unitedstats.core import cache
+from unitedstats.core.errors import (
+    NotFound,
+    NotPublic,
+    UpstreamError,
+    UpstreamUnavailable,
+)
 from unitedstats.core.http import USER_AGENT, get_file
 from unitedstats.core.models import Provenance
-
-# A parsed file can take several megabytes, so few are kept.
-MAX_FILES = 24
-_files: OrderedDict[str, tuple[float, "Loaded"]] = OrderedDict()
 
 
 class Loaded[T](NamedTuple):
@@ -50,10 +50,9 @@ async def load[T](
     past_end: Callable[[bytes], bool] | None = None,
 ) -> Loaded[T]:
     """The parsed file. With `past_end`, reading stops at the first line it accepts."""
-    hit = _files.get(url)
-    if hit is not None and hit[0] > time.monotonic():
-        _files.move_to_end(url)
-        return hit[1]._replace(cached=True)
+    hit: Loaded[T] | None = cache.get(url)
+    if hit is not None:
+        return hit._replace(cached=True)
     if past_end is None:
         content, retrieved_at, last_modified = await get_file(url)
     else:
@@ -65,9 +64,7 @@ async def load[T](
     except (BadZipFile, LookupError, OSError, TypeError, ValueError) as exc:
         raise UpstreamError(f"{url} is not laid out as expected: {exc}") from exc
     loaded = Loaded(value, url, retrieved_at, last_modified)
-    _files[url] = (time.monotonic() + constants.CACHE_SECONDS, loaded)
-    while len(_files) > MAX_FILES:
-        _files.popitem(last=False)
+    cache.put(url, loaded, constants.CACHE_SECONDS)
     return loaded
 
 
@@ -83,6 +80,8 @@ async def _first_lines(url: str, past_end: Callable[[bytes], bool]) -> bytes:
         ):
             if response.status_code == 404:
                 raise NotFound(f"{url} does not exist (HTTP 404).")
+            if response.status_code == 401:
+                raise NotPublic(f"{url} is not open to the public (HTTP 401).")
             if response.status_code != 200:
                 raise UpstreamUnavailable(
                     f"{url} answered HTTP {response.status_code}."
@@ -98,7 +97,3 @@ async def _first_lines(url: str, past_end: Callable[[bytes], bool]) -> bytes:
     if rest and not past_end(rest):
         kept.append(rest)
     return b"\n".join(kept)
-
-
-def clear() -> None:
-    _files.clear()
