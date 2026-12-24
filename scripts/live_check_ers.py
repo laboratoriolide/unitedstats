@@ -75,6 +75,13 @@ async def check_food() -> None:
     print([(f.made, f.midpoint) for f in past.forecasts], past.actual)
     check("all food in 2025", past.actual, 2.9)
     check("forecasts of 2025", len(past.forecasts) > 12)
+    file = await food._file(food.FORECAST_FILES, "consumer")
+    rows = food._rows(file.content)[1:]
+    seen: dict[tuple[str, ...], list[str]] = {}
+    for row in rows:
+        seen.setdefault(tuple(row[:5]), []).append(row[5])
+    twice = {key: v for key, v in seen.items() if len(v) > 1}
+    print("months given twice", len(twice), list(twice.items())[:60])
     current = await food.get_prices(["All food"])
     newest = current.items[0].forecasts[-1]
     same = (await food.get_past_forecasts("All food", newest.year)).forecasts[0]
@@ -195,7 +202,7 @@ async def check_scripts() -> None:
             for r in rows
             if r["bound"].startswith("Midpoint")
         }
-        check(f"{language} forecast script", got == eggs)
+        check(f"{language} forecast script", sorted(got ^ eggs), [])
 
         rows = script_rows("ers_get_food_prices", {"items": ["beef"]}, language)
         found = {r["measure"].partition(" ")[0]: r["percent"] for r in rows}

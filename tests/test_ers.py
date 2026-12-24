@@ -200,8 +200,15 @@ def test_national_food_security():
         "Census geographic region: South",
         7838,
     )
-    children = run(security.get_security(group="children, by")).rows[0]
+    children = run(security.get_security(group="children")).rows[0]
     assert (children.total_thousands, children.food_insecure_percent) == (72179, 19.5)
+
+
+def test_group_takes_the_closest_reading():
+    groups = ["Children, by", "Home: With children", "Home: With no children"]
+    assert security.match_group("children", groups) == groups[:1]
+    assert security.match_group("With children", groups) == groups[1:2]
+    assert security.match_group("children home", groups) == groups[1:]
 
 
 def test_state_food_security():

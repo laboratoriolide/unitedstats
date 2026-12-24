@@ -154,9 +154,15 @@ async def _load() -> tuple[File, Tables]:
 
 
 def match_group(wanted: str, groups: list[str]) -> list[str]:
-    words = re.findall(r"[a-z0-9]+", wanted.lower())
-    exact = [g for g in groups if g.lower() == wanted.strip().lower()]
-    found = exact or [g for g in groups if words and all(w in g.lower() for w in words)]
+    text = " ".join(wanted.lower().split())
+    words = re.findall(r"[a-z0-9]+", text)
+    # The closest reading wins: "with children" must not bring "with no children".
+    found = (
+        [g for g in groups if g.lower() == text]
+        or [g for g in groups if text and g.lower().startswith(text)]
+        or [g for g in groups if text and text in g.lower()]
+        or [g for g in groups if words and all(w in g.lower() for w in words)]
+    )
     if not found:
         raise InvalidInput(f"No group {wanted!r}. Groups: {'; '.join(groups)}.")
     return found
