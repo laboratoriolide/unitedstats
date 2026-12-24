@@ -19,7 +19,7 @@ from unitedstats.hosting.settings import Settings
 
 WINDOW_SECONDS = 60.0
 # A tool call is a few KB.
-MAX_BODY_BYTES = 1024 * 1024
+MAX_BODY_BYTES = 64 * 1024
 # A body still incomplete after this is stalled, not slow.
 BODY_SECONDS = 10.0
 # How long a request waits for a free slot.
