@@ -1,3 +1,4 @@
+import textwrap
 from typing import Annotated
 
 from fastmcp.tools import tool
@@ -24,8 +25,9 @@ MAX_POINTERS = 3
 
 def _citation(entry: Entry) -> str:
     document = BY_ID[entry.document.doc_id]
+    heading = textwrap.shorten(entry.section.heading, 150, placeholder=" ...")
     return (
-        f'{AGENCIES[document.agency]}, {document.title}, "{entry.section.heading}", '
+        f'{AGENCIES[document.agency]}, {document.title}, "{heading}", '
         f"{entry.section.url}, text of {entry.document.retrieved_at:%Y-%m-%d}."
     )
 

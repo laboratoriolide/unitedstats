@@ -14,9 +14,12 @@ MIN_CHARS = 40
 
 HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6", "dt"}
 SKIPPED = {
-    "script", "style", "nav", "header", "footer", "aside", "form", "button", "svg",
+    "script", "style", "nav", "header", "footer", "aside", "form", "svg",
     "noscript", "select", "template", "title",
 }  # fmt: skip
+# Many pages print their terms and questions in bold, not as headings.
+BOLD = {"b", "strong", "button", "summary"}
+MAX_BOLD_CHARS = 200
 BLOCKS = {"p", "div", "li", "tr", "br", "dd", "ul", "ol", "table", "blockquote"}
 # A line of a table of contents: a title, dots or underscores, and a page number.
 LEADER = re.compile(r"(_{4,}|\.{4,}|(\. ){4,})\s*\d*\s*$", re.MULTILINE)
@@ -37,14 +40,22 @@ def _pieces(text: str) -> list[str]:
 
 
 class _Page(HTMLParser):
+    """Collects `parts`: a title, its anchor, and the text under it."""
+
     def __init__(self, only_main: bool) -> None:
         super().__init__()
-        self.parts: list[tuple[str, str, list[str]]] = [("", "", [])]
-        self.inside = not only_main
+        self.parts: list[tuple[str, str, list[str]]] = []
         self.only_main = only_main
+        self.inside = not only_main
         self.skipping: list[str] = []
-        self.heading: list[str] | None = None
+        # The heading or bold text being read, the tag that closes it, and its links.
+        self.title: list[str] | None = None
+        self.title_tag = ""
+        self.links = 0
         self.anchor = ""
+        self.above = ""
+        # Whether nothing has been printed yet on this line.
+        self.line_start = True
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "main":
@@ -55,14 +66,18 @@ class _Page(HTMLParser):
             return
         given = dict(attrs)
         anchor = given.get("id") or (given.get("name") if tag == "a" else None)
-        if tag in HEADINGS:
-            self.heading = []
+        if tag == "a":
+            self.links += 1
+        if self.title is None and (
+            tag in HEADINGS or (tag in BOLD and self.line_start)
+        ):
+            self.title, self.title_tag, self.links = [], tag, 0
             # An anchor often stands just before its heading.
             self.anchor = anchor or self.anchor
-        elif anchor and (tag == "a" or self.heading is not None):
+        elif anchor and (tag == "a" or self.title is not None):
             self.anchor = anchor
         elif tag in BLOCKS:
-            self.handle_data("\n")
+            self._break()
 
     def handle_endtag(self, tag: str) -> None:
         if tag in self.skipping:
@@ -73,23 +88,50 @@ class _Page(HTMLParser):
             return
         if tag == "main" and self.only_main:
             self.inside = False
-        elif tag in HEADINGS and self.heading is not None:
-            title = " ".join("".join(self.heading).split())
-            self.heading = None
-            if title:
-                self.parts.append((title, self.anchor, []))
-            self.anchor = ""
+        elif self.title is not None and tag == self.title_tag:
+            self._close_title()
         elif tag in BLOCKS:
-            self.handle_data("\n")
+            self._break()
 
     def handle_data(self, data: str) -> None:
         if self.skipping or not self.inside:
             return
-        if self.heading is not None:
-            self.heading.append(data)
+        if self.title is not None:
+            self.title.append(data)
         else:
             # Line breaks in the source are only spaces on the page.
-            self.parts[-1][2].append(data if data == "\n" else data.replace("\n", " "))
+            self._print(data.replace("\n", " "))
+
+    def _print(self, text: str) -> None:
+        # What comes before the first title is the site's own banner.
+        if self.parts:
+            self.parts[-1][2].append(text)
+        if text.strip():
+            self.line_start = False
+
+    def _break(self) -> None:
+        if self.title is not None:
+            self.title.append(" ")
+            return
+        self._print("\n")
+        self.line_start = True
+
+    def _close_title(self) -> None:
+        title = " ".join("".join(self.title or []).split())
+        self.title = None
+        if self.title_tag in HEADINGS:
+            # Several links in one heading are a menu.
+            if title and self.links < 2:
+                self.above = title
+                self.parts.append((title, self.anchor, []))
+            self.line_start = True
+        elif len(title) > MAX_BOLD_CHARS or not re.search(r"[A-Za-z]{2}", title):
+            self._print(title)
+        else:
+            name = f"{self.above} > {title}" if self.above else title
+            self.parts.append((name.rstrip(" :."), self.anchor, []))
+            self.line_start = False
+        self.anchor = ""
 
 
 def parse_page(content: bytes, url: str, title: str) -> list[Section]:

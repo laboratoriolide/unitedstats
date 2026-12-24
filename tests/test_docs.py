@@ -36,6 +36,19 @@ def test_page_is_split_by_heading():
     assert family.text == "Two or more people related by birth, marriage or adoption."
 
 
+def test_bold_terms_are_titles_and_menus_are_not():
+    page = b"""<div>An official website of the United States government site.</div>
+    <h4><a href="/a">About</a> <a href="/b">RSS</a></h4><h2>Terms</h2>
+    <p><b>General Imports:</b> Goods that arrive, <b>whatever</b> their use may be.</p>
+    <button>What is an index?</button><div>A number that compares prices of two periods.</div>
+    """
+    found = parse.parse(page, "https://x.gov/a", "T")
+    assert [(s.heading, s.text) for s in found] == [
+        ("Terms > General Imports", "Goods that arrive, whatever their use may be."),
+        ("Terms > What is an index?", "A number that compares prices of two periods."),
+    ]
+
+
 def test_long_part_is_cut_between_paragraphs():
     body = "".join(f"<p>{n} {'word ' * 100}</p>" for n in range(20))
     parts = parse.parse(f"<h2>Long</h2>{body}".encode(), "https://x.gov/a", "T")
@@ -111,6 +124,11 @@ def test_the_section_about_the_word_comes_first(shelf):
     assert first.complete and first.excerpt.startswith("All the people")
     assert "2026-12-21" in first.citation and "x.gov" in first.citation
     assert result.provenance.licence and not result.provenance.notice
+
+
+def test_the_section_with_that_title_wins(shelf):
+    first = search("What is a family in the CPS?").passages[0]
+    assert first.heading == "Family"
 
 
 def test_agency_notice_comes_with_its_text(shelf):

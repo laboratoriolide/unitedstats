@@ -28,6 +28,10 @@ LIBRARY_URL = (
 CACHE_SECONDS = 6 * 60 * 60
 # A title says what a section is about, so its words count as this many in the text.
 HEADING_WEIGHT = 5
+# How much more a section counts if its title is exactly what was asked, and if the
+# question names its document, as in "family in the CPS".
+EXACT_TITLE = 2.5
+NAMED_DOCUMENT = 1.5
 
 
 class Entry(NamedTuple):
@@ -66,7 +70,7 @@ COMMON = frozenset(
     used versus vs was we what when where which who why with between
     bea bls bureau census fed calculate calculated count counted define defined
     definition difference documentation explain handbook mean meaning measure measured
-    method methodology official survey term
+    method methodology official survey term acs cps nipa g17 g19 hpi
     """.split()  # noqa: SIM905
 )
 
@@ -79,6 +83,12 @@ def query_words(query: str) -> list[str]:
     """The words that say what the question is about, or all if none do."""
     found = list(dict.fromkeys(words(query)))
     return [w for w in found if w not in COMMON] or found
+
+
+def titles(heading: str) -> list[set[str]]:
+    """The words of each title in a heading, without what is in brackets."""
+    plain = re.sub(r"\([^)]*\)", " ", heading)
+    return [set(words(title)) for title in re.split(r" / | > ", plain)]
 
 
 def location() -> str:
@@ -146,6 +156,7 @@ async def load() -> tuple[Shelf, bool]:
 def search(shelf: Shelf, query: str, agency: Agency | None, top: int) -> list[Entry]:
     """BM25, over the sections that have at least half of the words asked for."""
     wanted = query_words(query)
+    asked = set(words(query.replace("G.", "G").replace("g.", "g")))
     total = len(shelf.entries)
     scored = []
     for entry in shelf.entries:
@@ -162,7 +173,12 @@ def search(shelf: Shelf, query: str, agency: Agency | None, top: int) -> list[En
             count = entry.words[word]
             size = 0.25 + 0.75 * entry.length / shelf.average_length
             score += rarity * count * 2.2 / (count + 1.2 * size)
-        scored.append((score * len(present) / len(wanted), entry))
+        score *= len(present) / len(wanted)
+        if set(wanted) in titles(entry.section.heading):
+            score *= EXACT_TITLE
+        if asked & set(entry.document.doc_id.split("-")):
+            score *= NAMED_DOCUMENT
+        scored.append((score, entry))
     scored.sort(key=lambda pair: -pair[0])
     return [entry for _, entry in scored[:top]]
 
