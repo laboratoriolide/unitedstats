@@ -209,7 +209,7 @@ def _all_places(master: Master) -> dict[str, Series]:
 
 
 def _matches(places: Iterable[Series], query: str) -> list[Series]:
-    words = re.findall(r"\w+", query.casefold())
+    words = set(re.findall(r"\w+", query.casefold()))
     found = [
         s
         for s in places
