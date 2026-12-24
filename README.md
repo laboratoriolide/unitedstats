@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS) and births and deaths from the CDC, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), and births and deaths from the CDC, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -20,7 +20,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 
 | Run with `call_tool` | What it does |
 |---|---|
-| `bls_search_series` | Finds the series ID in a curated list of national headline indicators |
+| `bls_search_series` | Finds the series ID of a headline indicator, or of a state, industry or occupation |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
 | `cdc_get_birth_rates` | Returns national birth and fertility rates by month |
@@ -30,6 +30,25 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `cdc_get_deaths` | Returns the number of deaths by month or year, for the nation and each state |
 | `cdc_get_state_death_rates` | Returns death rates by state, cause and quarter |
 | `cdc_get_leading_causes` | Returns final yearly deaths for the ten leading causes, by state |
+| `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
+| `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
+| `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
+| `census_get_report_table` | Returns a table of the yearly report Income in the United States |
+| `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
+| `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
+| `check_answer` | Reads the figures a draft answer cites again and reports the wrong ones, each with a fix |
+| `nyfed_get_rates` | Returns the effective federal funds rate with its target range, SOFR and related overnight rates, by day |
+| `nyfed_get_target_changes` | Lists every change in the federal funds target since July 2000 |
+| `treasury_get_debt` | Returns the national debt by day, month end or fiscal year |
+| `treasury_get_budget` | Returns federal receipts, outlays and the deficit, by month or fiscal year |
+| `treasury_get_budget_breakdown` | Returns receipts by source and outlays by function |
+| `treasury_get_interest_rates` | Returns the average interest rate on the debt, by type of security |
+| `treasury_get_interest_expense` | Returns the interest paid on the debt, by month or fiscal year |
+| `fhfa_search_places` | Finds the code of a metro, state or census division in the FHFA House Price Index |
+| `fhfa_get_house_prices` | Returns the index for the US, states or metros, with its changes |
+| `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
+| `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
+| `frb_get_series` | Returns observations for those series, with a citation |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -45,6 +64,21 @@ To add it to Claude Code from a clone of this repository:
 ```bash
 claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp unitedstats-mcp
 ```
+
+## BLS coverage
+
+`bls_search_series` finds these without calling BLS:
+
+| Topic | Detail |
+|---|---|
+| Headline series | Prices, unemployment, payroll jobs, earnings, hours, labor costs, productivity |
+| Job openings, hires, separations, quits, layoffs | 28 industries nationally; states and four regions for all industries together |
+| Unemployment and labor force | States, the District of Columbia and Puerto Rico |
+| Wages and employment by occupation | About 830 occupations, for the country or a state, latest May only |
+
+`bls_get_series` also takes any other BLS series ID, such as a county or a metropolitan area. Its result then has no title or units.
+
+Each May, when BLS publishes new wages by occupation, run the "Live BLS check" workflow with `occupations` ticked. It names the occupations that BLS dropped from the list in `unitedstats/bls/occupations.py`.
 
 ## BLS limits
 
@@ -66,6 +100,69 @@ The CDC tools read [data.cdc.gov](https://data.cdc.gov/), the open data site of 
 
 The data are in the public domain. They are available free of charge at data.cdc.gov, and their use here does not imply endorsement by CDC, HHS or the United States Government.
 
+## Census files
+
+The Census tools read public files and need no key.
+
+| Source | Reach |
+|---|---|
+| Goods trade by country | From 1985. Totals only, with no products and no services |
+| ACS 1-year | From 2021. Areas of 65,000 people or more |
+| ACS 5-year | From the period 2017-2021. The nation, regions, states and counties |
+| Population estimates | From 2020, for the nation, regions, divisions, states and counties. No cities, metro areas or Puerto Rico municipios |
+| Income report | The 12 tables of report P60-289, for 2025. Table 2 goes back to 1967 |
+
+Census publishes each new year of state population in December or January, and of counties in March. The server finds the newest files by itself.
+
+Each September, when Census publishes a new income report, update the `REPORT_` lines in `unitedstats/census/constants.py`.
+
+## New York Fed rates
+
+The rates come from the [Markets Data API](https://markets.newyorkfed.org/static/docs/markets-api.html), which needs no key. The federal funds rate starts in July 2000, the overnight bank funding rate in March 2016, SOFR and the other repo rates in April 2018, and the SOFR averages and index in March 2020. The New York Fed only revises a rate on the day it publishes it, so the archive below does not keep them.
+
+Its [Terms of Use](https://www.newyorkfed.org/privacy/termsofuse) allow redistribution with a notice and a copyright line. Every result carries both; keep them if you publish the data.
+
+UnitedStats is not affiliated with the New York Fed. The New York Fed does not sanction, endorse, or recommend any products or services offered by UnitedStats.
+
+SOFR and BGCR are calculated with data licensed to the New York Fed by DTCC Solutions LLC. DTCC Solutions, its affiliates and the third parties it obtained data from have no liability for the content of this material.
+
+## Treasury data
+
+The Treasury tools read the [Fiscal Data](https://fiscaldata.treasury.gov/) API, which needs no key and may be reused freely. Results are cached for one hour.
+
+| Data | From |
+|---|---|
+| Debt by day | April 1993. The part held by the public, for every business day since April 2005 |
+| Debt by fiscal year | 1789 |
+| Receipts, outlays and deficit | October 2013 |
+| Receipts by source and outlays by function | March 2015 |
+| Average interest rates | January 2001 |
+| Interest expense | May 2010 |
+
+Each Monthly Treasury Statement revises earlier months. The tools use the newest statement that prints a period; `treasury_get_budget` also takes an older `statement`, so the archive below does not need copies.
+
+## FHFA house prices
+
+The tools read the [master file](https://www.fhfa.gov/data/hpi/datasets) of the FHFA House Price Index®, which needs no key. FHFA replaces it once a month. Results are cached for six hours.
+
+| Index | Places | From | Seasonally adjusted |
+|---|---|---|---|
+| Purchase-only | US and census divisions (monthly and quarterly), states, the 100 largest metros, Puerto Rico | 1991 | Yes |
+| All-transactions | US, census divisions, states, about 400 metros, Puerto Rico | 1975, later for many metros | No |
+| Expanded-data | US, census divisions, states, about 400 metros | 1991 | Yes |
+
+The index has no prices in dollars. FHFA's distress-free, nonmetropolitan, manufactured home, county, ZIP code and tract indexes are not covered.
+
+This product uses FHFA data but is neither endorsed nor certified by FHFA.
+
+## Federal Reserve Board releases
+
+`frb_search_series` and `frb_get_series` read the XML file the Board publishes with each release, with no key. The Board is retiring its [Data Download Program](https://www.federalreserve.gov/feeds/g19.html) on July 1, 2027 and names these files as a replacement, so UnitedStats does not use that program.
+
+- The first call for G.17 downloads about 9 MB. Results are cached for six hours.
+- The discontinued G.17 series on electric power use are left out.
+- The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
+
 ## Past versions of figures
 
 Agencies replace old figures when they revise them. The `Archive` workflow downloads the files listed in `unitedstats/archive/files.py` twice a day and keeps a dated copy of each one that changed. The copies are attached to one GitHub release per year (`archive-2026`), and the index is `index.json` on the `archive` branch. The server reads both with no account.
@@ -82,12 +179,32 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
-3. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
-4. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
+3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/bls/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Until then `check_answer` lists the agency's figures as not checked.
+4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
+5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
+6. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 
-Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest`. The R scripts are tested only where R, dplyr, httr2 and jsonlite are installed.
+Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest`. The R scripts are tested only where R, dplyr, httr2, jsonlite, readxl and xml2 are installed.
+
+## Benchmark questions
+
+`benchmark/questions.py` holds ten questions whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
+
+```bash
+uv run python -m benchmark                # saved BLS replies, no network
+uv run python -m benchmark --live FILE    # calls BLS now and saves its replies in FILE
+```
+
+| Result | Meaning |
+|---|---|
+| PASS | The server's data gives the known answer |
+| FAIL | It does not, or a warning is missing |
+| REVISED | The live figure differs, after a date on which BLS announced a revision |
+| PENDING | The server has no data for it yet |
+
+CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when BLS revises them.
 
 ## Independence
 

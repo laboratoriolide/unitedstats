@@ -6,8 +6,14 @@ from pydantic import ValidationError
 
 from unitedstats.bls import scripts as bls
 from unitedstats.cdc import scripts as cdc
+from unitedstats.census import scripts as census
+from unitedstats.census.population_scripts import population_scripts
 from unitedstats.core.errors import InvalidInput
+from unitedstats.fhfa import scripts as fhfa
+from unitedstats.frb import scripts as frb
+from unitedstats.nyfed import scripts as nyfed
 from unitedstats.reproduce.schemas import Language, ReproductionCode
+from unitedstats.treasury import scripts as treasury
 
 # Data tool -> function that takes the tool's own arguments and writes its scripts.
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
@@ -20,6 +26,18 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "cdc_get_deaths": cdc.deaths_scripts,
     "cdc_get_state_death_rates": cdc.state_rate_scripts,
     "cdc_get_leading_causes": cdc.leading_scripts,
+    "census_get_trade": census.trade_scripts,
+    "census_get_acs": census.acs_scripts,
+    "census_get_population": population_scripts,
+    "nyfed_get_rates": nyfed.rates_scripts,
+    "treasury_get_debt": treasury.debt_scripts,
+    "treasury_get_budget": treasury.budget_scripts,
+    "treasury_get_budget_breakdown": treasury.breakdown_scripts,
+    "treasury_get_interest_rates": treasury.rates_scripts,
+    "treasury_get_interest_expense": treasury.interest_scripts,
+    "fhfa_get_house_prices": fhfa.prices_scripts,
+    "fhfa_rank_house_prices": fhfa.ranking_scripts,
+    "frb_get_series": frb.series_scripts,
 }
 
 
@@ -38,7 +56,8 @@ def reproduce_code(
     builder = BUILDERS.get(tool_name)
     if builder is None:
         raise InvalidInput(
-            f"No script for {tool_name!r}. Tools with scripts: {', '.join(BUILDERS)}."
+            f"No script for {tool_name!r}. Tools with scripts: {', '.join(BUILDERS)}. "
+            "A census_get_report_table result links to its Excel file in provenance."
         )
     try:
         result = builder(**arguments)

@@ -11,27 +11,41 @@ from fastmcp.server.transforms.search import (
     serialize_tools_for_output_markdown,
 )
 
+from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
+from unitedstats.calc.tools import calc_difference_test
 from unitedstats.cdc import tools as cdc
+from unitedstats.census import tools as census
+from unitedstats.fhfa import tools as fhfa
+from unitedstats.frb import tools as frb
+from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
+from unitedstats.treasury import tools as treasury
 
 mcp = FastMCP(
     "UnitedStats",
     instructions=(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
-        "prices) and the CDC (births and deaths). Start "
-        "with plan_query: it names the calls that answer a question. search_tools "
-        "finds a single tool. Run either's tools with call_tool; calling them by "
+        "prices), the Census Bureau, the New York Fed (overnight interest rates), "
+        "the Federal Reserve Board (industrial production, consumer credit), "
+        "the Treasury (federal debt and budget), the Federal Housing Finance "
+        "Agency (house prices) and the CDC (births and deaths). Start with "
+        "plan_query: it names the calls that answer a question. search_tools finds a "
+        "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
-        "reference period, and say when it is preliminary. Then offer "
+        "reference period, and say when it is preliminary. Give survey estimates with "
+        "their margin of error, and say one rose or fell only if "
+        "calc_difference_test finds it significant. Before replying, run "
+        "check_answer on every figure and correct what it reports. Then offer "
         "reproduce_code, which writes a Python or R script for the same data. "
         "us_get_vintage gives a figure as it stood on a past date."
     ),
 )
 for function in (
     plan_query,
+    check_answer,
     reproduce_code,
     bls.bls_search_series,
     bls.bls_get_series,
@@ -43,6 +57,24 @@ for function in (
     cdc.cdc_get_deaths,
     cdc.cdc_get_state_death_rates,
     cdc.cdc_get_leading_causes,
+    census.census_get_trade,
+    census.census_search_acs,
+    census.census_get_acs,
+    census.census_get_report_table,
+    census.census_get_population,
+    calc_difference_test,
+    nyfed.nyfed_get_rates,
+    nyfed.nyfed_get_target_changes,
+    treasury.treasury_get_debt,
+    treasury.treasury_get_budget,
+    treasury.treasury_get_budget_breakdown,
+    treasury.treasury_get_interest_rates,
+    treasury.treasury_get_interest_expense,
+    fhfa.fhfa_search_places,
+    fhfa.fhfa_get_house_prices,
+    fhfa.fhfa_rank_house_prices,
+    frb.frb_search_series,
+    frb.frb_get_series,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):

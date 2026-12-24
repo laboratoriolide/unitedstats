@@ -64,7 +64,7 @@ ARCHIVED = (
         url=constants.V1.url,
         read=_read,
         example_series="CES0000000001",
-        series_help="A BLS series ID from bls_search_series.",
+        series_help="One of these BLS series IDs: " + ", ".join(sorted(BY_ID)),
         notice=constants.NOTICE,
         fetch=_fetch,
     ),

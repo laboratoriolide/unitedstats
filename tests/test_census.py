@@ -1,0 +1,346 @@
+"""The Census tools and scripts, run against a local server with small copies."""
+
+import asyncio
+import csv
+import os
+import shutil
+import subprocess
+import sys
+import threading
+from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import census_files
+import pytest
+
+from unitedstats.census import acs, archive, constants, files, report, trade
+from unitedstats.core import cache
+from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
+from unitedstats.reproduce.tools import reproduce_code
+
+SAVE = {
+    "python": '\ndata.write_csv("out.csv", null_value="NA")\n',
+    "r": '\nwrite.csv(data, "out.csv", row.names = FALSE)\n',
+}
+
+
+@pytest.fixture(scope="module")
+def server():
+    served = census_files.files()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = served.get(self.path)
+            self.send_response(200 if body else 404)
+            self.send_header("Content-Length", str(len(body or b"")))
+            self.end_headers()
+            self.wfile.write(body or b"")
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", served
+    server.shutdown()
+
+
+@pytest.fixture(autouse=True)
+def census(server, monkeypatch):
+    url, _ = server
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    monkeypatch.setattr(constants, "TRADE_FILE", f"{url}/country.xlsx")
+    monkeypatch.setattr(constants, "ACS_FILES", f"{url}/acs")
+    monkeypatch.setattr(constants, "REPORT_FILES", f"{url}/report")
+
+    class Today(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 23, tzinfo=UTC)
+
+    monkeypatch.setattr(acs, "datetime", Today)
+    files.clear()
+    cache.clear()
+
+
+def get_trade(partners, start=None, end=None, frequency="annual"):
+    return asyncio.run(trade.get_trade(partners, start, end, frequency))
+
+
+def get_acs(variables, places=("United States",), years=None, dataset="1-year"):
+    return asyncio.run(acs.get_acs(list(variables), list(places), years, dataset))
+
+
+def test_ecuador_2025():
+    result = get_trade(["Ecuador"], 2025, 2025)
+    year = result.partners[0].observations[0]
+    assert (round(year.exports, 1), round(year.imports, 1)) == (8505.6, 9048.9)
+    assert round(year.balance, 1) == -543.3
+    assert year.months is None and not result.warnings
+    assert "c3310.html" in result.partners[0].citation
+
+
+def test_incomplete_year_is_flagged():
+    result = get_trade(["3310"], 2026)
+    year = result.partners[0].observations[0]
+    assert year.months == "January to October"
+    assert round(year.balance, 1) == 1024.8
+    assert "Do not compare" in result.warnings[0]
+    months = get_trade(["Ecuador"], frequency="monthly").partners[0].observations
+    assert (months[0].period, len(months)) == ("2026-10", 22)
+
+
+def test_partner_names():
+    def code(name):
+        return get_trade([name], 2025, 2025).partners[0].code
+
+    assert code("South Korea") == "5800"
+    assert code("world") == "0015" and code("EU") == "0003"
+    sudan = get_trade(["Sudan"], 2025, 2025)
+    assert sudan.partners[0].code == "7321" and "7320" in sudan.warnings[0]
+    with pytest.raises(InvalidInput, match="several partners"):
+        get_trade(["Korea"])
+    with pytest.raises(NotFound):
+        get_trade(["Atlantis"])
+    everyone = get_trade(["all countries"], 2025, 2025).partners
+    assert [p.code for p in everyone] == ["3310", "5790", "5800", "7321"]
+
+
+def test_archived_trade_reading():
+    read = archive.ARCHIVED[0].read
+    content = census_files.trade_file()
+    exports = read(content, "3310/exports").values
+    assert round(exports["2025"], 1) == 8505.6 and "2026-10" in exports
+    # Neither the incomplete year nor the months to come are figures.
+    assert not {"2026", "2026-11"} & set(exports)
+    assert round(read(content, "3310/Balance").values["2025"], 1) == -543.3
+    for unknown in ("9999/exports", "3310/tariffs", "3310"):
+        assert read(content, unknown) is None
+
+
+def test_median_income_2025():
+    result = get_acs(["B19013_001E"])
+    figure = result.observations[0]
+    assert (figure.period, figure.estimate, figure.margin_of_error) == (
+        "2025",
+        84780,
+        215,
+    )
+    assert "ACSDT1Y2025.B19013" in result.citations[0]
+
+
+def test_ecuadorian_origin_two_years():
+    result = get_acs(["B03001_021"], years=[2024, 2025])
+    assert [(o.period, o.estimate, o.margin_of_error) for o in result.observations] == [
+        ("2025", 1068919, 39874),
+        ("2024", 1044023, 36540),
+    ]
+    assert any("calc_difference_test" in w for w in result.warnings)
+    dollars = get_acs(["B19013"], years=[2024, 2025]).warnings
+    assert any("inflation" in w for w in dollars)
+    assert not any("Do not compare them" in w for w in dollars)
+
+
+def test_codes_are_never_figures():
+    places = ["Texas", "doña ana county, new mexico", "1600000US5361115"]
+    by_name = {o.geography: o for o in get_acs(["B19013"], places).observations}
+    texas = by_name["Texas"]
+    assert (texas.estimate, texas.margin_of_error) == (80000, None) and texas.note
+    dona_ana = by_name["Doña Ana County, New Mexico"]
+    assert dona_ana.estimate is None and "too few" in dona_ana.note
+    sammamish = by_name["Sammamish city, Washington"]
+    assert sammamish.estimate is None and "250,000 or more" in sammamish.note
+    total = get_acs(["B01003_001"]).observations[0]
+    assert total.margin_of_error is None and "independent population" in total.note
+
+
+def test_groups_and_missing_places():
+    states = get_acs(["B19013"], ["all states"]).observations
+    assert [o.geography for o in states] == ["California", "Texas"]
+    counties = get_acs(["B19013"], ["all counties in California"]).observations
+    assert [o.geo_id for o in counties] == ["0500000US06037"]
+    with pytest.raises(NotFound, match="Close names: Los Angeles County"):
+        get_acs(["B19013"], ["Los Angeles"])
+    with pytest.raises(NotFound, match=r"The latest are for 2025"):
+        get_acs(["B19013"], years=[2026])
+    with pytest.raises(InvalidInput):
+        get_acs(["B19013"], years=[2019])
+    with pytest.raises(InvalidInput):
+        get_acs(["income"])
+
+
+def test_five_year_files_are_read_down_to_counties():
+    result = get_acs(["B19013"], ["all counties in California"], dataset="5-year")
+    figure = result.observations[0]
+    assert (figure.period, figure.estimate) == ("2020-2024", 85000)
+    missing = get_acs(["B19013"], ["0500000US35013"], [2024], "5-year")
+    assert missing.observations[0].estimate is None
+    with pytest.raises(NotFound, match="counties only"):
+        get_acs(["B19013"], ["Sammamish city, Washington"], [2024], "5-year")
+
+
+def test_search():
+    result = asyncio.run(acs.search("people from Ecuador", "1-year", None))
+    assert result.matches[0].variable == "B03001_021"
+    best = asyncio.run(acs.search("median household income", "1-year", 2024))
+    assert best.matches[0].variable == "B19013_001"
+
+
+def test_labels_keep_the_headings_above():
+    lines = acs.parse_lines(census_files._lines_file(2025).encode())
+    assert lines["B01002"][0].label == "Median age > Total"
+
+
+def test_income_report():
+    result = asyncio.run(report.get_report_table(1, "All households"))
+    row = result.rows[0]
+    figures = dict(zip(result.columns, row.values, strict=True))
+    assert figures["2025 | Median income (dollars) | Estimate"] == 87460
+    assert figures["2025 | Median income (dollars) | Margin of error (±)"] == 1040
+    # The asterisk exists only in the number format.
+    assert row.significant == ["Percent change in real median income | Estimate"]
+    assert row.section == "HOUSEHOLDS" and len(result.columns) == 8
+    assert "P60-289" in result.citation
+
+
+def test_income_report_layout():
+    table = asyncio.run(report.get_report_table(1, None))
+    rows = {row.label: row for row in table.rows}
+    assert not rows["Married-couple"].significant
+    metro = rows["Inside metropolitan statistical areas"]
+    assert metro.values[-2:] == [None, None] and metro.section == "Residence"
+    assert rows["2024"].footnotes == ["3"]
+    assert table.notes[1].startswith("2 This number")
+    assert len(asyncio.run(report.get_report_table(1, "residence")).rows) == 2
+    with pytest.raises(NotFound, match="Sections: HOUSEHOLDS"):
+        asyncio.run(report.get_report_table(1, "Martians"))
+    with pytest.raises(InvalidInput):
+        asyncio.run(report.get_report_table(13, None))
+
+
+def test_files_are_cached_and_checked(server):
+    _, served = server
+    assert not get_trade(["Ecuador"]).provenance.cached
+    assert get_trade(["Ecuador"]).provenance.cached
+    files.clear()
+    original = served["/country.xlsx"]
+    try:
+        for wrong in (b"<!DOCTYPE html><p>Missing Key", b"not a spreadsheet"):
+            served["/country.xlsx"] = wrong
+            with pytest.raises(UpstreamError):
+                get_trade(["Ecuador"])
+    finally:
+        served["/country.xlsx"] = original
+
+
+def run_script(tool, arguments, language, folder):
+    rscript = shutil.which("Rscript")
+    if language == "r" and not rscript:
+        assert not os.environ.get("REQUIRE_R"), "Rscript is not installed"
+        pytest.skip("Rscript is not installed")
+    path = folder / "script"
+    code = reproduce_code(tool, arguments, language).scripts[0].code
+    path.write_text(code + SAVE[language], encoding="utf-8")
+    command = [sys.executable if language == "python" else rscript, str(path)]
+    done = subprocess.run(
+        command, check=False, cwd=folder, capture_output=True, text=True, timeout=60
+    )
+    assert done.returncode == 0, done.stderr
+    with open(folder / "out.csv", encoding="utf-8") as file:
+        return list(csv.DictReader(file))
+
+
+def number(text):
+    return None if text == "NA" else float(text)
+
+
+@pytest.mark.parametrize("language", ["python", "r"])
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"partners": ["Ecuador", "South Korea"]},
+        {"partners": ["all countries"], "start_year": 2025, "end_year": 2025},
+        {"partners": ["ecuador"], "frequency": "monthly"},
+    ],
+)
+def test_trade_scripts_match_the_tool(language, arguments, tmp_path):
+    rows = run_script("census_get_trade", arguments, language, tmp_path)
+    result = get_trade(
+        arguments["partners"],
+        arguments.get("start_year"),
+        arguments.get("end_year"),
+        arguments.get("frequency", "annual"),
+    )
+    expected = {
+        (p.code, o.period): (o.exports, o.imports, o.balance)
+        for p in result.partners
+        for o in p.observations
+    }
+    found = {
+        (r["code"], r["period"]): tuple(
+            round(float(r[c]), 6) for c in ("exports", "imports", "balance")
+        )
+        for r in rows
+    }
+    assert found == expected
+
+
+@pytest.mark.parametrize("language", ["python", "r"])
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"variables": ["B03001"], "years": [2024, 2025]},
+        {
+            "variables": ["B19013_001"],
+            "geographies": [
+                "all states",
+                "Doña Ana County, New Mexico",
+                "1600000US5361115",
+            ],
+            "years": [2025],
+        },
+        {
+            "variables": ["B19013_001"],
+            "geographies": ["usa", "all counties in California"],
+            "years": [2024],
+            "dataset": "5-year",
+        },
+    ],
+)
+def test_acs_scripts_match_the_tool(language, arguments, tmp_path):
+    rows = run_script("census_get_acs", arguments, language, tmp_path)
+    result = get_acs(
+        arguments["variables"],
+        arguments.get("geographies", ["United States"]),
+        arguments["years"],
+        arguments.get("dataset", "1-year"),
+    )
+    expected = {
+        (o.variable, o.geo_id, o.geography, o.period[-4:]): (
+            o.estimate,
+            o.margin_of_error,
+        )
+        for o in result.observations
+    }
+    found = {
+        (r["variable"], r["geo_id"], r["geography"], r["year"]): (
+            number(r["estimate"]),
+            number(r["margin_of_error"]),
+        )
+        for r in rows
+    }
+    assert found == expected
+
+
+def test_script_requests_are_checked():
+    code = reproduce_code("census_get_trade", {"partners": ['X"); import os #']})
+    assert r'["X\"); import os #"]' in code.scripts[0].code
+    for tool, arguments in [
+        ("census_get_acs", {"variables": ["B19013"]}),
+        ("census_get_acs", {"variables": ["x"], "years": [2025]}),
+        ("census_get_trade", {"partners": []}),
+        ("census_get_report_table", {"table": 1}),
+    ]:
+        with pytest.raises(InvalidInput):
+            reproduce_code(tool, arguments)
