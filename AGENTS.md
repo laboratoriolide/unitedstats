@@ -1,0 +1,38 @@
+# Working on UnitedStats
+
+For people and AI agents who change this repository. The [README](README.md) says what the server does and holds the steps for [adding an agency](README.md#adding-an-agency).
+
+## Where things are
+
+| Folder | What it holds |
+|---|---|
+| `unitedstats/<agency>/` | One folder per agency |
+| `unitedstats/core/` | What every agency uses: HTTP calls, cache, errors, provenance |
+| `unitedstats/hosting/` | The web server: settings, token, limits. Local use needs none of it |
+| `unitedstats/planner/`, `answer_check/`, `calc/`, `reproduce/`, `archive/` | Tools that work across agencies |
+| `benchmark/` | Questions with known answers |
+| `scripts/` | Checks against the real agencies, run by the "Live" workflows |
+
+## Rules
+
+- **Download only with `core/http.py`.** It retries, sends equal requests once, pauses a site that keeps failing, and refuses a file too large for memory. A bare `httpx` call has none of this.
+- **Keep data only with `core/cache.py`.** Its limit bounds the server's memory. Do not change a value you got from it: other callers hold the same object.
+- **Parse large files with `asyncio.to_thread`.** Otherwise everyone waits while one file is read.
+- **Return a typed model with `Provenance` and a citation.** Raise the errors in `core/errors.py`; never return an error as a result.
+- **Never put a key or an address that holds one in an error or a log.**
+- **Every tool only reads.** Mark it `readOnlyHint`. The web server runs all tools for strangers, so none may write files or run code.
+- **Take field names from a real answer, not from documentation.** Tests with made-up answers repeat the mistakes of whoever wrote them. Add a script to `scripts/` and run it with a "Live" workflow, because some agencies block cloud machines.
+- **Check the terms of use before adding a source,** and carry any notice the agency requires in `Provenance.notice`.
+- **No API keys,** except the free one for BEA.
+
+## Checks
+
+```bash
+uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest
+```
+
+CI also runs the R scripts that `reproduce_code` writes, and builds and calls the Docker image.
+
+## Updates
+
+Dependabot proposes new versions once a month. `pyproject.toml` allows FastMCP only up to the last version the tests passed on. The "Newest FastMCP" workflow tests past that limit every Monday. Raise the limit after it passes on the new version.

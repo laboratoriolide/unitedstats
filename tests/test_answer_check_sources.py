@@ -47,7 +47,6 @@ class Today(datetime):
 @pytest.fixture(autouse=True)
 def agencies(monkeypatch):
     cache.clear()
-    files.clear()
     monkeypatch.setattr(census, "TRADE_FILE", "/country.xlsx")
     monkeypatch.setattr(census, "ACS_FILES", "/acs")
     monkeypatch.setattr(census, "REPORT_FILES", "/report")
@@ -104,7 +103,6 @@ def agencies(monkeypatch):
     monkeypatch.setattr(nyfed, "get_json", nyfed_json)
     yield
     cache.clear()
-    files.clear()
 
 
 def check(source, series_id, value, period, question=None, **more):

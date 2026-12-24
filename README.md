@@ -58,6 +58,34 @@ To add it to Claude Code from a clone of this repository:
 claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp unitedstats-mcp
 ```
 
+## Run it as a web server
+
+The server also answers over HTTP, at `/mcp`, with a health check at `/health`:
+
+```bash
+docker build -t unitedstats .
+docker run -p 8000:8000 -e UNITEDSTATS_AUTH_TOKEN=choose-a-secret unitedstats
+```
+
+Clients send the token as `Authorization: Bearer choose-a-secret`. The image does not start without a token unless `UNITEDSTATS_REQUIRE_AUTH=0`, which lets anyone use it.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `UNITEDSTATS_TRANSPORT` | `stdio` | `http` for a web server. The image sets it |
+| `UNITEDSTATS_HOST`, `UNITEDSTATS_PORT` | `127.0.0.1`, `8000` | Where it listens. The image listens on `0.0.0.0` |
+| `UNITEDSTATS_AUTH_TOKEN` | none | The token that callers must send |
+| `UNITEDSTATS_REQUIRE_AUTH` | `0`, `1` in the image | Refuse to start without a token |
+| `UNITEDSTATS_RATE_LIMIT` | `120` | Requests per minute for each caller. `0` removes the limit |
+| `UNITEDSTATS_MAX_CONCURRENT` | `12` | Requests that run at the same time. Others wait up to 10 seconds |
+| `UNITEDSTATS_PROXY_HOPS` | `0` | Proxies in front that add the caller's address to `X-Forwarded-For`. Azure Container Apps is `1` |
+| `UNITEDSTATS_ALLOWED_ORIGINS` | none | Websites whose pages may call the server, separated by commas |
+| `UNITEDSTATS_TOOL_TIMEOUT` | `120` | Seconds a tool may run. Applies to local use too |
+| `UNITEDSTATS_CACHE_MB` | `256` | Memory for downloaded data, in MB. Applies to local use too |
+
+Behind a proxy, set `UNITEDSTATS_PROXY_HOPS`. Without it every caller looks like the proxy, and all of them share one limit. A value that is too high lets callers choose their own address and avoid the limit.
+
+A wrong value stops the server at start, with the reason. The logs name the tool that failed, not what was asked.
+
 ## BLS coverage
 
 `bls_search_series` finds these without calling BLS:
@@ -203,3 +231,7 @@ CI runs the saved version in `tests/test_benchmark.py`. The saved replies are fr
 ## Independence
 
 UnitedStats is an independent project developed by Daniel Sánchez at Laboratorio LIDE. It is not affiliated with or endorsed by any US government agency.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Parts of it come from [MapleStats](https://github.com/dsanchezp18/maplestats-mcp), copyright 2026 Daniel Sánchez Pazmiño, also MIT. The data keeps each agency's own terms, which every result states.
