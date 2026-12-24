@@ -3,7 +3,7 @@ import re
 from fastmcp.tools import tool
 
 from unitedstats.planner.schemas import NotCovered, QueryPlan, Step, TopicMatch
-from unitedstats.planner.topics import NOT_COVERED, STATES, TOPICS
+from unitedstats.planner.topics import NOT_COVERED, TOPICS, states_named
 
 # A question is a sentence or two. Longer text is cut, so it cannot stall the server.
 MAX_QUESTION_CHARS = 2_000
@@ -13,6 +13,7 @@ GUIDANCE = (
         "Run the steps with call_tool. Report each figure with its units, reference "
         "period, seasonal adjustment and citation."
     ),
+    ("Before replying, pass every figure to check_answer and correct what it reports."),
     "After giving figures, offer reproduce_code with the same tool and arguments.",
 )
 
@@ -55,7 +56,7 @@ def plan_query(question: str) -> QueryPlan:
     ]
 
     guidance = list(GUIDANCE) if topics else []
-    states = [s for s in STATES if re.search(rf"\b{s.lower()}\b", text)]
+    states = states_named(text)
     if topics and states:
         guidance.append(
             f"The question names {', '.join(states)}, but these series are national. "
