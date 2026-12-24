@@ -3,8 +3,9 @@ import re
 from fastmcp.tools import tool
 
 from unitedstats.bls.catalogue import describe
+from unitedstats.census import questions
 from unitedstats.planner.schemas import NotCovered, QueryPlan, Step, TopicMatch
-from unitedstats.planner.topics import NOT_COVERED, STATES, TOPICS, PlanStep
+from unitedstats.planner.topics import NOT_COVERED, TOPICS, PlanStep
 
 # A question is a sentence or two. Longer text is cut, so it cannot stall the server.
 MAX_QUESTION_CHARS = 2_000
@@ -14,6 +15,7 @@ GUIDANCE = (
         "Run the steps with call_tool. Report each figure with its units, reference "
         "period, seasonal adjustment and citation."
     ),
+    ("Before replying, pass every figure to check_answer and correct what it reports."),
     "After giving figures, offer reproduce_code with the same tool and arguments.",
 )
 
@@ -30,7 +32,7 @@ def _names_state(steps: tuple[PlanStep, ...]) -> bool:
         for series in map(describe, step.arguments.get("series_ids", []))
         if series
     ]
-    return any(state in title for state in STATES for title in titles)
+    return any(questions.states(title) for title in titles)
 
 
 @tool(annotations={"readOnlyHint": True, "openWorldHint": False})
@@ -44,16 +46,20 @@ def plan_query(question: str) -> QueryPlan:
     search_tools instead.
     """
     question = question[:MAX_QUESTION_CHARS]
-    text = question.lower()
+    # "New York Fed" names the bank, not the state.
+    text = question.lower().replace("new york fed", "ny fed")
+    # A trade deficit is not the budget deficit.
+    text = text.replace("trade deficit", "trade balance")
 
-    states = [s for s in STATES if re.search(rf"\b{s.lower()}\b", text)]
+    states = sorted(questions.states(text))
     topics = []
     national = []
     for topic in TOPICS:
         hits = _hits(topic.terms, text)
         if hits:
             steps = topic.steps + (topic.build(question) if topic.build else ())
-            if states and not _names_state(steps):
+            uses_bls = any(step.tool.startswith("bls_") for step in steps)
+            if states and uses_bls and not _names_state(steps):
                 national.append(topic.label)
             topics.append(
                 TopicMatch(
@@ -80,7 +86,7 @@ def plan_query(question: str) -> QueryPlan:
         )
     if national:
         guidance.append(
-            f"The question names {', '.join(states)}, but the series for "
+            f"The question names {', '.join(states)}, but the BLS series for "
             f"{'; '.join(national)} are national. Do not present them as state figures. "
             "bls_get_series accepts a state series ID if you have one."
         )
