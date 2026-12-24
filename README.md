@@ -23,6 +23,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `bls_search_series` | Finds the series ID in a curated list of national headline indicators |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
+| `check_answer` | Reads the figures a draft answer cites again and reports the wrong ones, each with a fix |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from BLS, with no key |
@@ -61,9 +62,10 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
-3. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
-4. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
-5. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
+3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/bls/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Until then `check_answer` lists the agency's figures as not checked.
+4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
+5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
+6. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 
