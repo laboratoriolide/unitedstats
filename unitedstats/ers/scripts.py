@@ -195,6 +195,8 @@ data = (
         pl.col("Forecast percent change").cast(pl.Float64).alias("percent"),
     )
     # The file labels some months wrongly, so size tells the three values apart.
+    # A month that lacks one of them is left out.
+    .filter(pl.len().over(["item", "year_made", "month_made"]) == 3)
     .with_columns(
         pl.col("percent")
         .rank("ordinal")
@@ -230,7 +232,9 @@ data <- tibble(
 ) |>
   filter(item %in% choose(item), year == wanted_year, !is.na(percent)) |>
   # The file labels some months wrongly, so size tells the three values apart.
+  # A month that lacks one of them is left out.
   group_by(item, year_made, month_made) |>
+  filter(n() == 3) |>
   mutate(bound = c("lower", "midpoint", "upper")[row_number(percent)]) |>
   ungroup() |>
   arrange(item, desc(year_made), desc(month_made), bound)

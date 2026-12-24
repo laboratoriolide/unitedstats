@@ -91,8 +91,8 @@ class Made(NamedTuple):
     mislabelled: bool
 
 
-def parse_forecasts(content: bytes, year: int) -> dict[str, dict[str, Made]]:
-    """Item -> month the forecast was made -> the forecast.
+def parse_forecasts(content: bytes, year: int) -> dict[str, dict[str, Made | None]]:
+    """Item -> month the forecast was made -> the forecast, None if a value is missing.
 
     The file calls the midpoints of September 2023 and 2024 lower bounds, and the
     upper bounds midpoints. So the three values of a month are told apart by size.
@@ -108,12 +108,15 @@ def parse_forecasts(content: bytes, year: int) -> dict[str, dict[str, Made]]:
             if int(target) == year and value is not None:
                 key = f"{made}-{int(month):02}"
                 months.setdefault(key, []).append((value, bound[1]))
-        result: dict[str, dict[str, Made]] = {}
+        result: dict[str, dict[str, Made | None]] = {}
         for item, months in found.items():
             result[item] = {}
             for key, values in months.items():
-                if len(values) != 3:
+                if len(values) > 3:
                     raise ValueError(f"{len(values)} values for {item} in {key}")
+                if len(values) < 3:
+                    result[item][key] = None
+                    continue
                 low, middle, high = sorted(value for value, _ in values)
                 labels = {label for _, label in values}
                 result[item][key] = Made(low, middle, high, len(labels) != 3)
@@ -277,6 +280,7 @@ async def get_past_forecasts(
             upper_bound=b.upper,
         )
         for made, b in sorted(parsed[name].items(), reverse=True)
+        if b
     ]
     if not forecasts:
         raise NotFound(
@@ -298,7 +302,12 @@ async def get_past_forecasts(
             "have given with the data of that month, not what ERS published then. "
             f"The published ones are in the archived files at {FOOD_PAGE}."
         )
-    mislabelled = [m for m, b in sorted(parsed[name].items()) if b.mislabelled]
+    if incomplete := [m for m, b in sorted(parsed[name].items()) if b is None]:
+        warnings.append(
+            f"Left out {', '.join(incomplete)}: ERS's file lacks one of its values, and "
+            "the labels do not show reliably which."
+        )
+    mislabelled = [m for m, b in sorted(parsed[name].items()) if b and b.mislabelled]
     if mislabelled:
         warnings.append(
             f"ERS's file labels the values of {', '.join(mislabelled)} wrongly. "

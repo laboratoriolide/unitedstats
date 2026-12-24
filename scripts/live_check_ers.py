@@ -78,12 +78,18 @@ async def check_food() -> None:
     names: tuple[food.Stage, ...] = ("consumer", "producer")
     for stage in names:
         file = await food._file(food.FORECAST_FILES, stage)
-        wrong = set()
+        wrong, lacking = set(), set()
         for year in range(2003, today.year + 1):
             parsed = food.parse_forecasts(file.content, year)
             check(f"{stage} forecasts of {year}", any(parsed.values()))
-            wrong |= {m for i in parsed.values() for m, b in i.items() if b.mislabelled}
+            each = [(m, b) for i in parsed.values() for m, b in i.items()]
+            wrong |= {m for m, b in each if b and b.mislabelled}
+            lacking |= {(m, year) for m, b in each if b is None}
         print(stage, "months with wrong labels", sorted(wrong))
+        print(stage, "months that lack a value", sorted(lacking))
+        for month, year in sorted(lacking)[:3]:
+            made = [str(int(month[5:])), month[:4], str(year)]
+            print([r for r in food._rows(file.content) if r[1:4] == made][:6])
     current = await food.get_prices(["All food"])
     newest = current.items[0].forecasts[-1]
     same = (await food.get_past_forecasts("All food", newest.year)).forecasts[0]

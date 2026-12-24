@@ -104,7 +104,7 @@ def test_past_forecasts():
         ("2026-12", 3.5),
         ("2026-11", 1.8),
     ]
-    assert result.actual is None and not result.warnings
+    assert result.actual is None and "Left out 2026-09" in result.warnings[0]
     old = run(food.get_past_forecasts("All food", 2003))
     assert "not what ERS published" in old.warnings[0]
     eggs = run(food.get_past_forecasts("eggs", 2025))

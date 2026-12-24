@@ -261,6 +261,7 @@ FORECASTS_CSV = _csv(
         *("Eggs", "9", "2024", "2025", "-22.2", "4.7", "42.4"),
         labels=("Lower bound", "Lower bound", "Midpoint"),
     )
+    + _forecast("Other foods", "9", "2026", "2027", "-3", "1.5", "")
     + _forecast("Other foods", "11", "2026", "2027", "-2.6", "1.8", "6.5")
     + _forecast("Other foods", "12", "2026", "2027", "-1.7", "3.5", "9"),
     "\ufeff",
