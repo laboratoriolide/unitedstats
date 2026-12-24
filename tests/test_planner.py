@@ -17,6 +17,9 @@ from unitedstats.server import mcp
         ("How many job openings are there?", "Job openings and quits"),
         ("What is employment in the US?", "Payroll jobs"),
         ("Are wages rising?", "Wages and hours"),
+        ("What is the US fertility rate?", "Births and fertility"),
+        ("How many people died in Texas in 2025?", "Deaths and causes of death"),
+        ("What is infant mortality now?", "Infant and maternal mortality"),
         ("What was median household income in 2025?", "Household income"),
         (
             "What was the US goods trade balance with Ecuador in 2025?",
@@ -34,11 +37,25 @@ from unitedstats.server import mcp
         ),
         ("What are interest payments now?", "Interest on the national debt"),
         ("How much did home prices rise in Texas?", "House prices"),
+        ("How much did FEMA pay in Florida?", "Disasters and federal disaster aid"),
         (
             "Is factory output growing?",
             "Industrial production and capacity utilization",
         ),
         ("How much credit card debt is there?", "Consumer credit"),
+        (
+            "How many Ecuadorians got a green card?",
+            "Green cards and naturalizations",
+        ),
+        ("How many border encounters were there in 2026?", "Border encounters"),
+        (
+            "Which state has the highest adjusted gross income?",
+            "Income and tax on tax returns, by state",
+        ),
+        ("Who is leaving California?", "Moves between states, from tax returns"),
+        ("How many banks failed in 2009?", "Bank failures"),
+        ("What are the largest banks?", "Banks: number, size and profits"),
+        ("Who has the most bank deposits?", "Bank deposits and branches by place"),
         ("Will groceries cost more next year?", "Food prices"),
         (
             "What is farm income in Iowa?",
@@ -57,6 +74,11 @@ def test_uncovered_question_names_the_agency():
     assert not plan.topics
     assert plan.not_covered[0].agency == "Bureau of Economic Analysis"
     assert "Do not fill it in from memory" in plan.guidance[0]
+
+
+def test_deportations_are_not_answered_with_encounters():
+    plan = plan_query("How many people were deported?")
+    assert not plan.topics and "Homeland Security" in plan.not_covered[0].agency
 
 
 def test_minimum_wage_is_not_answered_with_average_pay():
@@ -108,6 +130,35 @@ def test_every_state_takes_three_calls_for_the_newest_figure():
     assert [len(s.arguments["series_ids"]) for s in steps] == [25, 25, 1]
 
 
+def test_moves_are_planned_for_the_states_named():
+    def steps(question):
+        topics = plan_query(question).topics
+        topic = next(t for t in topics if t.label.startswith("Moves"))
+        return [(s.tool, s.arguments) for s in topic.steps]
+
+    between = steps("How many people moved from California to Texas in 2024?")
+    assert between[0] == (
+        "irs_get_migration_flows",
+        {"state": "California", "other_states": ["Texas"], "years": [2024]},
+    )
+    ranks = [a["rank_by"] for _, a in steps("People moving to Texas")[1:]]
+    assert ranks == ["people_in", "people_out"]
+    assert steps("Which states are people leaving?")[1][1]["lowest"]
+
+
+def test_tax_return_questions():
+    def arguments(question):
+        topics = plan_query(question).topics
+        topic = next(t for t in topics if t.label.startswith("Income and tax"))
+        return [s.arguments for s in topic.steps]
+
+    assert arguments("Which state pays the most income tax?")[1]["items"] == [
+        "income_tax"
+    ]
+    rich = arguments("How many millionaires live in New York?")
+    assert rich[1] == {"states": ["New York"], "by_income_class": True}
+
+
 def test_wage_question_without_an_occupation_adds_none():
     assert not [i for i in planned_ids("How fast are wages growing?") if "OEU" in i]
 
@@ -115,6 +166,21 @@ def test_wage_question_without_an_occupation_adds_none():
 def test_state_house_prices_are_not_called_national():
     guidance = " ".join(plan_query("House prices in Texas").guidance)
     assert "national" not in guidance
+
+
+def test_disaster_steps_are_filled_in():
+    plan = plan_query("How much aid did hurricanes bring to Florida in 2022?")
+    totals, search = plan.topics[0].steps
+    assert totals.arguments == {
+        "states": ["Florida"],
+        "start_year": 2022,
+        "end_year": 2022,
+        "incident_types": ["Hurricane", "Tropical Storm"],
+        "group_by": ["year"],
+    }
+    assert search.arguments["order_by"] == "largest"
+    ranking = plan_query("Which states got the most disaster aid?").topics[0].steps[0]
+    assert ranking.arguments == {"group_by": ["state"]}
 
 
 def test_unmatched_question_says_so():
@@ -194,11 +260,38 @@ def steps(question):
             "census_get_report_table",
             {"table": 2, "row_contains": "ALL RACES"},
         ),
+        (
+            "How many Ecuadorians did Border Patrol stop at the southwest border?",
+            "dhs_get_border_encounters",
+            {"citizenships": ["Ecuador"], "border": "southwest"},
+        ),
+        (
+            "How many people crossed the Mexican border?",
+            "dhs_get_border_encounters",
+            {"border": "southwest"},
+        ),
+        (
+            "Which classes of green card do people from Ecuador get?",
+            "dhs_get_green_card_classes",
+            {"countries": ["Ecuador"]},
+        ),
         ("What is the Gini index?", "census_get_report_table", {"table": 6}),
     ],
 )
 def test_census_steps_are_filled_in(question, tool, arguments):
     assert steps(question)[tool] == arguments
+
+
+def test_bank_steps_are_filled_in():
+    found = steps("How many banks failed in Georgia from 2008 to 2010?")
+    assert found["fdic_get_failures"] == {
+        "state": "Georgia",
+        "start_year": 2008,
+        "end_year": 2010,
+    }
+    found = steps("Which banks have the most bank deposits in Texas?")
+    assert found == {"fdic_get_local_deposits": {"state": "Texas"}}
+    assert plan_query("How big are credit unions?").not_covered
 
 
 def test_state_income_uses_the_acs_only():

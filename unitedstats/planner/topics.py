@@ -13,6 +13,12 @@ from unitedstats.bls.series import BY_ID
 from unitedstats.census import questions
 from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR
 from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
+from unitedstats.dhs.constants import DEMONYMS
+from unitedstats.irs.constants import (
+    INCOME_FIRST_YEAR,
+    MIGRATION_FIRST_YEAR,
+    STATES,
+)
 
 
 class PlanStep(NamedTuple):
@@ -47,6 +53,50 @@ def _trade(question: str) -> tuple[PlanStep, ...]:
     if years:
         arguments |= {"start_year": years[0], "end_year": years[-1]}
     return (PlanStep("census_get_trade", "Goods trade by partner", arguments),)
+
+
+def _countries(question: str) -> list[str] | None:
+    text = question.lower()
+    for people, country in DEMONYMS.items():
+        text = re.sub(rf"\b{people}s?\b", country.lower(), text)
+    found = questions.partners(text)
+    return None if found == ["World"] else found
+
+
+def _immigration(question: str) -> tuple[PlanStep, ...]:
+    chosen = _countries(question)
+    where: dict[str, Any] = {"countries": chosen} if chosen else {}
+    return (
+        PlanStep(
+            "dhs_get_immigration",
+            "New green cards by country of birth",
+            {"measure": "permanent_residents"} | where,
+        ),
+        PlanStep(
+            "dhs_get_immigration",
+            "New citizens by country of birth",
+            {"measure": "naturalizations"} | where,
+        ),
+        PlanStep(
+            "dhs_get_green_card_classes",
+            "Only if the question asks how they got the green card",
+            where,
+        ),
+    )
+
+
+def _encounters(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    # On this topic Mexico is usually the border, not the citizenship.
+    text = re.sub(r"\b(us|u\.s\.)?[- ]?mexic(o|an) border", "southwest border", text)
+    text = re.sub(r"\bcanad(a|ian) border", "northern border", text)
+    chosen = _countries(text)
+    arguments: dict[str, Any] = {"citizenships": chosen} if chosen else {}
+    if re.search(r"south(west|ern)? (land )?border", text):
+        arguments["border"] = "southwest"
+    elif re.search(r"north(ern)? (land )?border", text):
+        arguments["border"] = "northern"
+    return (PlanStep("dhs_get_border_encounters", "By fiscal year", arguments),)
 
 
 def _acs(purpose: str, variables: list[str], question: str) -> PlanStep:
@@ -116,6 +166,173 @@ def _population(question: str) -> tuple[PlanStep, ...]:
             {"query": " ".join(question.split())[:200]},
         ),
     )
+
+
+# Words of a question -> the names FEMA gives those incidents.
+INCIDENT_TYPES = {
+    "hurricane": ["Hurricane", "Tropical Storm"],
+    "tropical storm": ["Hurricane", "Tropical Storm"],
+    "wildfire": ["Fire"],
+    "tornado": ["Tornado"],
+    "flood": ["Flood"],
+    "earthquake": ["Earthquake"],
+    "covid": ["Biological"],
+    "pandemic": ["Biological"],
+}
+
+
+def _disasters(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    arguments: dict[str, Any] = {}
+    states = questions.states(question)
+    if states:
+        arguments["states"] = states
+    years = questions.years(question)
+    if years:
+        arguments |= {"start_year": years[0], "end_year": years[-1]}
+    kinds = [k for word, names in INCIDENT_TYPES.items() if word in text for k in names]
+    if kinds:
+        arguments["incident_types"] = list(dict.fromkeys(kinds))
+    ranking = re.search(r"\b(which|what|top|most|rank\w*)\b.*\bstates?\b", text)
+    return (
+        PlanStep(
+            "fema_get_disaster_totals",
+            "Disasters declared and FEMA's aid for them",
+            arguments | {"group_by": ["state"] if ranking and not states else ["year"]},
+        ),
+        PlanStep(
+            "fema_search_disasters",
+            "The disasters with the most aid. For a named storm, put its name in "
+            "`query` and drop incident_types",
+            arguments | {"order_by": "largest"},
+        ),
+    )
+
+
+def _tax_returns(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    named = [s for s in questions.states(question) if s in STATES.values()]
+    years = [y for y in questions.years(question) if y >= INCOME_FIRST_YEAR]
+    when = {"years": years} if years else {}
+    purpose = "Returns, adjusted gross income and income tax, by tax year"
+    if not named and re.search(r"\b(which|what|top|rank\w*)\b.*\bstates?\b", text):
+        arguments: dict[str, Any] = {"states": ["all states"], "rank_by": "average"}
+        if years:
+            arguments["years"] = years[-1:]
+        return tuple(
+            PlanStep(
+                "irs_get_state_income",
+                f"The states by average {what}. `rank_by` amount or percent_of_agi "
+                "orders them otherwise",
+                {**arguments, "items": [item]},
+            )
+            for item, what in (("agi", "income"), ("income_tax", "income tax"))
+        )
+    steps = [
+        PlanStep("irs_get_state_income", purpose, {"states": named or ["US"], **when})
+    ]
+    if re.search(r"\b(millionaires?|rich\w*|wealthy|high.(earner|income)s?)\b", text):
+        steps.append(
+            PlanStep(
+                "irs_get_state_income",
+                "The same by size of income, up to $1,000,000 or more",
+                {"states": named or ["US"], "by_income_class": True, **when},
+            )
+        )
+    return tuple(steps)
+
+
+def _moves(question: str) -> tuple[PlanStep, ...]:
+    named = [s for s in questions.states(question) if s in STATES.values()]
+    years = [y for y in questions.years(question) if y >= MIGRATION_FIRST_YEAR]
+    when = {"years": years} if years else {}
+    if not named:
+        one = {"years": years[-1:]} if years else {}
+        return tuple(
+            PlanStep(
+                "irs_get_state_migration",
+                f"The states that {what} the most taxpayers, net",
+                {"rank_by": "net_people", **extra, **one},
+            )
+            for what, extra in (("gained", {}), ("lost", {"lowest": True}))
+        )
+    totals = PlanStep(
+        "irs_get_state_migration",
+        "Taxpayers and income that arrived, left and the net",
+        {"states": named, **when},
+    )
+    if len(named) > 1:
+        between = PlanStep(
+            "irs_get_migration_flows",
+            f"Moves between {named[0]} and the others",
+            {"state": named[0], "other_states": named[1:], **when},
+        )
+        return (between, totals)
+    one = {"years": years[-1:]} if years else {}
+    return (
+        totals,
+        PlanStep(
+            "irs_get_migration_flows",
+            "Where those who arrived came from",
+            {"state": named[0], "rank_by": "people_in", **one},
+        ),
+        PlanStep(
+            "irs_get_migration_flows",
+            "Where those who left went",
+            {"state": named[0], "rank_by": "people_out", **one},
+        ),
+    )
+
+
+def _in_state(question: str) -> dict[str, Any]:
+    """The state, if the question names one and only one."""
+    states = questions.states(question)
+    return {"state": states[0]} if len(states) == 1 else {}
+
+
+def _bank_failures(question: str) -> tuple[PlanStep, ...]:
+    arguments = _in_state(question)
+    years = questions.years(question)
+    if years:
+        arguments |= {"start_year": years[0], "end_year": years[-1]}
+    return (
+        PlanStep("fdic_get_failures", "Failures by year, and each bank", arguments),
+    )
+
+
+def _banks(question: str) -> tuple[PlanStep, ...]:
+    state = _in_state(question)
+    return (
+        PlanStep(
+            "fdic_get_industry",
+            "How many banks there are, with their assets, deposits and profits. "
+            "`frequency` year goes back to 1934, for commercial banks",
+            state,
+        ),
+        PlanStep(
+            "fdic_search_banks",
+            "The largest banks. For one bank, add its `name`, then pass its number to "
+            "fdic_get_bank_financials",
+            state,
+        ),
+    )
+
+
+def _bank_deposits(question: str) -> tuple[PlanStep, ...]:
+    national = PlanStep(
+        "fdic_get_industry",
+        "Deposits and branches of all commercial banks, by year",
+        {"frequency": "year"},
+    )
+    places = tuple(
+        PlanStep(
+            "fdic_get_local_deposits",
+            "Deposits, branches and market shares. Add `county` for one county",
+            {"state": state},
+        )
+        for state in questions.states(question)
+    )
+    return places or (national,)
 
 
 def _farm(question: str) -> tuple[PlanStep, ...]:
@@ -585,6 +802,47 @@ TOPICS = (
         _population,
     ),
     Topic(
+        "Moves between states, from tax returns",
+        (
+            "migration",
+            "state-to-state",
+            "moving to",
+            "moving from",
+            "moving out",
+            "moved from",
+            "moved out",
+            "people moving",
+            "people moved",
+            "people move",
+            "people leaving",
+            "people leave",
+            "people left",
+            "taxpayers leaving",
+            *(f"leaving {name.lower()}" for name in STATES.values()),
+        ),
+        (),
+        (
+            (
+                "The IRS counts people on tax returns filed two years in a row, not all "
+                "movers. Its figures differ from the Census estimates of domestic "
+                "migration: name the source and never mix the two."
+            ),
+            (
+                "Income is what movers reported after the move. Do not call it income "
+                "that one state lost or another gained."
+            ),
+            (
+                "The counts from 2011-2012 to 2017-2018 jump for reasons other than real "
+                "moves. Do not describe a trend that uses them."
+            ),
+            (
+                "2023-2024 compares the returns filed in 2023 and in 2024. Give both "
+                "years, not one."
+            ),
+        ),
+        _moves,
+    ),
+    Topic(
         "National debt",
         (
             "national debt",
@@ -657,6 +915,37 @@ TOPICS = (
                 "is not over with a full one."
             ),
         ),
+    ),
+    Topic(
+        "Income and tax on tax returns, by state",
+        (
+            "adjusted gross income",
+            "agi",
+            "tax return",
+            "irs",
+            "taxpayer",
+            "tax filer",
+            "federal income tax",
+            "income tax",
+            "millionaire",
+            "average tax rate",
+        ),
+        (),
+        (
+            (
+                "These are tax returns, not households, and many people do not file. "
+                "For household income use the Census figures instead."
+            ),
+            (
+                "Averages here are means, which very high incomes raise. The IRS file "
+                "has no median."
+            ),
+            (
+                "The amounts are for a tax year. The Treasury's receipts are for a "
+                "fiscal year and count money when it is paid, so the two do not match."
+            ),
+        ),
+        _tax_returns,
     ),
     Topic(
         "Interest on the national debt",
@@ -740,6 +1029,290 @@ TOPICS = (
                 "includes appraisals and is not seasonally adjusted, so the two differ."
             ),
         ),
+    ),
+    Topic(
+        "Births and fertility",
+        (
+            "birth",
+            "birth rate",
+            "born",
+            "fertility",
+            "teen birth",
+            "teen pregnancy",
+            "preterm",
+            "premature",
+            "cesarean",
+            "c-section",
+            "low birthweight",
+        ),
+        (
+            PlanStep(
+                "cdc_get_birth_rates",
+                "The general fertility rate by month, for the nation. `topics` has "
+                "rates by age of mother, preterm births and others",
+                {},
+            ),
+            PlanStep(
+                "cdc_get_birth_death_counts",
+                "Number of births by month. `states` takes full state names",
+                {"measure": "births"},
+            ),
+        ),
+        (
+            (
+                "The counts stop well before the rates do. Say which month a count is "
+                "for, and do not present it as current. For newer births by state, "
+                "census_get_population has yearly ones, from July to June."
+            ),
+            "These are provisional figures. Say so.",
+        ),
+    ),
+    Topic(
+        "Deaths and causes of death",
+        (
+            "death",
+            "death rate",
+            "die",
+            "died",
+            "mortality",
+            "cause of death",
+            "causes of death",
+            "heart disease",
+            "cancer",
+            "covid",
+            "overdose",
+            "drug overdose",
+            "suicide",
+            "homicide",
+            "gun death",
+        ),
+        (
+            PlanStep(
+                "cdc_get_deaths",
+                "Number of deaths by month, all causes. `states` takes full state "
+                "names, and `frequency` can be 'year'",
+                {},
+            ),
+            PlanStep(
+                "cdc_get_death_rates",
+                "National death rates by month. Name the causes in `causes`",
+                {},
+            ),
+            PlanStep(
+                "cdc_get_state_death_rates",
+                "Death rates for every state. Name the causes in `causes`",
+                {},
+            ),
+            PlanStep(
+                "cdc_get_leading_causes",
+                "Final deaths for the ten leading causes, 1999 to 2017",
+                {},
+            ),
+        ),
+        (
+            "All but the 1999 to 2017 figures are provisional. Say so.",
+            (
+                "Compare places and years with the rates adjusted for age, not with the "
+                "number of deaths."
+            ),
+            "Do not add causes: some deaths are counted under two of them.",
+        ),
+    ),
+    Topic(
+        "Infant and maternal mortality",
+        (
+            "infant mortality",
+            "infant death",
+            "baby death",
+            "neonatal",
+            "sids",
+            "maternal mortality",
+            "maternal death",
+        ),
+        (
+            PlanStep(
+                "cdc_get_infant_maternal_mortality",
+                "Infant mortality by month, for the nation",
+                {"kind": "infant"},
+            ),
+            PlanStep(
+                "cdc_get_infant_maternal_mortality",
+                "Maternal mortality by month, for the nation",
+                {"kind": "maternal"},
+            ),
+        ),
+        ("These are provisional figures. Say so.",),
+    ),
+    Topic(
+        "Green cards and naturalizations",
+        (
+            "green card",
+            "permanent resident",
+            "permanent residence",
+            "permanent residency",
+            "naturalization",
+            "naturalized",
+            "naturalize",
+            "new citizen",
+            "became citizens",
+            "become citizens",
+            "us citizenship",
+            "immigration",
+        ),
+        (),
+        (
+            (
+                "These count people who got the status in a fiscal year, by country of "
+                "birth. For how many immigrants live in the US, use the ACS."
+            ),
+            (
+                "The newest figures are for fiscal 2024. Say so if the question asks "
+                "about a later year, and do not estimate it."
+            ),
+        ),
+        _immigration,
+    ),
+    Topic(
+        "Border encounters",
+        (
+            "border encounter",
+            "encounter",
+            "apprehension",
+            "border patrol",
+            "border crossing",
+            "crossed the border",
+            "cross the border",
+            "illegal crossing",
+            "southwest border",
+            "southern border",
+            "northern border",
+            "mexican border",
+            "mexico border",
+            "canadian border",
+            "canada border",
+            "migrant",
+            "title 42",
+            "cbp",
+        ),
+        (),
+        (
+            (
+                "An encounter is an event, not a person, and not an entry into the "
+                "country. Do not call the figure a number of migrants."
+            ),
+            (
+                "The newest fiscal year is usually incomplete. Compare it with "
+                "same_months_year_earlier, never with a full year."
+            ),
+        ),
+        _encounters,
+    ),
+    Topic(
+        "Disasters and federal disaster aid",
+        (
+            "disaster",
+            "fema",
+            "fema pay",
+            "fema paid",
+            "fema aid",
+            "disaster aid",
+            "disaster relief",
+            "hurricane",
+            "tropical storm",
+            "wildfire",
+            "tornado",
+            "tornadoes",
+            "flood",
+            "flooding",
+            "earthquake",
+            "emergency declaration",
+            "hazard mitigation",
+        ),
+        (),
+        (
+            (
+                "The amounts are FEMA's aid to date for the disasters declared in each "
+                "year. They are not the damage caused, nor all federal aid."
+            ),
+            (
+                "Count declarations, not events: a storm has one in each state it hit. A "
+                "year not over, or one with COVID-19 (2020), does not compare with others."
+            ),
+            "FEMA requires the notice in provenance: pass it on with the figures.",
+        ),
+        _disasters,
+    ),
+    Topic(
+        "Bank failures",
+        (
+            "bank failure",
+            "failed bank",
+            "bank fail",
+            "bank failed",
+            "banks failed",
+            "how many banks failed",
+            "bank collapse",
+            "bank collapsed",
+            "banks collapsed",
+            "bank closure",
+            "banking crisis",
+            "bank run",
+            "savings and loan crisis",
+            "silicon valley bank",
+        ),
+        (),
+        (
+            (
+                "Say whether you count failures only, or also banks that got assistance "
+                "and stayed open (include_assistance)."
+            ),
+            "The loss is an estimate of what the insurance fund lost, not depositors.",
+        ),
+        _bank_failures,
+    ),
+    Topic(
+        "Banks: number, size and profits",
+        (
+            "number of banks",
+            "how many banks",
+            "largest bank",
+            "biggest bank",
+            "banking industry",
+            "banking sector",
+            "banking system",
+            "commercial bank",
+            "savings institution",
+            "bank asset",
+            "bank profit",
+            "bank earnings",
+            "bank loan",
+            "uninsured deposit",
+            "fdic",
+        ),
+        (),
+        (
+            (
+                "FDIC's figures are for banks, not for the holding companies that own "
+                "them. JPMorgan Chase & Co. is larger than JPMorgan Chase Bank."
+            ),
+            (
+                "A state's total covers the banks with their head office there, with all "
+                "their business elsewhere. It is not the banking done in the state."
+            ),
+        ),
+        _banks,
+    ),
+    Topic(
+        "Bank deposits and branches by place",
+        ("bank deposit", "bank branch", "bank branches", "local bank"),
+        (),
+        (
+            (
+                "Banks choose the office where they book deposits, so a place with a "
+                "large head office shows more than its people have saved."
+            ),
+        ),
+        _bank_deposits,
     ),
     Topic(
         "Food prices",
@@ -847,6 +1420,27 @@ TOPICS = (
 
 NOT_COVERED = (
     Gap(
+        "Life expectancy",
+        ("life expectancy",),
+        "National Center for Health Statistics (CDC)",
+        "https://www.cdc.gov/nchs/",
+    ),
+    Gap(
+        "Deportations, asylum, refugees and the unauthorized population",
+        (
+            "deportation",
+            "deported",
+            "deport",
+            "asylum",
+            "asylee",
+            "refugee",
+            "undocumented",
+            "unauthorized immigrant",
+        ),
+        "Department of Homeland Security",
+        "https://ohss.dhs.gov/topics/immigration",
+    ),
+    Gap(
         "Minimum wage (the wage series here are averages, not the legal minimum)",
         ("minimum wage",),
         "Department of Labor",
@@ -906,6 +1500,12 @@ NOT_COVERED = (
         ("mortgage",),
         "Freddie Mac",
         "https://www.freddiemac.com/pmms",
+    ),
+    Gap(
+        "Credit unions",
+        ("credit union",),
+        "National Credit Union Administration",
+        "https://ncua.gov/analysis",
     ),
     Gap(
         "The bank prime rate and the discount rate",

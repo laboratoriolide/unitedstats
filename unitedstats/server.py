@@ -15,14 +15,19 @@ from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
 from unitedstats.calc.tools import calc_difference_test
+from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
 from unitedstats.core import cache
 from unitedstats.core.messages import ClearErrorsMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
+from unitedstats.dhs import tools as dhs
 from unitedstats.ers import tools as ers
+from unitedstats.fdic import tools as fdic
+from unitedstats.fema import tools as fema
 from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
+from unitedstats.irs import tools as irs
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -32,11 +37,14 @@ mcp = FastMCP(
     "UnitedStats",
     instructions=(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
-        "prices), the Census Bureau, the New York Fed (overnight interest rates), "
-        "the Federal Reserve Board (industrial production, consumer credit), "
-        "the Treasury (federal debt and budget), the Federal Housing Finance "
-        "Agency (house prices) and the USDA Economic Research Service (food prices, "
-        "farm income, food insecurity). Start with "
+        "prices), the Census Bureau, the New York Fed (overnight interest rates), the "
+        "Federal Reserve Board (industrial production, consumer credit), the Treasury "
+        "(federal debt and budget), the Federal Housing Finance Agency (house "
+        "prices), the CDC (births and deaths), Homeland Security (green cards, "
+        "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
+        "Internal Revenue Service (income, tax and moves between states, from tax "
+        "returns), the FDIC (banks and bank failures) and the USDA Economic Research "
+        "Service (food prices, farm income, food insecurity). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -56,6 +64,13 @@ for function in (
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
+    cdc.cdc_get_birth_rates,
+    cdc.cdc_get_death_rates,
+    cdc.cdc_get_infant_maternal_mortality,
+    cdc.cdc_get_birth_death_counts,
+    cdc.cdc_get_deaths,
+    cdc.cdc_get_state_death_rates,
+    cdc.cdc_get_leading_causes,
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,
@@ -72,8 +87,21 @@ for function in (
     fhfa.fhfa_search_places,
     fhfa.fhfa_get_house_prices,
     fhfa.fhfa_rank_house_prices,
+    fdic.fdic_search_banks,
+    fdic.fdic_get_bank_financials,
+    fdic.fdic_get_industry,
+    fdic.fdic_get_failures,
+    fdic.fdic_get_local_deposits,
     frb.frb_search_series,
     frb.frb_get_series,
+    dhs.dhs_get_immigration,
+    dhs.dhs_get_green_card_classes,
+    dhs.dhs_get_border_encounters,
+    fema.fema_get_disaster_totals,
+    fema.fema_search_disasters,
+    irs.irs_get_state_income,
+    irs.irs_get_state_migration,
+    irs.irs_get_migration_flows,
     ers.ers_get_food_prices,
     ers.ers_get_food_price_forecasts,
     ers.ers_search_farm_series,
