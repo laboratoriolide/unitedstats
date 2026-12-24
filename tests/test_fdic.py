@@ -145,6 +145,11 @@ def test_old_failures_have_no_loss_and_no_buyer():
     assert (bank.acquirer, bank.cert, bank.loss_as_of) == (None, None, None)
 
 
+def test_failures_of_one_name_and_day_keep_one_order():
+    result = run("fdic_get_failures", start_year=2014, end_year=2014)
+    assert [b.cert for b in result.banks] == [10450, 21793]
+
+
 def test_failures_limit_caps_the_list_and_not_the_counts():
     result = run("fdic_get_failures", start_year=2023, limit=1)
     assert (result.total, len(result.banks)) == (4, 1)

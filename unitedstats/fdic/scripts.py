@@ -235,12 +235,12 @@ FAILURES = {
 FAILURES_PY = """
 data = data.with_columns(
     date=pl.col("date").str.to_date("%m/%d/%Y"), kind=pl.col("kind").str.to_lowercase()
-).sort(["date", "name"], descending=[True, False])
+).sort(["date", "name", "cert"], descending=[True, False, False])
 """
 FAILURES_R = """
 data <- data |>
   mutate(date = as.Date(date, "%m/%d/%Y"), kind = tolower(kind)) |>
-  arrange(desc(date), name)
+  arrange(desc(date), name, coalesce(cert, 0))
 """
 
 

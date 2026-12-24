@@ -30,7 +30,12 @@ CASES = [
     ("fdic_get_industry", {"frequency": "year", "start": "1934"}, "rows"),
     (
         "fdic_get_failures",
-        {"start_year": 2007, "include_assistance": True, "limit": 500},
+        {
+            "start_year": 2008,
+            "end_year": 2012,
+            "include_assistance": True,
+            "limit": 500,
+        },
         "banks",
     ),
     ("fdic_get_local_deposits", {"state": "TX", "limit": 500}, "banks"),

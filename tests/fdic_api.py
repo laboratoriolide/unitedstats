@@ -78,6 +78,9 @@ FAILURES = [
              1435, 1064, None, "0"),
     _failure("CITIBANK", 7213, "NV", "11/23/2008", "ASSISTANCE", "A/A",
              1207007000, 780000000, 0, ""),
+    # Two banks of one name failed on one day. The amounts are made up.
+    _failure("VALLEY BANK", 21793, "FL", "6/20/2014", "FAILURE", "PA", 2, 2, 2, "B"),
+    _failure("VALLEY BANK", 10450, "IL", "6/20/2014", "FAILURE", "PA", 1, 1, 1, "A"),
     _failure("SILICON VALLEY BANK", 24735, "CA", "3/10/2023", "FAILURE", "PA",
              209026000, 175378000, 18609445.971, "FIRST-CITIZENS BANK & TRUST COMPANY"),
     _failure("SIGNATURE BANK", 57053, "NY", "3/12/2023", "FAILURE", "PA",

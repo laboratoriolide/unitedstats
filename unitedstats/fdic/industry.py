@@ -217,7 +217,8 @@ async def get_failures(
         start_year, end_year, state, include_assistance
     )
     reply = await fetch(request)
-    banks = sorted(map(_failure, reply.rows), key=lambda b: b.name)
+    # Two banks of the same name have failed on the same day.
+    banks = sorted(map(_failure, reply.rows), key=lambda b: (b.name, b.cert or 0))
     banks.sort(key=lambda b: b.date, reverse=True)
     by_year: dict[int, list[Failure]] = {y: [] for y in range(last, first - 1, -1)}
     for bank in banks:
