@@ -50,6 +50,7 @@ async def fema_search_disasters(
     """List disasters declared by FEMA, each with its date, state and aid.
 
     `query` is part of the name, such as 'Helene', or a disaster number, such as '4827'.
+    Names of storms repeat over the years, so give the year too.
     order_by 'largest' puts the disasters with the most aid first.
     Keywords: hurricane, wildfire, flood, tornado, earthquake, storm, COVID-19, major
     disaster declaration, most expensive disasters, which disasters hit a state.
