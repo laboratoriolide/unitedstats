@@ -80,6 +80,7 @@ Clients send the token as `Authorization: Bearer choose-a-secret`. The image doe
 | `UNITEDSTATS_PROXY_HOPS` | `0` | Proxies in front that add the caller's address to `X-Forwarded-For`. Azure Container Apps is `1` |
 | `UNITEDSTATS_ALLOWED_ORIGINS` | none | Websites whose pages may call the server, separated by commas |
 | `UNITEDSTATS_TOOL_TIMEOUT` | `120` | Seconds a tool may run. Applies to local use too |
+| `UNITEDSTATS_CACHE_MB` | `256` | Memory for downloaded data, in MB. Applies to local use too |
 
 Behind a proxy, set `UNITEDSTATS_PROXY_HOPS`. Without it every caller looks like the proxy, and all of them share one limit. A value that is too high lets callers choose their own address and avoid the limit.
 

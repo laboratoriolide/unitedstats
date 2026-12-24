@@ -27,6 +27,8 @@ class Settings:
     # Websites whose pages may call the server from a browser.
     allowed_origins: tuple[str, ...] = ()
     tool_timeout: int = 120
+    # Memory for data already downloaded.
+    cache_mb: int = 256
 
 
 def _number(
@@ -70,4 +72,5 @@ def read(env: Mapping[str, str] = os.environ) -> Settings:
         tool_timeout=_number(
             env, "UNITEDSTATS_TOOL_TIMEOUT", Settings.tool_timeout, 5, 1_800
         ),
+        cache_mb=_number(env, "UNITEDSTATS_CACHE_MB", Settings.cache_mb, 1, 65_536),
     )
