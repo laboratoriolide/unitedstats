@@ -54,6 +54,8 @@ def test_three_entry_tools():
         ("home prices in Miami", "fhfa_get_house_prices"),
         ("where did home prices rise the most", "fhfa_rank_house_prices"),
         ("metro area code", "fhfa_search_places"),
+        ("disaster aid by state", "fema_get_disaster_totals"),
+        ("which hurricanes hit Florida", "fema_search_disasters"),
     ],
 )
 def test_search_finds_tools(query, expected):

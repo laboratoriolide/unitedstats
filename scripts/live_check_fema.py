@@ -1,31 +1,154 @@
-import json,urllib.request,time
-from collections import Counter,defaultdict
-A={"User-Agent":"unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"}
-D={}
-for e in("FemaWebDisasterDeclarations","FemaWebDisasterSummaries"):
-    u=f"https://www.fema.gov/api/open/v1/{e}?$top=10000&$count=true".replace("$","%24")
-    t=time.time();r=urllib.request.urlopen(urllib.request.Request(u,headers=A),timeout=120);b=r.read()
-    j=json.loads(b);D[e]=j[e];print(e,r.status,len(b),round(time.time()-t,1),json.dumps(j["metadata"]))
-    R=j[e];print("rows",len(R),"unique",len({x["disasterNumber"] for x in R}))
-    for k in R[0]:
-        v=[x.get(k) for x in R]; n=sum(a is None for a in v)
-        print(k,Counter(type(a).__name__ for a in v),"min/max",min((a for a in v if a is not None),default=None),max((a for a in v if a is not None),default=None))
-    print(json.dumps(R[-2:]))
-d,s=D.values()
-for k in("declarationType","incidentType","stateName","stateCode","region"):print(k,Counter(repr(x[k]) for x in d))
-N={x["disasterNumber"]:x for x in d}
-print("orphans",[x for x in s if x["disasterNumber"] not in N][:20])
-c=Counter(x["disasterNumber"] for x in d);print("dups",[x for x in d if c[x["disasterNumber"]]>1][:6])
-c=Counter(x["disasterNumber"] for x in s);print("dups",[x for x in s if c[x["disasterNumber"]]>1][:6])
-S={x["disasterNumber"]:x for x in s}
-F=["totalNumberIaApproved","totalAmountIhpApproved","totalAmountHaApproved","totalAmountOnaApproved","totalObligatedAmountPa","totalObligatedAmountHmgp"]
-Y=defaultdict(lambda:defaultdict(float));C=defaultdict(Counter)
-for x in d:
-    y=x["declarationDate"][:4];C[y][x["declarationType"]]+=1;C[y]["has"]+=x["disasterNumber"] in S
-    for f in F:
-        v=S.get(x["disasterNumber"],{}).get(f)
-        if v is not None:Y[y][f]+=float(v);C[y][f]+=1
-for y in sorted(C):print(y,dict(C[y]),{k:round(v) for k,v in Y[y].items()})
-for n in(1603,4827,4332,4339,4337,1577,4673):print(json.dumps(N.get(n)),json.dumps(S.get(n)))
-print([ (x["stateCode"],x["stateName"]) for x in d if x["stateName"]!=x["stateName"].strip()][:5])
-print("SAMPLE",json.dumps([S.get(n) for n in(1,91,3000,5000,2000)]),json.dumps([N.get(n) for n in(1,91,3000,5000,2000)]))
+"""Call FEMA for real: the tools, then the scripts reproduce_code writes.
+
+It compares the tools with two other OpenFEMA datasets, checks that the totals add up,
+and compares what the Python and R scripts return with the tools. It exits with an
+error if anything differs. It makes few requests, one at a time.
+"""
+
+import asyncio
+import csv
+import math
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+from unitedstats.core.http import get_json
+from unitedstats.fema import client, tools
+from unitedstats.fema.constants import DECLARATION_TYPES
+from unitedstats.reproduce.tools import reproduce_code
+
+SAVE = {
+    "python": '\ndata.write_csv("out.csv", null_value="NA")\n',
+    "r": '\nwrite.csv(data, "out.csv", row.names = FALSE)\n',
+}
+RUNNER = {"python": sys.executable, "r": "Rscript"}
+CASES = [
+    ("fema_get_disaster_totals", {}),
+    ("fema_get_disaster_totals", {"group_by": ["state"], "start_year": 2003}),
+    (
+        "fema_search_disasters",
+        {"query": "helene", "order_by": "largest", "limit": 200},
+    ),
+]
+OTHER = "https://www.fema.gov/api/open/"
+SHORT = {"DR": "Major Disaster", "EM": "Emergency", "FM": "Fire Management"}
+problems: list[str] = []
+
+
+def check(what: str, found: float, wanted: float, tolerance: float = 0) -> None:
+    print(f"{what}: {found:,.2f} against {wanted:,.2f}")
+    if abs(found - wanted) > tolerance:
+        problems.append(f"{what} is {found:,.2f}, not {wanted:,.2f}")
+
+
+async def other(entity: str, **params: str) -> list[dict]:
+    query = {f"${k}": v for k, v in params.items()} | {
+        "$top": "10000",
+        "$count": "true",
+    }
+    reply = await get_json(OTHER + entity, query)
+    rows = reply[entity.split("/")[1]]
+    if len(rows) != reply["metadata"]["count"]:
+        problems.append(f"{entity} was cut at {len(rows)} rows")
+    return rows
+
+
+async def compare_datasets() -> None:
+    # The list of declared areas, from which the disasters of 2024 are counted again.
+    areas = await other(
+        "v2/DisasterDeclarationsSummaries",
+        select="disasterNumber,declarationType,state",
+        filter="declarationDate ge '2024-01-01T00:00:00.000Z' and "
+        "declarationDate lt '2025-01-01T00:00:00.000Z'",
+    )
+    kinds = Counter(
+        DECLARATION_TYPES[SHORT[kind]]
+        for _, kind in {(a["disasterNumber"], a["declarationType"]) for a in areas}
+    )
+    row = (await tools.fema_get_disaster_totals(start_year=2024, end_year=2024)).rows[0]
+    check("Major disasters, 2024", row.major_disasters, kinds["major_disaster"])
+    check("Emergencies, 2024", row.emergencies, kinds["emergency"])
+    check("Fires, 2024", row.fires, kinds["fire"])
+
+    # Mitigation grants have a dataset of their own.
+    grants = await other(
+        "v2/HazardMitigationGrantProgramDisasterSummaries",
+        filter="disasterNumber eq 1603",
+    )
+    print(grants)
+    katrina = (await tools.fema_search_disasters(query="1603")).disasters[0]
+    print(katrina)
+
+
+async def adds_up() -> None:
+    data = await client.load()
+    whole = (await tools.fema_get_disaster_totals(group_by=[])).rows[0]
+    check("Declarations", whole.declarations, len(data.disasters))
+    for group in ("year", "state", "incident_type"):
+        rows = (await tools.fema_get_disaster_totals(group_by=[group])).rows
+        check(
+            f"Aid by {group}",
+            sum(r.total_assistance or 0 for r in rows),
+            whole.total_assistance or 0,
+            1,
+        )
+        check(
+            f"Disasters by {group}",
+            sum(r.declarations for r in rows),
+            whole.declarations,
+        )
+    first = min(d.declared for d in data.disasters if d.public_assistance)
+    print("First declaration with Public Assistance:", first)
+    first = min(d.declared for d in data.disasters if d.individual_assistance)
+    print("First declaration with Individual Assistance:", first)
+
+
+def script_rows(tool: str, arguments: dict, language: str) -> list[dict[str, str]]:
+    code = reproduce_code(tool, arguments, language).scripts[0].code
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "script"
+        path.write_text(code + SAVE[language])
+        subprocess.run(
+            [RUNNER[language], str(path)],
+            cwd=folder,
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        with open(Path(folder) / "out.csv") as file:
+            return list(csv.DictReader(file))
+
+
+def same(text: str, value: str | float | None) -> bool:
+    if value is None or isinstance(value, str):
+        return text == (value or "NA")
+    # R writes 15 digits.
+    return math.isclose(float(text), value, rel_tol=1e-14, abs_tol=0.02)
+
+
+async def main() -> None:
+    await compare_datasets()
+    await adds_up()
+    for tool, arguments in CASES:
+        result = await getattr(tools, tool)(**arguments)
+        wanted = [
+            r.model_dump() for r in getattr(result, "rows", None) or result.disasters
+        ]
+        print(*wanted[:12], result.citation, *result.warnings, sep="\n")
+        for language in RUNNER:
+            await asyncio.sleep(2)
+            rows = script_rows(tool, arguments, language)
+            print(f"{tool} {arguments} {language}: {len(rows)} rows")
+            if len(rows) != len(wanted) or not all(
+                same(text, tool_row[name])
+                for row, tool_row in zip(rows, wanted, strict=True)
+                for name, text in row.items()
+            ):
+                problems.append(f"the {language} script of {tool} {arguments} differs")
+    if problems:
+        sys.exit("FAILED:\n" + "\n".join(problems))
+    print("OK")
+
+
+asyncio.run(main())

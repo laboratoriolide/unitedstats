@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, and the house price index of the Federal Housing Finance Agency (FHFA), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), and disasters and disaster aid from the Federal Emergency Management Agency (FEMA), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -42,6 +42,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
 | `frb_get_series` | Returns observations for those series, with a citation |
+| `fema_get_disaster_totals` | Counts the disasters FEMA declared and adds up its aid, by year, state or type |
+| `fema_search_disasters` | Lists disasters with their date, state and aid, by name or by size |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -141,6 +143,22 @@ This product uses FHFA data but is neither endorsed nor certified by FHFA.
 - The first call for G.17 downloads about 9 MB. Results are cached for six hours.
 - The discontinued G.17 series on electric power use are left out.
 - The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
+
+## FEMA disasters
+
+The tools join two [OpenFEMA](https://www.fema.gov/about/openfema) datasets, which need no key: Disaster Declarations and Disaster Summaries, both `FEMA Web`, version 1. Results are cached for six hours.
+
+| Data | Complete from |
+|---|---|
+| Major disasters and emergencies declared, by state and type of incident | 1953 |
+| Public Assistance and Hazard Mitigation, obligated | 1999 |
+| Individual Assistance, approved | 2003 |
+
+- Amounts are totals to date for the disasters declared in each year, not what was spent in it.
+- Flood insurance, SBA loans and the aid of other agencies are not covered, nor are figures by county.
+- The [OpenFEMA terms](https://www.fema.gov/about/openfema/terms-conditions) bind whoever uses the API. They allow statistics and reporting, and ask users to indemnify FEMA and to destroy their copies if it requests so. The archive below therefore keeps none.
+
+This product uses the Federal Emergency Management Agency's OpenFEMA API, but is not endorsed by FEMA. The Federal Government or FEMA cannot vouch for the data or analyses derived from these data after the data have been retrieved from the Agency's website(s).
 
 ## Past versions of figures
 

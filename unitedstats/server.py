@@ -16,6 +16,7 @@ from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
 from unitedstats.calc.tools import calc_difference_test
 from unitedstats.census import tools as census
+from unitedstats.fema import tools as fema
 from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
 from unitedstats.nyfed import tools as nyfed
@@ -29,8 +30,8 @@ mcp = FastMCP(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
         "prices), the Census Bureau, the New York Fed (overnight interest rates), "
         "the Federal Reserve Board (industrial production, consumer credit), "
-        "the Treasury (federal debt and budget) and the Federal Housing Finance "
-        "Agency (house prices). Start with "
+        "the Treasury (federal debt and budget), the Federal Housing Finance "
+        "Agency (house prices) and FEMA (disasters and disaster aid). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -67,6 +68,8 @@ for function in (
     fhfa.fhfa_rank_house_prices,
     frb.frb_search_series,
     frb.frb_get_series,
+    fema.fema_get_disaster_totals,
+    fema.fema_search_disasters,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
