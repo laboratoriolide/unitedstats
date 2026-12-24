@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), and temperature and precipitation from NOAA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, and temperature and precipitation from NOAA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -44,6 +44,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `treasury_get_budget_breakdown` | Returns receipts by source and outlays by function |
 | `treasury_get_interest_rates` | Returns the average interest rate on the debt, by type of security |
 | `treasury_get_interest_expense` | Returns the interest paid on the debt, by month or fiscal year |
+| `usaspending_get_awards` | Returns federal contracts, grants and other awards by year, quarter or month, for an agency, state or country |
+| `usaspending_rank_awards` | Ranks agencies, states or countries by the federal awards of one fiscal year |
 | `fhfa_search_places` | Finds the code of a metro, state or census division in the FHFA House Price Index |
 | `fhfa_get_house_prices` | Returns the index for the US, states or metros, with its changes |
 | `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
@@ -67,6 +69,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
+| `export_excel` | Puts the result of a data tool in an Excel workbook, with a sheet for its sources |
 
 ## Run it
 
@@ -103,8 +106,15 @@ Clients send the token as `Authorization: Bearer choose-a-secret`. The image doe
 | `UNITEDSTATS_ALLOWED_ORIGINS` | none | Websites whose pages may call the server, separated by commas |
 | `UNITEDSTATS_TOOL_TIMEOUT` | `120` | Seconds a tool may run. Applies to local use too |
 | `UNITEDSTATS_CACHE_MB` | `256` | Memory for downloaded data, in MB. Applies to local use too |
+| `UNITEDSTATS_MAX_ANSWER_KB` | `100` | Largest answer, in KB. A larger one is refused with advice on how to narrow it. Applies to local use too |
+| `UNITEDSTATS_PUBLIC_URL` | the address called | Start of the download links for Excel files. Set it behind a proxy, as in `https://stats.example.org` |
+| `UNITEDSTATS_EXPORT_DIR` | none | Local use only: the folder where `export_excel` saves its files. Without it the tool is off |
+
+[docs/azure.md](docs/azure.md) has the steps and the cost of hosting it on Azure.
 
 Behind a proxy, set `UNITEDSTATS_PROXY_HOPS`. Without it every caller looks like the proxy, and all of them share one limit. A value that is too high lets callers choose their own address and avoid the limit.
+
+On a web server `export_excel` returns a link that lasts an hour. Anyone who has the link can open the file. It is kept in memory, so it is also lost when the server restarts, and with several copies of the server the link works only on the copy that made it.
 
 A wrong value stops the server at start, with the reason. The logs name the tool that failed, not what was asked.
 
@@ -185,6 +195,21 @@ The Treasury tools read the [Fiscal Data](https://fiscaldata.treasury.gov/) API,
 | Interest expense | May 2010 |
 
 Each Monthly Treasury Statement revises earlier months. The tools use the newest statement that prints a period; `treasury_get_budget` also takes an older `statement`, so the archive below does not need copies.
+
+## Federal awards
+
+The tools read the [USAspending.gov API](https://api.usaspending.gov/docs/endpoints), which needs no key. Results are cached for six hours.
+
+- Awards start in fiscal 2008. The API's search does not take earlier dates.
+- Amounts are obligations: what agencies committed to pay, less what they cancelled. They are not outlays and do not match the federal budget.
+- A place can be where the money is used or where the recipient is. In fiscal 2025 that was $125 million against $67 million for Ecuador (read on 2026-12-24).
+- Medicare is recorded in a few states, such as Minnesota and North Dakota, so state totals are not what residents receive.
+- Defense contracts appear 90 days late.
+- Flood insurance adds up to $1.3 trillion a year to "other" awards in fiscal 2009 to 2013.
+- The tools give totals only. They do not name recipients.
+- USAspending.gov keeps correcting past years, and the archive below does not keep its earlier figures.
+
+The names of agencies, states and countries are in `unitedstats/usaspending/places.py`. The "Live USAspending check" workflow says when they change.
 
 ## FHFA house prices
 

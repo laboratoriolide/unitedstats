@@ -1,0 +1,25 @@
+name: Server is up
+
+# Asks the hosted server a question every hour, as a client would. /health alone can
+# pass while the tools are broken. Skipped until the variable SERVER_URL exists.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ask:
+    if: vars.SERVER_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          URL: ${{ vars.SERVER_URL }}
+        run: |
+          curl -fsS --retry 2 --retry-all-errors --max-time 60 -o answer.json "$URL/mcp" \
+            -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"plan_query","arguments":{"question":"unemployment rate"}}}'
+          grep -q bls_get answer.json
