@@ -4,10 +4,10 @@ from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, Field, field_validator
 
+from unitedstats.answer_check.periods import PATTERN, is_real
 from unitedstats.core.models import Provenance
 
 NUMBER = re.compile(r"[+-]?(\d+|\d{1,3}(,\d{3})+)?(\.\d+)?")
-PERIOD = r"^\d{4}(-(0[1-9]|1[0-2]|Q[1-4]|H[12]))?$"
 
 Measure = Literal[
     "level",
@@ -22,6 +22,8 @@ Check = Literal[
     "unit",
     "seasonal_adjustment",
     "geography",
+    "margin_of_error",
+    "period",
     "newer_period",
     "not_published",
     "series",
@@ -38,6 +40,23 @@ def clean_number(text: str) -> str:
     return text.replace(",", "")
 
 
+SERIES_IDS = (
+    "bls: the BLS ID, such as LNS14000000. "
+    "census: 'acs1/B19013_001/Texas' (1-year ACS) or 'acs5/...' (5-year); "
+    "'trade/balance/Ecuador' (or exports, imports); 'population/population/Texas' (or "
+    "change, percent_change, births, deaths, natural_change, international_migration, "
+    "domestic_migration, net_migration); 'report/1/Median income/All households' "
+    "(table, column, row or section of the income report). "
+    "nyfed: 'SOFR', 'EFFR' or another rate; 'EFFR/target_low', 'EFFR/target_high'. "
+    "treasury: 'debt/total' (or held_by_public, intragovernmental); 'budget/deficit' "
+    "(or receipts, outlays); 'breakdown/outlays/Net Interest'; 'rates/Treasury Bills'; "
+    "'interest/total' (or public_issues, government_accounts). "
+    "fhfa: 'purchase-only/TX', index and place; add -nsa to the index if it is not "
+    "seasonally adjusted. "
+    "frb: the series name, such as IP.B50001.S."
+)
+
+
 class CitedFigure(BaseModel):
     """One figure the answer reports, and the series it comes from."""
 
@@ -47,13 +66,18 @@ class CitedFigure(BaseModel):
         "written. Null if the answer says the figure is not published."
     )
     period: str = Field(
-        pattern=PERIOD,
-        description="Reference period: '2026-11', '2026-Q3', '2026-H1' or '2026'.",
+        pattern=PATTERN,
+        description="Reference period: '2026-11', '2026-Q3', '2026-H1', '2026', "
+        "'2026-11-30' for a day, 'FY2026' for a federal fiscal year, or '2020-2024' "
+        "for a 5-year ACS estimate.",
     )
     series_id: str | None = Field(
-        default=None, description="The agency's series ID, such as LNS14000000."
+        default=None, description="Which series, written by source. " + SERIES_IDS
     )
-    source: str = Field(default="bls", description="Agency: 'bls'.")
+    source: str = Field(
+        default="bls",
+        description="'bls', 'census', 'nyfed', 'treasury', 'fhfa' or 'frb'.",
+    )
     unit: str | None = Field(
         default=None,
         description="As written: 'percent', 'jobs', 'million jobs', 'dollars'. A "
@@ -71,8 +95,19 @@ class CitedFigure(BaseModel):
     geography: str | None = Field(
         default=None, description="The place the figure is for, such as 'Texas'."
     )
+    margin_of_error: str | int | float | None = Field(
+        default=None,
+        description="As written next to the value, in the same unit, without the ±.",
+    )
 
-    @field_validator("value")
+    @field_validator("period")
+    @classmethod
+    def _real(cls, period: str) -> str:
+        if not is_real(period):
+            raise ValueError(f"{period} is not a real date.")
+        return period
+
+    @field_validator("value", "margin_of_error")
     @classmethod
     def _readable(cls, value: str | float | None) -> str | float | None:
         if value is not None:
@@ -108,6 +143,9 @@ class ReadObservation(NamedTuple):
     value: float | None
     preliminary: bool = False
     footnotes: tuple[str, ...] = ()
+    margin_of_error: float | None = None
+    # What it covers when the period is not over, such as "January to October".
+    partial: str | None = None
 
 
 class ReadSeries(NamedTuple):
@@ -117,13 +155,25 @@ class ReadSeries(NamedTuple):
     units: str | None = None
     seasonally_adjusted: bool | None = None
     adjusted_twin: str | None = None  # the adjusted version of an unadjusted series
-    national: bool | None = None
+    place: str | None = None  # "United States", or the place's name
+    # Whether a year without its own figure is the average of its months or quarters.
+    yearly_average: bool = False
+    # Whether each period has its own sample, so a change can be tested.
+    separate_samples: bool = False
+
+
+class Wanted(NamedTuple):
+    periods: set[str]  # the ones cited
+    changes: bool  # whether the periods they are compared with are needed too
 
 
 class Reading(NamedTuple):
-    series: dict[str, ReadSeries]  # by the ID asked for; without the ones not found
+    # Each by the ID asked for. An ID is in one of the three.
+    series: dict[str, ReadSeries]
     provenance: list[Provenance]
+    errors: dict[str, str]  # what is wrong with the ID
+    unavailable: dict[str, str]  # why the source could not be read
 
 
-# (series IDs, years needed) -> what the agency publishes now.
-Reader = Callable[[list[str], set[int]], Awaitable[Reading]]
+# Series IDs with their periods -> what the agency publishes now, newest included.
+Reader = Callable[[dict[str, Wanted]], Awaitable[Reading]]
