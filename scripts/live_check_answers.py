@@ -1,0 +1,202 @@
+"""Run check_answer against every agency but BLS, which live_check.py covers.
+
+Figures read on the agencies' own pages must be confirmed, and usual mistakes must be
+caught. Then the newest figure of one series of each kind is read, cited as it is and
+cited 20 percent higher.
+"""
+
+import asyncio
+import sys
+
+from unitedstats.answer_check.periods import parts, period_end
+from unitedstats.answer_check.schemas import CitedFigure, Wanted
+from unitedstats.answer_check.tools import READERS, check_answer
+from unitedstats.census import checks as census
+from unitedstats.census import report
+
+problems: list[str] = []
+
+INCOME = "report/1/Median income/All households"
+ECUADOR = {"source": "census", "series_id": "trade/balance/Ecuador", "period": "2025"}
+ORIGIN = "acs1/B03001_021/United States"
+# Figures and the check each should fail; None is a right figure.
+KNOWN = [
+    (ECUADOR | {"value": "-543.3", "unit": "million"}, None),
+    (ECUADOR | {"value": "543.3", "unit": "million"}, "value"),
+    (
+        {
+            "source": "census",
+            "series_id": "acs1/B19013_001/United States",
+            "value": "84,780",
+            "margin_of_error": "215",
+            "period": "2025",
+        },
+        None,
+    ),
+    (
+        {
+            "source": "census",
+            "series_id": "acs1/B19013_001/United States",
+            "value": "87,460",
+            "period": "2025",
+        },
+        "value",
+    ),
+    (
+        {"source": "census", "series_id": INCOME, "value": "87,460", "period": "2025"},
+        None,
+    ),
+    (
+        {
+            "source": "census",
+            "series_id": ORIGIN,
+            "value": "24,896",
+            "period": "2025",
+            "measure": "change",
+        },
+        None,
+    ),
+    (
+        {
+            "source": "census",
+            "series_id": "population/change/Texas",
+            "value": "188,429",
+            "period": "2026",
+        },
+        None,
+    ),
+    (
+        {
+            "source": "nyfed",
+            "series_id": "SOFR",
+            "value": "5.25",
+            "period": "2019-09-17",
+        },
+        None,
+    ),
+    (
+        {
+            "source": "treasury",
+            "series_id": "debt/total",
+            "value": "40.17",
+            "unit": "trillion dollars",
+            "period": "FY2026",
+        },
+        None,
+    ),
+    (
+        {
+            "source": "treasury",
+            "series_id": "debt/total",
+            "value": "40.17",
+            "unit": "billion dollars",
+            "period": "FY2026",
+        },
+        "scale",
+    ),
+]
+NEWEST = [
+    ("census", "acs5/B19013_001/Harris County, Texas"),
+    ("census", "trade/exports/World"),
+    ("census", "population/births/Harris County, Texas"),
+    ("nyfed", "EFFR"),
+    ("nyfed", "EFFR/target_high"),
+    ("nyfed", "SOFRINDEX"),
+    ("treasury", "debt/total"),
+    ("treasury", "debt/held_by_public"),
+    ("treasury", "budget/receipts"),
+    ("treasury", "breakdown/outlays/Net Interest"),
+    ("treasury", "interest/total"),
+    ("treasury", "rates/Treasury Bills"),
+    ("fhfa", "purchase-only/USA"),
+    ("fhfa", "purchase-only-nsa/TX"),
+    ("fhfa", "all-transactions/CA"),
+    ("frb", "IP.B50001.S"),
+    ("frb", "IP.B50001.N"),
+    ("frb", "DTCTL.M"),
+    ("frb", "DTCTL_N.M"),
+]
+
+
+async def known() -> None:
+    result = await check_answer(
+        "In 2019, 2025 and 2026?", [CitedFigure(**figure) for figure, _ in KNOWN]
+    )
+    print(result.model_dump_json(indent=2, exclude={"provenance"}))
+    wrong = {p.figure: p.check for p in result.problems}
+    for index, (figure, expected) in enumerate(KNOWN):
+        confirmed = index in result.confirmed
+        if wrong.get(index) != expected or confirmed != (expected is None):
+            problems.append(f"{figure} gave {wrong.get(index, 'no verdict')}")
+    if not any("not statistically significant" in n.note for n in result.notes):
+        problems.append("the change in Ecuadorian origin was not flagged")
+
+
+async def newest() -> None:
+    for source, series_id in NEWEST:
+        reading = await READERS[source]({series_id: Wanted(set(), False)})
+        if series_id not in reading.series:
+            problems.append(f"{series_id}: {reading.errors or reading.unavailable}")
+            continue
+        series = reading.series[series_id]
+        for kind in sorted({parts(p).kind for p in series.observations}):
+            period = max(
+                (
+                    p
+                    for p, o in series.observations.items()
+                    if parts(p).kind == kind and o.value is not None and not o.partial
+                ),
+                key=period_end,
+                default=None,
+            )
+            if period is None:
+                print(f"{series_id} {kind}: no full period")
+                continue
+            value = series.observations[period].value
+            print(f"{series_id} {period}: {value} {series.units}, {series.place}")
+            unit = (series.units or "").split(" ")[0]
+            cited = [
+                CitedFigure(
+                    source=source,
+                    series_id=series_id,
+                    period=period,
+                    value=f"{number:.6f}",
+                    unit=unit if unit.endswith("ions") else None,
+                    measure="level",
+                )
+                for number in (value, value * 1.2)
+            ]
+            result = await check_answer("What is it now?", cited)
+            if result.confirmed != [0] or [p.check for p in result.problems] != [
+                "value"
+            ]:
+                problems.append(f"{series_id} {period}: {result.model_dump()}")
+
+
+async def report_tables() -> None:
+    """Every table of the income report must be readable by row and column."""
+    for number in range(1, 13):
+        table = await report.get_report_table(number, None)
+        row = table.rows[0]
+        by_year = census._year_in(row.label) is not None
+        name = (row.section or table.title) if by_year else census._label(row)
+        columns = [census._column(c) for c in table.columns]
+        column = next(name for _, name, margin in columns if not margin)
+        series_id = f"report/{number}/{column}/{name}"
+        reading = await READERS["census"]({series_id: Wanted(set(), False)})
+        found = reading.series.get(series_id)
+        print(series_id, found and dict(list(found.observations.items())[:3]))
+        if found is None:
+            problems.append(f"{series_id}: {reading.errors or reading.unavailable}")
+
+
+async def main() -> None:
+    await known()
+    await newest()
+    await report_tables()
+    if problems:
+        sys.exit("FAILED:\n" + "\n".join(problems))
+    print("OK")
+
+
+asyncio.run(main())

@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from unitedstats.census import constants, files, population
+from unitedstats.census import constants, population
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
 from unitedstats.reproduce.tools import reproduce_code
@@ -122,7 +122,6 @@ def census(server, monkeypatch):
             return datetime(2026, 12, 23, tzinfo=UTC)
 
     monkeypatch.setattr(population, "datetime", Today)
-    files.clear()
     cache.clear()
 
 
