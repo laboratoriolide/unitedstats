@@ -17,6 +17,7 @@ from unitedstats.docs.tools import us_search_docs
 CASES = (
     ("What is gross rent?", "census-acs-definitions", "Gross Rent"),
     ("definition of household", "census-acs-definitions", "Household"),
+    ("¿Qué es el alquiler bruto?", "census-acs-definitions", "Gross Rent"),
     ("poverty status", "census-acs-definitions", "Poverty"),
     ("How is a family defined in the CPS?", "census-cps-definitions", "Family"),
     ("unemployed in the CPS", "census-cps-definitions", "Unemployed"),

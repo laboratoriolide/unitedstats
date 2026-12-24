@@ -134,6 +134,11 @@ def test_the_section_with_that_title_wins(shelf):
     assert first.heading == "Family"
 
 
+def test_question_in_spanish(shelf):
+    passages = search("¿Cómo define el Census un hogar?").passages
+    assert passages[0].heading == "Household"
+
+
 def test_agency_notice_comes_with_its_text(shelf):
     result = search("repeat sales", agency="fhfa")
     assert "neither endorsed" in result.provenance.notice

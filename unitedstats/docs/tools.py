@@ -60,12 +60,12 @@ async def us_search_docs(
     (glossary, national accounts handbook), the Federal Reserve Board (industrial
     production, consumer credit) and FHFA (house price index), and returns passages
     with a citation. For BLS it only gives the page to open. Name the concept in a
-    few words, such as "gross rent" or "imputed rent owner-occupied housing".
+    few words, in English or Spanish, such as "gross rent" or "imputed rent owner-occupied housing".
     Keywords: definition, what does it mean, what counts as, methodology, how is it
     calculated, documentation, handbook, glossary, concept, what is included.
     """
     query = query[:MAX_QUERY_CHARS]
-    if not library.words(query):
+    if not library.concept(query):
         raise InvalidInput("Give a few words to search for.")
     shelf, cached = await library.load()
     entries = library.search(shelf, query, agency, top)
@@ -78,7 +78,7 @@ async def us_search_docs(
         )
     missing = [
         word
-        for word in library.query_words(query)
+        for word in library.concept(query)
         if entries and not any(word in entry.words for entry in entries)
     ]
     if missing:

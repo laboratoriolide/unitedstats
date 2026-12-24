@@ -18,6 +18,7 @@ from typing import NamedTuple
 from unitedstats.core import cache
 from unitedstats.core.errors import NotFound
 from unitedstats.core.http import get_file
+from unitedstats.core.search import query_words, words
 from unitedstats.docs.documents import BY_ID, POINTERS, Agency, Pointer
 from unitedstats.docs.schemas import Library, Section, StoredDocument
 
@@ -53,36 +54,25 @@ class Shelf(NamedTuple):
     retrieved_at: datetime
 
 
-def stem(word: str) -> str:
-    if len(word) > 4 and word.endswith("ies"):
-        return word[:-3] + "y"
-    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
-        return word[:-1]
-    return word
-
-
-# Words of a question that do not say what it is about.
+# Words of a question that do not say what it is about, in English and Spanish.
 COMMON = frozenset(
-    stem(word)
-    for word in """
-    a about an and are as at be been by can did do does for from get has have how i in
-    into is it of on or say should than that the their there these they this to us use
-    used versus vs was we what when where which who why with between
-    bea bls bureau census fed calculate calculated count counted define defined
-    definition difference documentation explain handbook mean meaning measure measured
-    method methodology official survey term acs cps nipa g17 g19 hpi
-    """.split()  # noqa: SIM905
+    words(
+        """
+        bea bls bureau census fed acs cps nipa g17 g19 hpi between into say should use
+        used versus calculate calculated count counted define defined definition
+        difference documentation explain handbook mean meaning measure measured method
+        methodology official survey term
+        calcula calculado cuenta define definicion diferencia entre explica manual mide
+        medido metodo metodologia oficial significa significado termino
+        """
+    )
 )
 
 
-def words(text: str) -> list[str]:
-    return [stem(w) for w in re.findall(r"[a-z0-9]+", text.lower().replace("'s", ""))]
-
-
-def query_words(query: str) -> list[str]:
+def concept(query: str) -> list[str]:
     """The words that say what the question is about, or all if none do."""
-    found = list(dict.fromkeys(words(query)))
-    return [w for w in found if w not in COMMON] or found
+    found = query_words(query)
+    return [word for word in found if word not in COMMON] or found
 
 
 def titles(heading: str) -> list[set[str]]:
@@ -155,8 +145,8 @@ async def load() -> tuple[Shelf, bool]:
 
 def search(shelf: Shelf, query: str, agency: Agency | None, top: int) -> list[Entry]:
     """BM25, over the sections that have at least half of the words asked for."""
-    wanted = query_words(query)
-    asked = set(words(query.replace("G.", "G").replace("g.", "g")))
+    wanted = concept(query)
+    asked = set(re.findall(r"[a-z0-9]+", query.lower().replace("g.", "g")))
     total = len(shelf.entries)
     scored = []
     for entry in shelf.entries:
@@ -184,7 +174,7 @@ def search(shelf: Shelf, query: str, agency: Agency | None, top: int) -> list[En
 
 
 def pointers(query: str, top: int) -> list[Pointer]:
-    wanted = set(query_words(query))
+    wanted = set(concept(query))
     scored = [
         (len(wanted & set(words(f"{page.title} {page.topics}"))), page)
         for page in POINTERS
@@ -197,7 +187,7 @@ def excerpt(text: str, query: str, size: int) -> str:
     """The stretch of `text` with the most words of the query."""
     if len(text) <= size:
         return text
-    wanted = set(query_words(query))
+    wanted = set(concept(query))
     starts = [m.start() for m in re.finditer(r"(?<=[.\n])\s*\S", text)] or [0]
     best = max(
         [0, *starts],
