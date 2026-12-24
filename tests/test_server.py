@@ -54,6 +54,11 @@ def test_three_entry_tools():
         ("home prices in Miami", "fhfa_get_house_prices"),
         ("where did home prices rise the most", "fhfa_rank_house_prices"),
         ("metro area code", "fhfa_search_places"),
+        ("biggest banks", "fdic_search_banks"),
+        ("uninsured deposits of a bank", "fdic_get_bank_financials"),
+        ("how many banks are there", "fdic_get_industry"),
+        ("bank failures", "fdic_get_failures"),
+        ("bank branches in a county", "fdic_get_local_deposits"),
     ],
 )
 def test_search_finds_tools(query, expected):

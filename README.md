@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, and the house price index of the Federal Housing Finance Agency (FHFA), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), and banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -40,6 +40,11 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fhfa_search_places` | Finds the code of a metro, state or census division in the FHFA House Price Index |
 | `fhfa_get_house_prices` | Returns the index for the US, states or metros, with its changes |
 | `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
+| `fdic_search_banks` | Finds a bank by name, or lists the largest banks of the country or a state |
+| `fdic_get_bank_financials` | Returns the quarterly balance sheet, profits and ratios of up to 10 banks |
+| `fdic_get_industry` | Returns the number of banks and their total assets, deposits and profits, for the country or a state |
+| `fdic_get_failures` | Returns bank failures by year, and each bank with its estimated loss |
+| `fdic_get_local_deposits` | Returns deposits, branches and market shares in a state or county |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
 | `frb_get_series` | Returns observations for those series, with a citation |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
@@ -133,6 +138,21 @@ The tools read the [master file](https://www.fhfa.gov/data/hpi/datasets) of the 
 The index has no prices in dollars. FHFA's distress-free, nonmetropolitan, manufactured home, county, ZIP code and tract indexes are not covered.
 
 This product uses FHFA data but is neither endorsed nor certified by FHFA.
+
+## FDIC bank data
+
+The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which needs no key. The data are in the [public domain](https://archive.fdic.gov/Content%20and%20Copyright), and FDIC asks to be acknowledged. Amounts are in thousands of dollars, as FDIC publishes them. Results are cached for six hours.
+
+| Data | From |
+|---|---|
+| Each bank by quarter, and all insured institutions by quarter | 1984 |
+| Commercial banks by year, with branches | 1934 |
+| Failures | 1934. Losses by year since 1986 |
+| Deposits by branch, each June 30 | 1994 |
+
+- Quarterly totals leave out the insured branches of foreign banks, as FDIC's Quarterly Banking Profile does.
+- FDIC corrects past reports and the API has only the newest version. The archive below does not keep them.
+- Credit unions are not covered.
 
 ## Federal Reserve Board releases
 
