@@ -27,6 +27,12 @@ from unitedstats.server import mcp
             "Federal funds and overnight interest rates",
         ),
         ("When was the last rate cut?", "Federal funds and overnight interest rates"),
+        ("How big is the national debt?", "National debt"),
+        (
+            "What was the US deficit last year?",
+            "Federal budget: receipts, spending and the deficit",
+        ),
+        ("What are interest payments now?", "Interest on the national debt"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
@@ -48,6 +54,16 @@ def test_minimum_wage_is_not_answered_with_average_pay():
 def test_new_york_fed_is_not_the_state():
     plan = plan_query("What is the SOFR the New York Fed publishes?")
     assert plan.topics and "national" not in " ".join(plan.guidance)
+
+
+def test_trade_deficit_is_not_the_budget_deficit():
+    plan = plan_query("What is the US trade deficit with China?")
+    assert [topic.label for topic in plan.topics] == ["Trade in goods"]
+
+
+def test_rate_on_the_debt_is_not_the_fed_rate():
+    plan = plan_query("What is the average interest rate on the national debt?")
+    assert plan.topics[0].label == "Interest on the national debt"
 
 
 def test_state_is_flagged_as_national_data():

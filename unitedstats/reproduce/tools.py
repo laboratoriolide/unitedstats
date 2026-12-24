@@ -10,6 +10,7 @@ from unitedstats.census.population_scripts import population_scripts
 from unitedstats.core.errors import InvalidInput
 from unitedstats.nyfed import scripts as nyfed
 from unitedstats.reproduce.schemas import Language, ReproductionCode
+from unitedstats.treasury import scripts as treasury
 
 # Data tool -> function that takes the tool's own arguments and writes its scripts.
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
@@ -19,6 +20,11 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "census_get_acs": census.acs_scripts,
     "census_get_population": population_scripts,
     "nyfed_get_rates": nyfed.rates_scripts,
+    "treasury_get_debt": treasury.debt_scripts,
+    "treasury_get_budget": treasury.budget_scripts,
+    "treasury_get_budget_breakdown": treasury.breakdown_scripts,
+    "treasury_get_interest_rates": treasury.rates_scripts,
+    "treasury_get_interest_expense": treasury.interest_scripts,
 }
 
 

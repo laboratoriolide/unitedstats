@@ -36,6 +36,8 @@ def plan_query(question: str) -> QueryPlan:
     question = question[:MAX_QUESTION_CHARS]
     # "New York Fed" names the bank, not the state.
     text = question.lower().replace("new york fed", "ny fed")
+    # A trade deficit is not the budget deficit.
+    text = text.replace("trade deficit", "trade balance")
 
     topics = []
     for topic in TOPICS:

@@ -19,15 +19,17 @@ from unitedstats.census import tools as census
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
+from unitedstats.treasury import tools as treasury
 
 mcp = FastMCP(
     "UnitedStats",
     instructions=(
-        "US official statistics from the Bureau of Labor Statistics and the Census "
-        "Bureau, and overnight interest rates from the New York Fed. Start with "
+        "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
+        "prices), the Census Bureau, the New York Fed (overnight interest rates) and "
+        "the Treasury (federal debt and budget). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
-        "their own name may fail. Cite each figure with its series citation and "
+        "their own name may fail. Cite each figure with its citation and "
         "reference period, and say when it is preliminary. Give survey estimates with "
         "their margin of error, and say one rose or fell only if "
         "calc_difference_test finds it significant. Before replying, run "
@@ -51,6 +53,11 @@ for function in (
     calc_difference_test,
     nyfed.nyfed_get_rates,
     nyfed.nyfed_get_target_changes,
+    treasury.treasury_get_debt,
+    treasury.treasury_get_budget,
+    treasury.treasury_get_budget_breakdown,
+    treasury.treasury_get_interest_rates,
+    treasury.treasury_get_interest_expense,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):

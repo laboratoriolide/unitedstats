@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources and the reference rates of the New York Fed, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, and the federal debt and budget from the Treasury, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -32,6 +32,11 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `check_answer` | Reads the figures a draft answer cites again and reports the wrong ones, each with a fix |
 | `nyfed_get_rates` | Returns the effective federal funds rate with its target range, SOFR and related overnight rates, by day |
 | `nyfed_get_target_changes` | Lists every change in the federal funds target since July 2000 |
+| `treasury_get_debt` | Returns the national debt by day, month end or fiscal year |
+| `treasury_get_budget` | Returns federal receipts, outlays and the deficit, by month or fiscal year |
+| `treasury_get_budget_breakdown` | Returns receipts by source and outlays by function |
+| `treasury_get_interest_rates` | Returns the average interest rate on the debt, by type of security |
+| `treasury_get_interest_expense` | Returns the interest paid on the debt, by month or fiscal year |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -79,6 +84,21 @@ Its [Terms of Use](https://www.newyorkfed.org/privacy/termsofuse) allow redistri
 UnitedStats is not affiliated with the New York Fed. The New York Fed does not sanction, endorse, or recommend any products or services offered by UnitedStats.
 
 SOFR and BGCR are calculated with data licensed to the New York Fed by DTCC Solutions LLC. DTCC Solutions, its affiliates and the third parties it obtained data from have no liability for the content of this material.
+
+## Treasury data
+
+The Treasury tools read the [Fiscal Data](https://fiscaldata.treasury.gov/) API, which needs no key and may be reused freely. Results are cached for one hour.
+
+| Data | From |
+|---|---|
+| Debt by day | April 1993. The part held by the public, for every business day since April 2005 |
+| Debt by fiscal year | 1789 |
+| Receipts, outlays and deficit | October 2013 |
+| Receipts by source and outlays by function | March 2015 |
+| Average interest rates | January 2001 |
+| Interest expense | May 2010 |
+
+Each Monthly Treasury Statement revises earlier months. The tools use the newest statement that prints a period; `treasury_get_budget` also takes an older `statement`, so the archive below does not need copies.
 
 ## Past versions of figures
 
