@@ -5,13 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "unitedstats-mcp"
 version = "0.0.1.dev1"
-description = "US official statistics for MCP clients, cited. Early development: Bureau of Labor Statistics and Bureau of Economic Analysis."
+description = "US official statistics for MCP clients, cited. Early development: Bureau of Labor Statistics, Bureau of Economic Analysis, Census Bureau and New York Fed rates."
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [{ name = "Daniel Sánchez" }]
 maintainers = [{ name = "Laboratorio LIDE" }]
 classifiers = ["Development Status :: 2 - Pre-Alpha", "Programming Language :: Python :: 3"]
-dependencies = ["fastmcp>=4.0.3,<4.3", "httpx>=0.27.0", "pydantic>=2.12"]
+dependencies = [
+    "fastmcp>=4.0.3,<4.3",
+    "httpx>=0.27.0",
+    "openpyxl>=3.1",
+    "pydantic>=2.12",
+]
 
 [project.scripts]
 unitedstats-mcp = "unitedstats.server:main"
@@ -20,13 +25,22 @@ unitedstats-mcp = "unitedstats.server:main"
 Repository = "https://github.com/laboratoriolide/unitedstats-mcp"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10", "polars>=1.0"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "polars>=1.0",
+    "types-openpyxl>=3.1.5.20261223",
+]
 
 [tool.setuptools.packages.find]
 include = ["unitedstats*"]
 
 [tool.setuptools.package-data]
 "unitedstats.bea" = ["*.csv"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 88

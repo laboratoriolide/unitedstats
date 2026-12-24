@@ -2,8 +2,11 @@ import re
 
 from fastmcp.tools import tool
 
+from unitedstats.bea.constants import STATES as BEA_STATES
+from unitedstats.bls.catalogue import describe
+from unitedstats.census import questions
 from unitedstats.planner.schemas import NotCovered, QueryPlan, Step, TopicMatch
-from unitedstats.planner.topics import NOT_COVERED, STATES, TOPICS
+from unitedstats.planner.topics import NOT_COVERED, TOPICS, PlanStep
 
 # A question is a sentence or two. Longer text is cut, so it cannot stall the server.
 MAX_QUESTION_CHARS = 2_000
@@ -13,6 +16,7 @@ GUIDANCE = (
         "Run the steps with call_tool. Report each figure with its units, reference "
         "period, seasonal adjustment and citation."
     ),
+    ("Before replying, pass every figure to check_answer and correct what it reports."),
     "After giving figures, offer reproduce_code with the same tool and arguments.",
 )
 
@@ -28,14 +32,24 @@ ABOUT_STATES = re.compile(
 )
 
 
-def _named_states(text: str) -> list[str]:
-    """The states a lowercase text names. 'West Virginia' does not name Virginia."""
-    found = []
-    for state in sorted(STATES, key=len, reverse=True):
-        text, count = re.subn(rf"\b{state.lower()}\b", " ", text)
-        if count:
-            found.append(state)
-    return sorted(found)
+def _for_states(steps: tuple[PlanStep, ...], states: list[str]) -> tuple[PlanStep, ...]:
+    """Steps limited to the states a question names, or to all if it names none."""
+    # BEA's state tables leave out Puerto Rico.
+    named = [state for state in states if state in BEA_STATES.values()]
+    if not named:
+        return steps
+    return tuple(s._replace(arguments=s.arguments | {"states": named}) for s in steps)
+
+
+def _names_state(steps: tuple[PlanStep, ...]) -> bool:
+    """Whether some step asks for a state's series."""
+    titles = [
+        series.title
+        for step in steps
+        for series in map(describe, step.arguments.get("series_ids", []))
+        if series
+    ]
+    return any(questions.states(title) for title in titles)
 
 
 @tool(annotations={"readOnlyHint": True, "openWorldHint": False})
@@ -49,36 +63,31 @@ def plan_query(question: str) -> QueryPlan:
     search_tools instead.
     """
     question = question[:MAX_QUESTION_CHARS]
-    text = question.lower()
+    # "New York Fed" names the bank, not the state.
+    text = question.lower().replace("new york fed", "ny fed")
+    # A trade deficit is not the budget deficit.
+    text = text.replace("trade deficit", "trade balance")
 
-    states = _named_states(text)
-    by_state = bool(states) or bool(
+    states = sorted(questions.states(text))
+    by_state = bool(set(states) - {"Puerto Rico"}) or bool(
         ABOUT_STATES.search(text.replace("united states", " "))
     )
-
     topics = []
-    national_only = False
+    national = []
     for topic in TOPICS:
         hits = _hits(topic.terms, text)
         if hits:
-            steps = [Step(**step._asdict()) for step in topic.steps]
+            steps = topic.steps + (topic.build(question) if topic.build else ())
             if by_state and topic.state_steps:
-                steps = [
-                    Step(
-                        tool=step.tool,
-                        purpose=step.purpose,
-                        arguments=step.arguments
-                        | ({"states": states} if states else {}),
-                    )
-                    for step in topic.state_steps
-                ]
-            elif by_state:
-                national_only = True
+                steps = _for_states(topic.state_steps, states)
+            uses_bls = any(step.tool.startswith("bls_") for step in steps)
+            if states and uses_bls and not _names_state(steps):
+                national.append(topic.label)
             topics.append(
                 TopicMatch(
                     label=topic.label,
                     matched_terms=hits,
-                    steps=steps,
+                    steps=[Step(**step._asdict()) for step in steps],
                     caveats=list(topic.caveats),
                 )
             )
@@ -91,12 +100,23 @@ def plan_query(question: str) -> QueryPlan:
     ]
 
     guidance = list(GUIDANCE) if topics else []
-    if national_only:
-        about = ", ".join(states) or "states"
+    if sum(step.tool.startswith("bls_") for t in topics for step in t.steps) > 1:
         guidance.append(
-            f"The question is about {about}, but the BLS series in these steps are "
-            "national. Do not present them as state figures. bls_get_series accepts a "
-            "state series ID if you have one."
+            "Each BLS call counts against a daily allowance shared by everyone. Skip "
+            "the steps you do not need, and join the series of the others in one call, "
+            "up to 25 IDs."
+        )
+    if national:
+        guidance.append(
+            f"The question names {', '.join(states)}, but the BLS series for "
+            f"{'; '.join(national)} are national. Do not present them as state figures. "
+            "bls_get_series accepts a state series ID if you have one."
+        )
+    uses_bea = any(step.tool.startswith("bea_") for t in topics for step in t.steps)
+    if "Puerto Rico" in states and uses_bea:
+        guidance.append(
+            "The BEA tables here leave out Puerto Rico. Do not present their figures as "
+            "Puerto Rico's."
         )
     if gaps:
         guidance.append(
