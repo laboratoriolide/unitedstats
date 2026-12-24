@@ -17,6 +17,7 @@ from unitedstats.bls import tools as bls
 from unitedstats.calc.tools import calc_difference_test
 from unitedstats.census import tools as census
 from unitedstats.core import cache
+from unitedstats.core.messages import ClearErrorsMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
 from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
@@ -45,6 +46,7 @@ mcp = FastMCP(
         "us_get_vintage gives a figure as it stood on a past date."
     ),
 )
+names = []
 for function in (
     plan_query,
     check_answer,
@@ -73,7 +75,8 @@ for function in (
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
-    mcp.add_tool(function)
+    names.append(mcp.add_tool(function).name)
+mcp.add_middleware(ClearErrorsMiddleware(names))
 mcp.add_transform(
     BM25SearchTransform(
         always_visible=["plan_query"],
