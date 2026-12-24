@@ -6,9 +6,19 @@ it: '159.5' million agrees with 159,543 thousand. Adapted from MapleStats.
 
 import calendar
 import re
+from collections.abc import Callable
+from datetime import date
 from decimal import Decimal
 from typing import NamedTuple, get_args
 
+from unitedstats.answer_check.periods import (
+    GAP,
+    PER_YEAR,
+    parts,
+    period_end,
+    write,
+    year_before,
+)
 from unitedstats.answer_check.schemas import (
     Check,
     CitedFigure,
@@ -18,8 +28,10 @@ from unitedstats.answer_check.schemas import (
     ReadSeries,
     clean_number,
 )
+from unitedstats.calc.tools import calc_difference_test
 from unitedstats.census.questions import states
 
+NATION = "United States"
 SCALES = {"thousand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12}
 # "2 million" must not agree with 2.4 million, although it rounds to it.
 MAX_RELATIVE_TOLERANCE = 0.05
@@ -54,42 +66,26 @@ class Mismatch(NamedTuple):
     fix: str
 
 
-# Periods
-
-
-def _parts(period: str) -> tuple[int, str, int]:
-    """'2026-11' -> (2026, 'M', 11); a year is (2026, 'A', 1)."""
-    year, _, rest = period.partition("-")
-    if not rest:
-        return int(year), "A", 1
-    if rest[0] in "QH":
-        return int(year), rest[0], int(rest[1:])
-    return int(year), "M", int(rest)
-
-
-PER_YEAR = {"A": 1, "H": 2, "Q": 4, "M": 12}
-
-
-def _write(year: int, kind: str, number: int) -> str:
-    if kind == "A":
-        return str(year)
-    return f"{year}-{number:02d}" if kind == "M" else f"{year}-{kind}{number}"
-
-
-def base_period(period: str, measure: Measure) -> str:
+def base_period(series: ReadSeries, period: str, measure: Measure) -> str:
     """The earlier period a change is measured from."""
-    year, kind, number = _parts(period)
-    if measure.endswith("12_months"):
-        return _write(year - 1, kind, number)
+    year, kind, number = parts(period)
+    yearly = measure.endswith("12_months")
+    if kind == "D":
+        # The last day with a figure: there is none for weekends and holidays.
+        target = year_before(period) if yearly else date.fromisoformat(period)
+        days = [
+            p
+            for p in series.observations
+            if parts(p).kind == "D"
+            and (p <= target.isoformat() if yearly else p < period)
+            and date.fromisoformat(p) >= target - GAP
+        ]
+        return max(days, default=target.isoformat())
+    if yearly:
+        return write(year - 1, kind, number)
     if number > 1:
-        return _write(year, kind, number - 1)
-    return _write(year - 1, kind, PER_YEAR[kind])
-
-
-def period_end(period: str) -> tuple[int, int]:
-    """(year, last month), to order periods of different lengths."""
-    year, kind, number = _parts(period)
-    return year, number * 12 // PER_YEAR[kind]
+        return write(year, kind, number - 1)
+    return write(year - 1, kind, PER_YEAR[kind])
 
 
 # Published values
@@ -100,14 +96,14 @@ def value_at(series: ReadSeries, period: str) -> tuple[float | None, bool]:
     seen = series.observations.get(period)
     if seen is not None:
         return seen.value, False
-    year, kind, _ = _parts(period)
-    if kind != "A":
+    year, kind, _ = parts(period)
+    if kind != "A" or not series.yearly_average:
         return None, False
     for part in "MQH":
         values = [
             series.observations[p].value
             for n in range(1, PER_YEAR[part] + 1)
-            if (p := _write(year, part, n)) in series.observations
+            if (p := write(year, part, n)) in series.observations
         ]
         numbers = [v for v in values if v is not None]
         if len(numbers) == PER_YEAR[part]:
@@ -115,11 +111,21 @@ def value_at(series: ReadSeries, period: str) -> tuple[float | None, bool]:
     return None, False
 
 
+def _partial(series: ReadSeries, period: str) -> str | None:
+    seen = series.observations.get(period)
+    return seen.partial if seen else None
+
+
 def measured(series: ReadSeries, period: str, measure: Measure) -> float | None:
     now = value_at(series, period)[0]
     if measure == "level" or now is None:
         return now
-    before = value_at(series, base_period(period, measure))[0]
+    if parts(period).kind == "R":
+        return None
+    base = base_period(series, period, measure)
+    if _partial(series, period) or _partial(series, base):
+        return None
+    before = value_at(series, base)[0]
     if before is None:
         return None
     if not measure.startswith("percent"):
@@ -129,27 +135,36 @@ def measured(series: ReadSeries, period: str, measure: Measure) -> float | None:
 
 def latest_like(series: ReadSeries, period: str) -> str | None:
     """The newest period with a value, of the same length as the one cited."""
-    kind = _parts(period)[1]
-    periods = {p for p in series.observations if _parts(p)[1] == kind}
-    if kind == "A":
+    kind = parts(period).kind
+    periods = {p for p in series.observations if parts(p).kind == kind}
+    if kind == "A" and series.yearly_average:
         periods |= {p[:4] for p in series.observations}
-    with_value = [p for p in periods if value_at(series, p)[0] is not None]
+    with_value = [
+        p
+        for p in periods
+        if value_at(series, p)[0] is not None and not _partial(series, p)
+    ]
     return max(with_value, key=period_end, default=None)
 
 
 # Numbers
 
 
-def read_cited(figure: CitedFigure) -> Cited:
-    number = Decimal(clean_number(str(figure.value)))
+def read_number(text: str | float) -> Cited:
+    number = Decimal(clean_number(str(text)))
     exponent = number.as_tuple().exponent
     assert isinstance(exponent, int)
+    return Cited(float(number), 10.0 ** min(0, exponent), None)
+
+
+def read_cited(figure: CitedFigure) -> Cited:
+    assert figure.value is not None
     word = 1.0
     for name, scale in SCALES.items():
         # "per thousand" is a rate, not a scale.
         if re.search(rf"(?<!\bper )\b{name}s?\b", figure.unit or "", re.IGNORECASE):
             word *= scale
-    return Cited(float(number), 10.0 ** min(0, exponent), None if word == 1 else word)
+    return read_number(figure.value)._replace(word=None if word == 1 else word)
 
 
 def _agrees(cited: Cited, published: float, factor: float = 1) -> bool:
@@ -162,14 +177,17 @@ def _agrees(cited: Cited, published: float, factor: float = 1) -> bool:
 
 
 def _multiplier(units: str | None) -> float:
-    return 1e3 if (units or "").lower().startswith("thousands") else 1.0
+    word = (units or "").lower().partition(" ")[0].removesuffix("s")
+    return SCALES.get(word, 1.0)
 
 
 def _show(value: float, measure: Measure, precision: float = 1) -> str:
     if measure.startswith("percent"):
         places = max(1, -Decimal(str(precision)).adjusted())
         return f"{value:,.{places}f}%"
-    return f"{round(value, 6):,.12g}"
+    # A sum of money has cents; more decimals would show rounding noise.
+    text = f"{value:,.{2 if abs(value) >= 1e6 else 6}f}"
+    return text.rstrip("0").rstrip(".")
 
 
 def _kind(unit: str | None) -> str | None:
@@ -197,6 +215,13 @@ def _mismatch(
         published = f"The {what} to {figure.period} is {shown}"
     use = f"Use {shown}, or check the series, the period and the measure."
     if cited.value and _agrees(cited._replace(value=-cited.value), full):
+        if measure == "level":
+            return Mismatch(
+                "value",
+                f"{published}: the sign is the opposite.",
+                "Check whether it is a surplus or a deficit, and pass the figure with "
+                "the sign the source gives it.",
+            )
         return Mismatch(
             "value",
             f"{published}: the sign is the opposite.",
@@ -230,15 +255,73 @@ def _mismatch(
 
 def _asks_for(question: str, period: str) -> bool:
     """Whether the question names the cited year or month itself."""
-    year, kind, number = _parts(period)
+    year, kind, number = parts(period)
+    if kind == "D":
+        number //= 100
     if str(year) in question:
         return True
-    if kind != "M":
+    if kind not in "MD":
         return False
     name = calendar.month_name[number]
     # "may" is also a verb.
     flags = re.NOFLAG if name == "May" else re.IGNORECASE
     return re.search(rf"\b{name}\b", question, flags) is not None
+
+
+def _wrong_place(place: str | None, said: str | None, question: str) -> str | None:
+    """The place the answer needs, if the series is for another one."""
+    if place is None:
+        return None
+    needed, own = states(said or question), states(place)
+    if place == NATION:
+        return ", ".join(needed) or None
+    if not own:
+        return None
+    if needed:
+        return None if set(own) & set(needed) else ", ".join(needed)
+    national = (said or "").strip().lower() in {"united states", "us", "usa", "u.s."}
+    return NATION if national else None
+
+
+def _check_margin(
+    figure: CitedFigure,
+    series: ReadSeries,
+    measure: Measure,
+    cited: Cited,
+    problem: Callable[[Check, str, str], None],
+    note: Callable[[str], None],
+) -> None:
+    now = series.observations.get(figure.period)
+    margin = now.margin_of_error if now else None
+    if margin is None:
+        if figure.margin_of_error is not None:
+            note("The source gives no margin of error for this figure.")
+        return
+    full = margin * _multiplier(series.units)
+    if measure == "level":
+        shown = _show(full, "level")
+        if figure.margin_of_error is None:
+            note(f"Give its margin of error, ±{shown}, at the 90 percent level.")
+        elif not _agrees(
+            read_number(figure.margin_of_error)._replace(word=cited.word), full
+        ):
+            problem(
+                "margin_of_error",
+                f"The published margin of error is ±{shown}, not "
+                f"±{figure.margin_of_error}.",
+                f"Use ±{shown}.",
+            )
+        return
+    if not series.separate_samples:
+        return
+    before = series.observations.get(base_period(series, figure.period, measure))
+    if before is None or before.value is None or before.margin_of_error is None:
+        return
+    assert now is not None and now.value is not None
+    if not (margin or before.margin_of_error):
+        return
+    test = calc_difference_test(before.value, before.margin_of_error, now.value, margin)
+    note(test.conclusion)
 
 
 def compare(
@@ -263,17 +346,52 @@ def compare(
     measure: Measure = figure.measure or "level"
     full = _full(series, period, measure)
 
+    kinds = {parts(p).kind for p in series.observations}
+    kind = parts(period).kind
+    if kind not in kinds and not (kind == "A" and series.yearly_average):
+        examples = sorted(
+            {parts(p).kind: p for p in sorted(series.observations)}.values()
+        )
+        problem(
+            "period",
+            f"The source has no figures by periods like {period} for this series. Its "
+            f"periods look like {', '.join(examples)}.",
+            "Cite a period the source publishes.",
+        )
+        return Verdict(problems, notes)
+    if kind == "R" and measure != "level":
+        return Verdict(
+            [], [], "This server does not check changes between 5-year estimates."
+        )
+
     missing = period
-    if value_at(series, period)[0] is not None:
-        missing = base_period(period, measure)
-    if full is None and _parts(missing)[1] == "A":
+    if value_at(series, period)[0] is not None and measure != "level":
+        missing = base_period(series, period, measure)
+        for part in (period, missing):
+            if covers := _partial(series, part):
+                problem(
+                    "period",
+                    f"{part} is not over: it covers {covers}. A change against a full "
+                    "period is not valid.",
+                    "Compare the same months of both years, or full periods only.",
+                )
+                return Verdict(problems, notes)
+    if full is None and missing not in series.observations:
         months = [p for p in series.observations if p.startswith(f"{missing}-")]
-        if months:
+        if parts(missing).kind == "A" and months:
             return Verdict(
                 [],
                 [],
                 f"The source does not give {missing} as a year, and some of its months "
                 "or quarters have no value, so it cannot be averaged.",
+            )
+        read = [p for p in series.observations if parts(p).kind == kind]
+        if not read or period_end(missing) < min(map(period_end, read)):
+            return Verdict(
+                [],
+                [],
+                f"This server has no figure for {missing}, and its data may not go back "
+                "that far.",
             )
 
     if figure.value is None:
@@ -294,7 +412,9 @@ def compare(
             text += f", so the {CHANGE_TEXT[measure]} to {period} cannot be computed"
         problem(
             "not_published",
-            f"{text}." + (f" The latest is {latest}." if latest else ""),
+            f"{text}."
+            + (" There is none for weekends and holidays." if kind == "D" else "")
+            + (f" The latest is {latest}." if latest else ""),
             "Say it is not published. Do not estimate it.",
         )
         return Verdict(problems, notes)
@@ -341,7 +461,11 @@ def compare(
     else:
         problem(*_mismatch(cited, figure, series, measure))
 
-    if series.seasonally_adjusted is not None:
+    _check_margin(figure, series, measure, cited, problem, note)
+    if (covers := _partial(series, period)) and agrees:
+        note(f"{period} is not over: it covers {covers}. The answer must say so.")
+
+    if series.seasonally_adjusted is not None and kind in "MQ":
         actual_sa = "" if series.seasonally_adjusted else "not "
         if figure.seasonally_adjusted is None:
             note(f"Say that the figure is {actual_sa}seasonally adjusted.")
@@ -355,7 +479,7 @@ def compare(
     if (
         series.adjusted_twin
         and measure in ("change", "percent_change")
-        and _parts(period)[1] != "A"
+        and kind in "MQ"
         and not re.search(
             r"unadjusted|not (seasonally )?adjusted", question, re.IGNORECASE
         )
@@ -367,13 +491,12 @@ def compare(
             f"Use {series.adjusted_twin}, the adjusted series.",
         )
 
-    places = states(figure.geography or question)
-    if series.national and places:
+    if wrong := _wrong_place(series.place, figure.geography, question):
         problem(
             "geography",
-            f"The series is for the whole United States, not {', '.join(places)}.",
-            "Use a state series, or label the figure as national and pass "
-            "geography='United States'.",
+            f"The series is for {series.place}, not {wrong}.",
+            f"Use the series for {wrong}, or label the figure and pass "
+            f"geography={series.place!r}.",
         )
 
     if (
