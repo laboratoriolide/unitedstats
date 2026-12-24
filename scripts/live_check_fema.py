@@ -72,14 +72,20 @@ async def compare_datasets() -> None:
     check("Emergencies, 2024", row.emergencies, kinds["emergency"])
     check("Fires, 2024", row.fires, kinds["fire"])
 
-    # Mitigation grants have a dataset of their own.
-    grants = await other(
-        "v2/HazardMitigationGrantProgramDisasterSummaries",
-        filter="disasterNumber eq 1603",
+    # The projects behind the Public Assistance of Hurricane Irma in Florida. The two
+    # datasets are refreshed on different days, so they need not match to the dollar.
+    projects = await other(
+        "v1/PublicAssistanceFundedProjectsSummaries",
+        filter="disasterNumber eq 4337",
     )
-    print(grants)
-    katrina = (await tools.fema_search_disasters(query="1603")).disasters[0]
-    print(katrina)
+    irma = (await tools.fema_search_disasters(query="4337")).disasters[0]
+    paid = irma.public_assistance or 0
+    check(
+        "Public Assistance for Irma in Florida",
+        paid,
+        sum(float(p["federalObligatedAmount"] or 0) for p in projects),
+        0.05 * paid,
+    )
 
 
 async def adds_up() -> None:
