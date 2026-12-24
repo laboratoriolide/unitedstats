@@ -17,6 +17,7 @@ from unitedstats.bls import catalogue
 from unitedstats.bls.checks import _adjusted_twin, _place
 from unitedstats.census import acs, files, population
 from unitedstats.census import constants as census
+from unitedstats.census.checks import _column
 from unitedstats.core import cache
 from unitedstats.core.errors import NotFound, UpstreamUnavailable
 from unitedstats.core.http import Download
@@ -224,6 +225,13 @@ def test_a_change_within_the_margin_of_error_is_flagged():
     )
     assert result.confirmed == [0]
     assert "not statistically significant" in notes(result)
+    assert "±54,080" in notes(result)
+
+
+def test_report_columns_with_a_year_and_no_name():
+    assert _column("2025") == ("2025", "Estimate", False)
+    assert _column("2025 | Estimate") == ("2025", "Estimate", False)
+    assert _column("2025 | Margin of error (±)") == ("2025", "Estimate", True)
 
 
 def test_margins_are_asked_for_and_checked_in_the_same_unit():

@@ -138,7 +138,8 @@ def _column(heading: str) -> tuple[str | None, str, bool]:
         name = " | ".join(
             p for p in name.split(" | ") if "margin of error" not in p.lower()
         )
-    return year, name, margin
+    # Some tables have nothing but years over their columns.
+    return year, name or "Estimate", margin
 
 
 def _only(what: str, wanted: str, names: list[str]) -> str:

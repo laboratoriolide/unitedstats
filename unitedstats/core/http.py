@@ -7,7 +7,12 @@ from typing import Any, NamedTuple
 
 import httpx
 
-from unitedstats.core.errors import NotFound, UpstreamError, UpstreamUnavailable
+from unitedstats.core.errors import (
+    NotFound,
+    NotPublic,
+    UpstreamError,
+    UpstreamUnavailable,
+)
 
 USER_AGENT = "unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
 ATTEMPTS = 3
@@ -42,6 +47,8 @@ async def _request(
         raise UpstreamUnavailable(f"{url} answered HTTP {response.status_code}.")
     if response.status_code == 404:
         raise NotFound(f"{url} does not exist (HTTP 404).")
+    if response.status_code == 401:
+        raise NotPublic(f"{url} is not open to the public (HTTP 401).")
     if response.status_code != 200:
         raise UpstreamError(f"{url} answered HTTP {response.status_code}.")
     return response
