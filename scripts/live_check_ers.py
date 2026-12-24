@@ -74,14 +74,16 @@ async def check_food() -> None:
     past = await food.get_past_forecasts("All food", 2025)
     print([(f.made, f.midpoint) for f in past.forecasts], past.actual)
     check("all food in 2025", past.actual, 2.9)
-    check("forecasts of 2025", len(past.forecasts) > 12)
-    file = await food._file(food.FORECAST_FILES, "consumer")
-    rows = food._rows(file.content)[1:]
-    seen: dict[tuple[str, ...], list[str]] = {}
-    for row in rows:
-        seen.setdefault(tuple(row[:5]), []).append(row[5])
-    twice = {key: v for key, v in seen.items() if len(v) > 1}
-    print("months given twice", len(twice), list(twice.items())[:60])
+    check("forecasts of 2025", len(past.forecasts) > 13)
+    names: tuple[food.Stage, ...] = ("consumer", "producer")
+    for stage in names:
+        file = await food._file(food.FORECAST_FILES, stage)
+        wrong = set()
+        for year in range(2003, today.year + 1):
+            parsed = food.parse_forecasts(file.content, year)
+            check(f"{stage} forecasts of {year}", any(parsed.values()))
+            wrong |= {m for i in parsed.values() for m, b in i.items() if b.mislabelled}
+        print(stage, "months with wrong labels", sorted(wrong))
     current = await food.get_prices(["All food"])
     newest = current.items[0].forecasts[-1]
     same = (await food.get_past_forecasts("All food", newest.year)).forecasts[0]
@@ -200,7 +202,7 @@ async def check_scripts() -> None:
         got = {
             (f"{r['year_made']}-{int(r['month_made']):02}", float(r["percent"]))
             for r in rows
-            if r["bound"].startswith("Midpoint")
+            if r["bound"] == "midpoint"
         }
         check(f"{language} forecast script", sorted(got ^ eggs), [])
 

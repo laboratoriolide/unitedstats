@@ -189,12 +189,24 @@ data = (
         pl.col("Forecast percent change") != "",
     )
     .select(
+        pl.col(raw.columns[0]).alias("item"),
         pl.col("Year of forecast").cast(pl.Int64).alias("year_made"),
         pl.col("Month of forecast").cast(pl.Int64).alias("month_made"),
-        pl.col("Attribute").alias("bound"),
         pl.col("Forecast percent change").cast(pl.Float64).alias("percent"),
     )
-    .sort(["year_made", "month_made", "bound"], descending=[True, True, False])
+    # The file labels some months wrongly, so size tells the three values apart.
+    .with_columns(
+        pl.col("percent")
+        .rank("ordinal")
+        .over(["item", "year_made", "month_made"])
+        .cast(pl.Int64)
+        .replace_strict({{1: "lower", 2: "midpoint", 3: "upper"}})
+        .alias("bound")
+    )
+    .sort(
+        ["item", "year_made", "month_made", "bound"],
+        descending=[False, True, True, False],
+    )
 )
 print(data)
 """
@@ -214,12 +226,14 @@ data <- tibble(
   year = raw$`Year being forecast`,
   year_made = raw$`Year of forecast`,
   month_made = raw$`Month of forecast`,
-  bound = raw$Attribute,
   percent = raw$`Forecast percent change`
 ) |>
   filter(item %in% choose(item), year == wanted_year, !is.na(percent)) |>
-  select(-item, -year) |>
-  arrange(desc(year_made), desc(month_made), bound)
+  # The file labels some months wrongly, so size tells the three values apart.
+  group_by(item, year_made, month_made) |>
+  mutate(bound = c("lower", "midpoint", "upper")[row_number(percent)]) |>
+  ungroup() |>
+  arrange(item, desc(year_made), desc(month_made), bound)
 print(data)
 """
 

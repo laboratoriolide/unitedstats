@@ -107,6 +107,10 @@ def test_past_forecasts():
     assert result.actual is None and not result.warnings
     old = run(food.get_past_forecasts("All food", 2003))
     assert "not what ERS published" in old.warnings[0]
+    eggs = run(food.get_past_forecasts("eggs", 2025))
+    first = eggs.forecasts[0]
+    assert (first.lower_bound, first.midpoint, first.upper_bound) == (-22.2, 4.7, 42.4)
+    assert eggs.actual == 21.9 and "2024-09 wrongly" in eggs.warnings[0]
     with pytest.raises(NotFound):
         run(food.get_past_forecasts("All food", 1990))
 
@@ -315,7 +319,7 @@ SCRIPTS = [
         "ers_get_food_price_forecasts",
         {"item": "Other foods", "year": 2027},
         ("year_made", "month_made", "bound", "percent"),
-        [("2026", "12", "Midpoint of forecast interval", "3.5")],
+        [("2026", "12", "midpoint", "3.5")],
         6,
     ),
     (

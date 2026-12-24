@@ -84,11 +84,20 @@ def parse_annual(content: bytes) -> dict[str, dict[int, float]]:
     return found
 
 
-def parse_forecasts(
-    content: bytes, year: int
-) -> dict[str, dict[str, dict[str, float]]]:
-    """Item -> month the forecast was made -> bound -> percent."""
-    found: dict[str, dict[str, dict[str, float]]] = {}
+class Made(NamedTuple):
+    lower: float
+    midpoint: float
+    upper: float
+    mislabelled: bool
+
+
+def parse_forecasts(content: bytes, year: int) -> dict[str, dict[str, Made]]:
+    """Item -> month the forecast was made -> the forecast.
+
+    The file calls the midpoints of September 2023 and 2024 lower bounds, and the
+    upper bounds midpoints. So the three values of a month are told apart by size.
+    """
+    found: dict[str, dict[str, list[tuple[float, str]]]] = {}
     try:
         for item, month, made, target, attribute, text in _rows(content)[1:]:
             months = found.setdefault(item.strip(), {})
@@ -97,10 +106,20 @@ def parse_forecasts(
             if bound is None:
                 raise ValueError(f"unknown attribute {attribute!r}")
             if int(target) == year and value is not None:
-                months.setdefault(f"{made}-{int(month):02}", {})[bound[1]] = value
+                key = f"{made}-{int(month):02}"
+                months.setdefault(key, []).append((value, bound[1]))
+        result: dict[str, dict[str, Made]] = {}
+        for item, months in found.items():
+            result[item] = {}
+            for key, values in months.items():
+                if len(values) != 3:
+                    raise ValueError(f"{len(values)} values for {item} in {key}")
+                low, middle, high = sorted(value for value, _ in values)
+                labels = {label for _, label in values}
+                result[item][key] = Made(low, middle, high, len(labels) != 3)
     except ValueError as exc:
         raise _changed(exc) from exc
-    return found
+    return result
 
 
 def _changed(exc: Exception) -> UpstreamError:
@@ -253,12 +272,11 @@ async def get_past_forecasts(
     forecasts = [
         PastForecast(
             made=made,
-            midpoint=b["Midpoint"],
-            lower_bound=b["Lower"],
-            upper_bound=b["Upper"],
+            midpoint=b.midpoint,
+            lower_bound=b.lower,
+            upper_bound=b.upper,
         )
         for made, b in sorted(parsed[name].items(), reverse=True)
-        if len(b) == 3
     ]
     if not forecasts:
         raise NotFound(
@@ -279,6 +297,13 @@ async def get_past_forecasts(
             f"{constants.FORECASTS_AS_PUBLISHED_SINCE} are what the new method would "
             "have given with the data of that month, not what ERS published then. "
             f"The published ones are in the archived files at {FOOD_PAGE}."
+        )
+    mislabelled = [m for m, b in sorted(parsed[name].items()) if b.mislabelled]
+    if mislabelled:
+        warnings.append(
+            f"ERS's file labels the values of {', '.join(mislabelled)} wrongly. "
+            "UnitedStats took the lowest as the lower bound, the middle one as the "
+            "midpoint and the highest as the upper bound."
         )
     return PastForecastsResult(
         item=name,

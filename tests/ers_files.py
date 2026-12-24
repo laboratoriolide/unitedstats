@@ -147,6 +147,24 @@ OUTLOOK_CSV = _csv(
         ],
     )
     + _outlook(
+        [*HOME, "Eggs"],
+        [
+            "1.5",
+            "-1",
+            "-20",
+            "-30",
+            "8.5",
+            "21.9",
+            "5",
+            "-31",
+            "-30",
+            "-29",
+            "-9",
+            "5",
+            "20",
+        ],
+    )
+    + _outlook(
         [*HOME, "Cereals and bakery products"],
         [
             "7.5",
@@ -213,10 +231,17 @@ PRODUCER_ANNUAL_CSV = _csv(
 )
 
 
-def _forecast(item, month, made, target, *values):
+def _forecast(
+    item,
+    month,
+    made,
+    target,
+    *values,
+    labels=("Lower bound", "Midpoint", "Upper bound"),
+):
     return [
         [item, month, made, target, f"{b} of forecast interval", v]
-        for b, v in zip(("Lower bound", "Midpoint", "Upper bound"), values, strict=True)
+        for b, v in zip(labels, values, strict=True)
     ]
 
 
@@ -231,6 +256,11 @@ FORECASTS_CSV = _csv(
     ],
     _forecast("All food", "7", "2002", "2003", "-0.2", "1.9", "4.1")
     + _forecast("All food", "8", "2002", "2003", "-0.2", "1.8", "4")
+    # ERS labels the three values of this month wrongly.
+    + _forecast(
+        *("Eggs", "9", "2024", "2025", "-22.2", "4.7", "42.4"),
+        labels=("Lower bound", "Lower bound", "Midpoint"),
+    )
     + _forecast("Other foods", "11", "2026", "2027", "-2.6", "1.8", "6.5")
     + _forecast("Other foods", "12", "2026", "2027", "-1.7", "3.5", "9"),
     "\ufeff",
