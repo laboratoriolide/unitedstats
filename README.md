@@ -67,6 +67,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
+| `export_excel` | Puts the result of a data tool in an Excel workbook, with a sheet for its sources |
 
 ## Run it
 
@@ -103,8 +104,15 @@ Clients send the token as `Authorization: Bearer choose-a-secret`. The image doe
 | `UNITEDSTATS_ALLOWED_ORIGINS` | none | Websites whose pages may call the server, separated by commas |
 | `UNITEDSTATS_TOOL_TIMEOUT` | `120` | Seconds a tool may run. Applies to local use too |
 | `UNITEDSTATS_CACHE_MB` | `256` | Memory for downloaded data, in MB. Applies to local use too |
+| `UNITEDSTATS_MAX_ANSWER_KB` | `100` | Largest answer, in KB. A larger one is refused with advice on how to narrow it. Applies to local use too |
+| `UNITEDSTATS_PUBLIC_URL` | the address called | Start of the download links for Excel files. Set it behind a proxy, as in `https://stats.example.org` |
+| `UNITEDSTATS_EXPORT_DIR` | none | Local use only: the folder where `export_excel` saves its files. Without it the tool is off |
+
+[docs/azure.md](docs/azure.md) has the steps and the cost of hosting it on Azure.
 
 Behind a proxy, set `UNITEDSTATS_PROXY_HOPS`. Without it every caller looks like the proxy, and all of them share one limit. A value that is too high lets callers choose their own address and avoid the limit.
+
+On a web server `export_excel` returns a link that lasts an hour. Anyone who has the link can open the file. It is kept in memory, so it is also lost when the server restarts, and with several copies of the server the link works only on the copy that made it.
 
 A wrong value stops the server at start, with the reason. The logs name the tool that failed, not what was asked.
 

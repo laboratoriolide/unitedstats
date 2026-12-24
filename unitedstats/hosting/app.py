@@ -12,6 +12,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 from starlette.types import ASGIApp
 
+from unitedstats.export import files
 from unitedstats.hosting.limits import LimitsMiddleware
 from unitedstats.hosting.settings import Settings
 
@@ -55,6 +56,7 @@ def build(mcp: FastMCP, settings: Settings) -> ASGIApp:
         middleware=[Middleware(LimitsMiddleware, settings=settings, path=PATH)],
     )
     app.router.routes.append(Route("/health", health))
+    app.router.routes.append(Route(files.ROUTE, files.download))
     return CORSMiddleware(
         app,
         allow_origins=settings.allowed_origins,
