@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS) only and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS) and births and deaths from the CDC, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -23,9 +23,16 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `bls_search_series` | Finds the series ID in a curated list of national headline indicators |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
+| `cdc_get_birth_rates` | Returns national birth and fertility rates by month |
+| `cdc_get_death_rates` | Returns national death rates by cause and month |
+| `cdc_get_infant_maternal_mortality` | Returns infant or maternal mortality rates |
+| `cdc_get_birth_death_counts` | Returns the number of births, deaths or infant deaths, by month and state |
+| `cdc_get_deaths` | Returns the number of deaths by month or year, for the nation and each state |
+| `cdc_get_state_death_rates` | Returns death rates by state, cause and quarter |
+| `cdc_get_leading_causes` | Returns final yearly deaths for the ten leading causes, by state |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
-| `reproduce_code` | Writes a Python or R script that fetches the same data from BLS, with no key |
+| `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
 
 ## Run it
 
@@ -44,6 +51,20 @@ claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp united
 Without a key the BLS API allows 25 queries a day. A free key from <https://data.bls.gov/registrationEngine/> raises that to 500; set it as `BLS_API_KEY`. Results are cached for six hours.
 
 BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
+
+## CDC data
+
+The CDC tools read [data.cdc.gov](https://data.cdc.gov/), the open data site of the Centers for Disease Control and Prevention, which needs no key. The figures come from its National Center for Health Statistics. Results are cached for six hours.
+
+| Data | Places | Period (checked 2026-12-24) | Status |
+|---|---|---|---|
+| [Birth, death, infant and maternal mortality rates](https://data.cdc.gov/d/uy5v-d493) | Nation | Since January 2019. Births to October 2026, deaths to August 2026 | Provisional |
+| [Number of deaths](https://data.cdc.gov/d/r8kw-7aab) | Nation and states | Since January 2020, updated weekly | Provisional |
+| [Number of births, deaths and infant deaths](https://data.cdc.gov/d/hmz2-vwda) | Nation and states | January 2023 to June 2024 | Provisional |
+| [Death rates by cause](https://data.cdc.gov/d/489q-934x) | Nation and states | 2023 to the third quarter of 2025. CDC no longer updates it | Provisional |
+| [Leading causes of death](https://data.cdc.gov/d/bi63-dtpu) | Nation and states | 1999 to 2017 | Final |
+
+The data are in the public domain. They are available free of charge at data.cdc.gov, and their use here does not imply endorsement by CDC, HHS or the United States Government.
 
 ## Past versions of figures
 

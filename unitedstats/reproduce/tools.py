@@ -5,6 +5,7 @@ from fastmcp.tools import tool
 from pydantic import ValidationError
 
 from unitedstats.bls import scripts as bls
+from unitedstats.cdc import scripts as cdc
 from unitedstats.core.errors import InvalidInput
 from unitedstats.reproduce.schemas import Language, ReproductionCode
 
@@ -12,6 +13,13 @@ from unitedstats.reproduce.schemas import Language, ReproductionCode
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "bls_get_series": bls.series_scripts,
     "bls_get_latest": bls.latest_scripts,
+    "cdc_get_birth_rates": cdc.birth_rate_scripts,
+    "cdc_get_death_rates": cdc.death_rate_scripts,
+    "cdc_get_infant_maternal_mortality": cdc.infant_maternal_scripts,
+    "cdc_get_birth_death_counts": cdc.count_scripts,
+    "cdc_get_deaths": cdc.deaths_scripts,
+    "cdc_get_state_death_rates": cdc.state_rate_scripts,
+    "cdc_get_leading_causes": cdc.leading_scripts,
 }
 
 

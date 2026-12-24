@@ -17,6 +17,9 @@ from unitedstats.server import mcp
         ("How many job openings are there?", "Job openings and quits"),
         ("What is employment in the US?", "Payroll jobs"),
         ("Are wages rising?", "Wages and hours"),
+        ("What is the US fertility rate?", "Births and fertility"),
+        ("How many people died in Texas in 2025?", "Deaths and causes of death"),
+        ("What is infant mortality now?", "Infant and maternal mortality"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )

@@ -55,6 +55,15 @@ async def post_json(url: str, body: dict[str, Any]) -> dict[str, Any]:
         raise UpstreamError(f"{url} did not answer with JSON.") from exc
 
 
+async def get_json(url: str, params: dict[str, str]) -> dict[str, Any]:
+    """`params` can hold a key: errors name `url` only."""
+    response = await _request("GET", url, 120.0, params=params)
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise UpstreamError(f"{url} did not answer with JSON.") from exc
+
+
 async def get_file(url: str) -> Download:
     """Download a published file. A web page in its place is an error.
 

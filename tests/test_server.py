@@ -32,6 +32,13 @@ def test_three_entry_tools():
         ("find a series id", "bls_search_series"),
         ("R script to replicate", "reproduce_code"),
         ("figure before it was revised", "us_get_vintage"),
+        ("birth rate", "cdc_get_birth_rates"),
+        ("opioid overdose mortality", "cdc_get_death_rates"),
+        ("how many babies were born in Ohio", "cdc_get_birth_death_counts"),
+        ("death toll", "cdc_get_deaths"),
+        ("suicide by state", "cdc_get_state_death_rates"),
+        ("leading causes of death", "cdc_get_leading_causes"),
+        ("infant mortality", "cdc_get_infant_maternal_mortality"),
     ],
 )
 def test_search_finds_tools(query, expected):
