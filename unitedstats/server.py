@@ -15,6 +15,7 @@ from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
 from unitedstats.calc.tools import calc_difference_test
+from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
 from unitedstats.core import cache
 from unitedstats.core.messages import ClearErrorsMiddleware
@@ -34,8 +35,8 @@ mcp = FastMCP(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
         "prices), the Census Bureau, the New York Fed (overnight interest rates), "
         "the Federal Reserve Board (industrial production, consumer credit), "
-        "the Treasury (federal debt and budget) and the Federal Housing Finance "
-        "Agency (house prices). Start with "
+        "the Treasury (federal debt and budget), the Federal Housing Finance "
+        "Agency (house prices) and the CDC (births and deaths). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -56,6 +57,13 @@ for function in (
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
+    cdc.cdc_get_birth_rates,
+    cdc.cdc_get_death_rates,
+    cdc.cdc_get_infant_maternal_mortality,
+    cdc.cdc_get_birth_death_counts,
+    cdc.cdc_get_deaths,
+    cdc.cdc_get_state_death_rates,
+    cdc.cdc_get_leading_causes,
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,

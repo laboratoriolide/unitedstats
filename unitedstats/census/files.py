@@ -10,7 +10,12 @@ import httpx
 
 from unitedstats.census import constants
 from unitedstats.core import cache
-from unitedstats.core.errors import NotFound, UpstreamError, UpstreamUnavailable
+from unitedstats.core.errors import (
+    NotFound,
+    NotPublic,
+    UpstreamError,
+    UpstreamUnavailable,
+)
 from unitedstats.core.http import USER_AGENT, get_file
 from unitedstats.core.models import Provenance
 
@@ -75,6 +80,8 @@ async def _first_lines(url: str, past_end: Callable[[bytes], bool]) -> bytes:
         ):
             if response.status_code == 404:
                 raise NotFound(f"{url} does not exist (HTTP 404).")
+            if response.status_code == 401:
+                raise NotPublic(f"{url} is not open to the public (HTTP 401).")
             if response.status_code != 200:
                 raise UpstreamUnavailable(
                     f"{url} answered HTTP {response.status_code}."
