@@ -33,6 +33,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
 | `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
+| `census_search_datasets` | Finds which Census survey or dataset covers a topic, and its years |
+| `census_search_variables` | Finds a variable in any Census dataset, with its meaning, answer codes and weight, without figures |
 | `census_get_report_table` | Returns a table of the yearly report Income in the United States |
 | `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
@@ -166,6 +168,8 @@ The Census tools read public files and need no key.
 | ACS 5-year | From the period 2017-2021. The nation, regions, states and counties |
 | Population estimates | From 2020, for the nation, regions, divisions, states and counties. No cities, metro areas or Puerto Rico municipios |
 | Income report | The 12 tables of report P60-289, for 2025. Table 2 goes back to 1967 |
+
+`census_search_datasets` and `census_search_variables` read the lists of the [Census data API](https://api.census.gov/data.html), which are open. The figures behind them need a key, so those two tools return definitions only.
 
 Census publishes each new year of state population in December or January, and of counties in March. The server finds the newest files by itself.
 

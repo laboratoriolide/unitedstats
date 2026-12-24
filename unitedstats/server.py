@@ -81,6 +81,8 @@ for function in (
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,
+    census.census_search_datasets,
+    census.census_search_variables,
     census.census_get_report_table,
     census.census_get_population,
     calc_difference_test,
