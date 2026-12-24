@@ -34,7 +34,8 @@ def plan_query(question: str) -> QueryPlan:
     search_tools instead.
     """
     question = question[:MAX_QUESTION_CHARS]
-    text = question.lower()
+    # "New York Fed" names the bank, not the state.
+    text = question.lower().replace("new york fed", "ny fed")
 
     topics = []
     for topic in TOPICS:
@@ -58,7 +59,7 @@ def plan_query(question: str) -> QueryPlan:
     ]
 
     guidance = list(GUIDANCE) if topics else []
-    states = sorted(questions.states(question))
+    states = sorted(questions.states(text))
     national = [
         match.label
         for match in topics

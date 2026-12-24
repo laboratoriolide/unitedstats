@@ -226,6 +226,57 @@ TOPICS = (
         ),
     ),
     Topic(
+        "Federal funds and overnight interest rates",
+        (
+            "interest rate",
+            "federal funds",
+            "fed funds",
+            "fed rate",
+            "policy rate",
+            "target range",
+            "rate cut",
+            "rate hike",
+            "cut rates",
+            "raise rates",
+            "raised rates",
+            "monetary policy",
+            "fomc",
+            "effr",
+            "obfr",
+            "sofr",
+            "bgcr",
+            "tgcr",
+            "repo rate",
+            "overnight rate",
+        ),
+        (
+            PlanStep(
+                "nyfed_get_rates",
+                "The effective federal funds rate with the Fed's target range, and SOFR",
+                {"rates": ["EFFR", "SOFR"]},
+            ),
+            PlanStep(
+                "nyfed_get_target_changes",
+                "When the Fed raised or lowered its target, and the target now",
+                {},
+            ),
+        ),
+        (
+            (
+                "The target range is what the Fed sets. The effective rate (EFFR) is what "
+                "banks paid each other that day. Say which one you give."
+            ),
+            (
+                "The newest rate is for the business day before it was published. Give "
+                "its date, and do not call it today's rate."
+            ),
+            (
+                "Pass on the notice in provenance and the copyright line in the citation: "
+                "the New York Fed requires both."
+            ),
+        ),
+    ),
+    Topic(
         "Productivity",
         ("productivity", "output per hour"),
         (_series("Nonfarm business labor productivity", "PRS85006092"),),
@@ -377,9 +428,15 @@ NOT_COVERED = (
         "https://hts.usitc.gov/",
     ),
     Gap(
-        "Interest rates",
-        ("interest rate", "federal funds", "fed rate", "mortgage rate"),
+        "Mortgage rates",
+        ("mortgage",),
+        "Freddie Mac",
+        "https://www.freddiemac.com/pmms",
+    ),
+    Gap(
+        "The bank prime rate and the discount rate",
+        ("prime rate", "discount rate"),
         "Federal Reserve Board",
-        "https://www.federalreserve.gov/",
+        "https://www.federalreserve.gov/releases/h15/",
     ),
 )

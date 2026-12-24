@@ -22,6 +22,11 @@ from unitedstats.server import mcp
             "What was the US goods trade balance with Ecuador in 2025?",
             "Trade in goods",
         ),
+        (
+            "What is the interest rate now?",
+            "Federal funds and overnight interest rates",
+        ),
+        ("When was the last rate cut?", "Federal funds and overnight interest rates"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
@@ -38,6 +43,11 @@ def test_uncovered_question_names_the_agency():
 
 def test_minimum_wage_is_not_answered_with_average_pay():
     assert plan_query("What is the minimum wage?").not_covered
+
+
+def test_new_york_fed_is_not_the_state():
+    plan = plan_query("What is the SOFR the New York Fed publishes?")
+    assert plan.topics and "national" not in " ".join(plan.guidance)
 
 
 def test_state_is_flagged_as_national_data():

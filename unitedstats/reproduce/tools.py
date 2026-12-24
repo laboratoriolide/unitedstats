@@ -8,6 +8,7 @@ from unitedstats.bls import scripts as bls
 from unitedstats.census import scripts as census
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.core.errors import InvalidInput
+from unitedstats.nyfed import scripts as nyfed
 from unitedstats.reproduce.schemas import Language, ReproductionCode
 
 # Data tool -> function that takes the tool's own arguments and writes its scripts.
@@ -17,6 +18,7 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "census_get_trade": census.trade_scripts,
     "census_get_acs": census.acs_scripts,
     "census_get_population": population_scripts,
+    "nyfed_get_rates": nyfed.rates_scripts,
 }
 
 

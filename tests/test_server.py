@@ -39,6 +39,9 @@ def test_three_entry_tools():
         ("find an ACS variable", "census_search_acs"),
         ("is the change statistically significant", "calc_difference_test"),
         ("verify the figures in my answer", "check_answer"),
+        ("federal funds rate", "nyfed_get_rates"),
+        ("SOFR", "nyfed_get_rates"),
+        ("when did the Fed last cut rates", "nyfed_get_target_changes"),
         ("figure before it was revised", "us_get_vintage"),
     ],
 )
