@@ -5,6 +5,7 @@ every tool named here exists and that this server can describe every series ID.
 """
 
 import re
+from calendar import month_name
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
@@ -280,6 +281,45 @@ def _moves(question: str) -> tuple[PlanStep, ...]:
             "irs_get_migration_flows",
             "Where those who left went",
             {"state": named[0], "rank_by": "people_out", **one},
+        ),
+    )
+
+
+def _climate(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    wet = re.search(r"\b(rain\w*|precipitation|wet\w*|dr(y|ie)\w*)\b", text)
+    arguments: dict[str, Any] = {"measure": "precipitation"} if wet else {}
+    season = re.search(r"\b(winter|spring|summer|fall|autumn)\b", text)
+    named = [m for m in range(1, 13) if re.search(rf"\b{month_name[m]}\b", question)]
+    if named:
+        arguments |= {"span": "month", "month": named[0]}
+    elif season:
+        arguments["span"] = season[0].replace("autumn", "fall")
+    elif "so far" in text or "year to date" in text:
+        arguments["span"] = "year_to_date"
+    elif not re.search(r"\bmonth", text):
+        arguments["span"] = "year"
+    years = questions.years(question)
+    counties = questions.counties(question)
+    states = questions.states(question)
+    asks_for = re.search(r"\b(states|which state|count(y|ies))\b", text)
+    if asks_for and not counties:
+        ranking = arguments | ({"year": years[-1]} if years else {})
+        if re.search(r"\bcount(y|ies)\b", text):
+            ranking["level"] = "county"
+            if len(states) == 1 and states[0] != "District of Columbia":
+                ranking["state"] = states[0]
+        if re.search(r"\b(cold|cool|dr(y|ie))\w*\b", text):
+            ranking["order"] = "lowest"
+        return (PlanStep("noaa_rank_places", "The places in order", ranking),)
+    if years:
+        arguments |= {"start_year": years[0], "end_year": years[-1]}
+    places = counties or states or ["US"]
+    return (
+        PlanStep(
+            "noaa_get_climate",
+            "The value, its difference from normal and its rank among all years",
+            {"places": places, **arguments},
         ),
     )
 
@@ -1157,6 +1197,43 @@ TOPICS = (
         _disasters,
     ),
     Topic(
+        "Temperature and precipitation",
+        (
+            "temperature",
+            "precipitation",
+            "rain",
+            "rainfall",
+            "rainiest",
+            "climate",
+            "climate change",
+            "weather",
+            "warmest",
+            "hottest",
+            "coldest",
+            "wettest",
+            "driest",
+            "heat wave",
+            "global warming",
+            "noaa",
+        ),
+        (),
+        (
+            (
+                "NOAA's US figure covers the 48 contiguous states. Say so. Alaska and "
+                "Hawaii have shorter records and other base years."
+            ),
+            (
+                "A record holds for the years in years_ranked. Name the first one: 1895, "
+                "but 1925 in Alaska and 1991 in Hawaii. If `tied` is true, say it ties."
+            ),
+            (
+                "Figures are averages over a whole area. They are not for a city or a "
+                "station, and they do not say what caused a change."
+            ),
+        ),
+        _climate,
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",
@@ -1185,6 +1262,18 @@ TOPICS = (
 )
 
 NOT_COVERED = (
+    Gap(
+        "Weather forecasts, daily or city weather, and snowfall",
+        ("forecast", "snow", "snowfall", "weather today"),
+        "National Weather Service",
+        "https://www.weather.gov/",
+    ),
+    Gap(
+        "Drought levels",
+        ("drought",),
+        "U.S. Drought Monitor",
+        "https://droughtmonitor.unl.edu/",
+    ),
     Gap(
         "Life expectancy",
         ("life expectancy",),

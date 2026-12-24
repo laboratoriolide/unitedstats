@@ -71,6 +71,9 @@ def test_three_entry_tools():
         ("adjusted gross income", "irs_get_state_income"),
         ("income of people leaving California", "irs_get_state_migration"),
         ("where do people moving to Texas come from", "irs_get_migration_flows"),
+        ("rainfall in Texas", "noaa_get_climate"),
+        ("warmest year on record", "noaa_get_climate"),
+        ("hottest states", "noaa_rank_places"),
     ],
 )
 def test_search_finds_tools(query, expected):

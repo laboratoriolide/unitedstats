@@ -15,6 +15,7 @@ from unitedstats.census.checks import read_series as read_census
 from unitedstats.core.errors import InvalidInput, UpstreamError, UpstreamUnavailable
 from unitedstats.fhfa.checks import read_series as read_fhfa
 from unitedstats.frb.checks import read_series as read_frb
+from unitedstats.noaa.checks import read_series as read_noaa
 from unitedstats.nyfed.checks import read_series as read_nyfed
 from unitedstats.treasury.checks import read_series as read_treasury
 
@@ -28,6 +29,7 @@ READERS: dict[str, Reader] = {
     "treasury": read_treasury,
     "fhfa": read_fhfa,
     "frb": read_frb,
+    "noaa": read_noaa,
 }
 
 
