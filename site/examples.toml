@@ -1,0 +1,42 @@
+# The calls behind the examples on the website. scripts/capture_examples.py runs them
+# against the agencies and saves what the server returned in site/examples/.
+
+[partners]
+tool = "census_get_trade"
+arguments = { partners = ["all countries"], start_year = 2025, end_year = 2025 }
+
+[trade]
+tool = "census_get_trade"
+arguments = { partners = ["Ecuador"], start_year = 1985, end_year = 2025 }
+
+[rates]
+tool = "nyfed_get_target_changes"
+arguments = {}
+
+[failures]
+tool = "fdic_get_failures"
+arguments = { start_year = 1934, end_year = 2025, limit = 1 }
+
+[moves]
+tool = "irs_get_state_migration"
+arguments = { states = ["all states"], years = [2024] }
+
+[greencards]
+tool = "dhs_get_immigration"
+arguments = { measure = "permanent_residents", countries = ["Ecuador"], start_year = 2015, end_year = 2024 }
+
+[unemployment]
+tool = "bls_get_series"
+arguments = { series_ids = ["LNS14000000"], start_year = 2017, end_year = 2026 }
+
+[debt]
+tool = "treasury_get_debt"
+arguments = { frequency = "fiscal_year", start = "1940", end = "2026" }
+
+[houses]
+tool = "fhfa_rank_house_prices"
+arguments = { level = "state", rank_by = "five_years", limit = 51 }
+
+[disasters]
+tool = "fema_get_disaster_totals"
+arguments = { group_by = ["year"], start_year = 1953, end_year = 2025, declaration_types = ["major_disaster"] }
