@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS) only and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS) and three Census Bureau sources, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -23,10 +23,15 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `bls_search_series` | Finds the series ID in a curated list of national headline indicators |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
+| `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
+| `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
+| `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
+| `census_get_report_table` | Returns a table of the yearly report Income in the United States |
+| `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
 | `check_answer` | Reads the figures a draft answer cites again and reports the wrong ones, each with a fix |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
-| `reproduce_code` | Writes a Python or R script that fetches the same data from BLS, with no key |
+| `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
 
 ## Run it
 
@@ -45,6 +50,19 @@ claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp united
 Without a key the BLS API allows 25 queries a day. A free key from <https://data.bls.gov/registrationEngine/> raises that to 500; set it as `BLS_API_KEY`. Results are cached for six hours.
 
 BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
+
+## Census files
+
+The Census tools read public files and need no key.
+
+| Source | Reach |
+|---|---|
+| Goods trade by country | From 1985. Totals only, with no products and no services |
+| ACS 1-year | From 2021. Areas of 65,000 people or more |
+| ACS 5-year | From the period 2017-2021. The nation, regions, states and counties |
+| Income report | The 12 tables of report P60-289, for 2025. Table 2 goes back to 1967 |
+
+Each September, when Census publishes a new income report, update the `REPORT_` lines in `unitedstats/census/constants.py`.
 
 ## Past versions of figures
 
@@ -69,7 +87,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 
-Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest`. The R scripts are tested only where R, dplyr, httr2 and jsonlite are installed.
+Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest`. The R scripts are tested only where R, dplyr, httr2, jsonlite and readxl are installed.
 
 ## Benchmark questions
 

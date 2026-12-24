@@ -1,0 +1,88 @@
+from typing import Literal
+
+from fastmcp.tools import tool
+
+from unitedstats.census import acs, report, trade
+from unitedstats.census.schemas import (
+    AcsResult,
+    AcsSearchResult,
+    Dataset,
+    ReportTable,
+    TradeResult,
+)
+
+READ_ONLY = {"readOnlyHint": True}
+
+
+@tool(annotations=READ_ONLY)
+async def census_get_trade(
+    partners: list[str],
+    start_year: int | None = None,
+    end_year: int | None = None,
+    frequency: Literal["annual", "monthly"] = "annual",
+) -> TradeResult:
+    """Get U.S. exports, imports and the trade balance in goods with any country.
+
+    `partners` takes country names, Census country codes, regions such as "European
+    Union", "World", or "all countries" to rank partners. Data start in 1985 or
+    later. Defaults to the last five years, or the last two when monthly. Goods only:
+    no services and no detail by product.
+    Keywords: trade deficit, surplus, trading partner, exports to, imports from,
+    Ecuador, China, Mexico, Canada, foreign trade, international trade.
+    """
+    return await trade.get_trade(partners, start_year, end_year, frequency)
+
+
+@tool(annotations=READ_ONLY)
+async def census_search_acs(
+    query: str, dataset: Dataset = "1-year", year: int | None = None
+) -> AcsSearchResult:
+    """Find the American Community Survey (ACS) variable for a topic.
+
+    Searches the lines of every ACS detailed table and returns IDs such as B19013_001
+    for census_get_acs, closest first. Use the words Census would use: "foreign born"
+    rather than "immigrants".
+    Keywords: population, ancestry, Hispanic origin, income, poverty, education,
+    housing, rent, language, commuting, health insurance, demographics.
+    """
+    return await acs.search(query, dataset, year)
+
+
+@tool(annotations=READ_ONLY)
+async def census_get_acs(
+    variables: list[str],
+    geographies: list[str] | None = None,
+    years: list[int] | None = None,
+    dataset: Dataset = "1-year",
+) -> AcsResult:
+    """Get American Community Survey (ACS) estimates with their margins of error.
+
+    `variables` takes lines such as B19013_001 (median household income), or a table
+    such as B03001 (Hispanic origin) for all its lines. `geographies` takes names as
+    Census writes them ("Texas", "Los Angeles County, California"), GEO_IDs, or "all
+    states", "all metro areas", "all counties in Texas" or "all places in Texas"; the default is the United States. `years` defaults to the latest.
+    1-year estimates cover areas of 65,000 people or more; use 5-year for any county.
+    Keywords: population, household income by state or county, Ecuadorian, Hispanic or
+    Latino origin, poverty, rent, education, survey estimates.
+    """
+    return await acs.get_acs(
+        variables, geographies or ["United States"], years, dataset
+    )
+
+
+@tool(annotations=READ_ONLY)
+async def census_get_report_table(
+    table: int = 1, row_contains: str | None = None
+) -> ReportTable:
+    """Get a table of the yearly Census report Income in the United States.
+
+    This is the national household income headline, from the Current Population Survey.
+    It differs from the ACS median, so name the survey. Table 1 has median income by
+    household type, race, age, region and education; table 2 its history since 1967 in
+    constant dollars; table 3 income after taxes; tables 5 and 6 inequality (Gini,
+    shares and percentiles). `row_contains` keeps the rows whose label contains the
+    text or whose section is the text, such as "All households" or "ALL RACES".
+    Keywords: median household income, real income, income inequality, Gini index,
+    income by race, official income figure.
+    """
+    return await report.get_report_table(table, row_contains)

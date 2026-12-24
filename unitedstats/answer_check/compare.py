@@ -18,7 +18,7 @@ from unitedstats.answer_check.schemas import (
     ReadSeries,
     clean_number,
 )
-from unitedstats.planner.topics import states_named
+from unitedstats.census.questions import states
 
 SCALES = {"thousand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12}
 # "2 million" must not agree with 2.4 million, although it rounds to it.
@@ -367,7 +367,7 @@ def compare(
             f"Use {series.adjusted_twin}, the adjusted series.",
         )
 
-    places = states_named(figure.geography or question)
+    places = states(figure.geography or question)
     if series.national and places:
         problem(
             "geography",
