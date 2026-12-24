@@ -15,22 +15,36 @@ from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
 from unitedstats.calc.tools import calc_difference_test
+from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
+from unitedstats.core import cache
+from unitedstats.core.messages import ClearErrorsMiddleware
+from unitedstats.core.timeouts import ToolTimeoutMiddleware
+from unitedstats.dhs import tools as dhs
+from unitedstats.fdic import tools as fdic
+from unitedstats.fema import tools as fema
 from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
+from unitedstats.hosting import settings
+from unitedstats.irs import tools as irs
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
 from unitedstats.treasury import tools as treasury
+from unitedstats.usaspending import tools as usaspending
 
 mcp = FastMCP(
     "UnitedStats",
     instructions=(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
-        "prices), the Census Bureau, the New York Fed (overnight interest rates), "
-        "the Federal Reserve Board (industrial production, consumer credit), "
-        "the Treasury (federal debt and budget) and the Federal Housing Finance "
-        "Agency (house prices). Start with "
+        "prices), the Census Bureau, the New York Fed (overnight interest rates), the "
+        "Federal Reserve Board (industrial production, consumer credit), the Treasury "
+        "(federal debt and budget), the Federal Housing Finance Agency (house "
+        "prices), the CDC (births and deaths), Homeland Security (green cards, "
+        "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
+        "Internal Revenue Service (income, tax and moves between states, from tax "
+        "returns), the FDIC (banks and bank failures) and USAspending.gov (federal "
+        "contracts, grants and other awards). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -42,6 +56,7 @@ mcp = FastMCP(
         "us_get_vintage gives a figure as it stood on a past date."
     ),
 )
+names = []
 for function in (
     plan_query,
     check_answer,
@@ -49,6 +64,13 @@ for function in (
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
+    cdc.cdc_get_birth_rates,
+    cdc.cdc_get_death_rates,
+    cdc.cdc_get_infant_maternal_mortality,
+    cdc.cdc_get_birth_death_counts,
+    cdc.cdc_get_deaths,
+    cdc.cdc_get_state_death_rates,
+    cdc.cdc_get_leading_causes,
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,
@@ -62,15 +84,31 @@ for function in (
     treasury.treasury_get_budget_breakdown,
     treasury.treasury_get_interest_rates,
     treasury.treasury_get_interest_expense,
+    usaspending.usaspending_get_awards,
+    usaspending.usaspending_rank_awards,
     fhfa.fhfa_search_places,
     fhfa.fhfa_get_house_prices,
     fhfa.fhfa_rank_house_prices,
+    fdic.fdic_search_banks,
+    fdic.fdic_get_bank_financials,
+    fdic.fdic_get_industry,
+    fdic.fdic_get_failures,
+    fdic.fdic_get_local_deposits,
     frb.frb_search_series,
     frb.frb_get_series,
+    dhs.dhs_get_immigration,
+    dhs.dhs_get_green_card_classes,
+    dhs.dhs_get_border_encounters,
+    fema.fema_get_disaster_totals,
+    fema.fema_search_disasters,
+    irs.irs_get_state_income,
+    irs.irs_get_state_migration,
+    irs.irs_get_migration_flows,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
-    mcp.add_tool(function)
+    names.append(mcp.add_tool(function).name)
+mcp.add_middleware(ClearErrorsMiddleware(names))
 mcp.add_transform(
     BM25SearchTransform(
         always_visible=["plan_query"],
@@ -80,4 +118,12 @@ mcp.add_transform(
 
 
 def main() -> None:
-    mcp.run()
+    chosen = settings.read()
+    cache.set_limit(chosen.cache_mb)
+    mcp.add_middleware(ToolTimeoutMiddleware(chosen.tool_timeout))
+    if chosen.transport == "stdio":
+        mcp.run()
+    else:
+        from unitedstats.hosting.app import serve
+
+        serve(mcp, chosen)

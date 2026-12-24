@@ -46,14 +46,39 @@ def test_three_entry_tools():
         ("student loan debt", "frb_get_series"),
         ("find a consumer credit series", "frb_search_series"),
         ("figure before it was revised", "us_get_vintage"),
+        ("birth rate", "cdc_get_birth_rates"),
+        ("opioid overdose mortality", "cdc_get_death_rates"),
+        ("how many babies were born in Ohio", "cdc_get_birth_death_counts"),
+        ("death toll", "cdc_get_deaths"),
+        ("suicide by state", "cdc_get_state_death_rates"),
+        ("leading causes of death", "cdc_get_leading_causes"),
+        ("infant mortality", "cdc_get_infant_maternal_mortality"),
         ("national debt", "treasury_get_debt"),
         ("budget deficit", "treasury_get_budget"),
         ("tariff revenue", "treasury_get_budget_breakdown"),
         ("average rate on treasury bonds", "treasury_get_interest_rates"),
         ("cost of debt service", "treasury_get_interest_expense"),
+        ("federal contracts by agency", "usaspending_rank_awards"),
+        ("foreign aid to Ecuador", "usaspending_get_awards"),
+        ("which states get the most federal money", "usaspending_rank_awards"),
         ("home prices in Miami", "fhfa_get_house_prices"),
         ("where did home prices rise the most", "fhfa_rank_house_prices"),
         ("metro area code", "fhfa_search_places"),
+        ("green cards for Ecuadorians", "dhs_get_immigration"),
+        ("who became a US citizen", "dhs_get_immigration"),
+        ("employment-based green cards", "dhs_get_green_card_classes"),
+        ("migrants at the southwest border", "dhs_get_border_encounters"),
+        ("disaster aid by state", "fema_get_disaster_totals"),
+        ("which hurricanes hit Florida", "fema_search_disasters"),
+        ("average tax rate by state", "irs_get_state_income"),
+        ("adjusted gross income", "irs_get_state_income"),
+        ("income of people leaving California", "irs_get_state_migration"),
+        ("where do people moving to Texas come from", "irs_get_migration_flows"),
+        ("biggest banks", "fdic_search_banks"),
+        ("uninsured deposits of a bank", "fdic_get_bank_financials"),
+        ("how many banks are there", "fdic_get_industry"),
+        ("bank failures", "fdic_get_failures"),
+        ("bank branches in a county", "fdic_get_local_deposits"),
     ],
 )
 def test_search_finds_tools(query, expected):
@@ -73,3 +98,56 @@ def test_call_tool_reports_errors():
     assert ask("call_tool", name="nope").is_error
     result = ask("call_tool", name="bls_get_series", arguments={"series_ids": ["no!"]})
     assert result.is_error and "Not a BLS series ID" in result.content[0].text
+
+
+def error(tool, **arguments):
+    result = ask(tool, **arguments)
+    assert result.is_error
+    return result.content[0].text
+
+
+def call(name, **arguments):
+    return error("call_tool", name=name, arguments=arguments)
+
+
+def test_wrong_arguments_are_named_in_one_line():
+    assert call("bls_get_series", series=["x"]) == (
+        "bls_get_series: series_ids is missing; there is no argument series. "
+        "It takes: series_ids (required), start_year, end_year."
+    )
+    text = call("fhfa_get_house_prices", places=["TX"], index="median")
+    assert "index should be 'purchase-only', 'all-transactions' or" in text
+    assert "not 'median'" in text and "pydantic" not in text and "\n" not in text
+    assert "question is missing" in error("plan_query")
+
+
+def test_long_arguments_are_not_repeated_in_full():
+    assert len(call("bls_get_series", series_ids="x" * 5000)) < 300
+    assert len(call("x" * 5000)) < 300
+
+
+def test_misspelled_tool_names_get_a_suggestion():
+    text = call("bls_get_serie", series_ids=["CUSR0000SA0"])
+    assert "Did you mean bls_get_series" in text
+    assert "Try search_tools" in call("zebra")
+    assert "directly" in call("search_tools", query="x")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "unitedstats.bls_search_series",
+        "UnitedStats:bls_search_series",
+        "mcp__unitedstats__bls_search_series",
+        "BLS_Search_Series",
+    ],
+)
+def test_prefixes_and_case_in_tool_names_are_ignored(name):
+    result = ask("call_tool", name=name, arguments={"query": "core cpi"})
+    assert result.structured_content["matches"][0]["series_id"] == "CUSR0000SA0L1E"
+
+
+def test_a_wrong_answer_from_an_agency_is_not_blamed_on_the_arguments():
+    """Only the arguments' own check becomes 'It takes: ...'."""
+    text = call("bls_get_series", series_ids=["no!"])
+    assert "Not a BLS series ID" in text and "It takes" not in text
