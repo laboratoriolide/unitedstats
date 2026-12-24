@@ -9,6 +9,7 @@ from unitedstats.census import scripts as census
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.core.errors import InvalidInput
 from unitedstats.fhfa import scripts as fhfa
+from unitedstats.frb import scripts as frb
 from unitedstats.nyfed import scripts as nyfed
 from unitedstats.reproduce.schemas import Language, ReproductionCode
 from unitedstats.treasury import scripts as treasury
@@ -28,6 +29,7 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "treasury_get_interest_expense": treasury.interest_scripts,
     "fhfa_get_house_prices": fhfa.prices_scripts,
     "fhfa_rank_house_prices": fhfa.ranking_scripts,
+    "frb_get_series": frb.series_scripts,
 }
 
 

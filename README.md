@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, the federal debt and budget from the Treasury, and the house price index of the Federal Housing Finance Agency (FHFA), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, and the house price index of the Federal Housing Finance Agency (FHFA), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -40,6 +40,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fhfa_search_places` | Finds the code of a metro, state or census division in the FHFA House Price Index |
 | `fhfa_get_house_prices` | Returns the index for the US, states or metros, with its changes |
 | `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
+| `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
+| `frb_get_series` | Returns observations for those series, with a citation |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -132,6 +134,14 @@ The index has no prices in dollars. FHFA's distress-free, nonmetropolitan, manuf
 
 This product uses FHFA data but is neither endorsed nor certified by FHFA.
 
+## Federal Reserve Board releases
+
+`frb_search_series` and `frb_get_series` read the XML file the Board publishes with each release, with no key. The Board is retiring its [Data Download Program](https://www.federalreserve.gov/feeds/g19.html) on July 1, 2027 and names these files as a replacement, so UnitedStats does not use that program.
+
+- The first call for G.17 downloads about 9 MB. Results are cached for six hours.
+- The discontinued G.17 series on electric power use are left out.
+- The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
+
 ## Past versions of figures
 
 Agencies replace old figures when they revise them. The `Archive` workflow downloads the files listed in `unitedstats/archive/files.py` twice a day and keeps a dated copy of each one that changed. The copies are attached to one GitHub release per year (`archive-2026`), and the index is `index.json` on the `archive` branch. The server reads both with no account.
@@ -155,7 +165,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 
-Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest`. The R scripts are tested only where R, dplyr, httr2, jsonlite and readxl are installed.
+Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest`. The R scripts are tested only where R, dplyr, httr2, jsonlite, readxl and xml2 are installed.
 
 ## Benchmark questions
 

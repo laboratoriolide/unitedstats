@@ -177,6 +177,115 @@ TOPICS = (
         ("This is an index level, not a rate.",),
     ),
     Topic(
+        "Industrial production and capacity utilization",
+        (
+            "industrial production",
+            "industrial output",
+            "industrial capacity",
+            "factory output",
+            "factory production",
+            "manufacturing output",
+            "manufacturing production",
+            "mining output",
+            "capacity utilization",
+            "vehicle assembly",
+            "vehicle assemblies",
+            "vehicle production",
+            "car production",
+            "auto production",
+            "g.17",
+        ),
+        (
+            PlanStep(
+                "frb_get_series",
+                "Industrial production, total and manufacturing, and capacity "
+                "utilization, all adjusted for season",
+                {"series_names": ["IP.B50001.S", "IP.B00004.S", "CAPUTL.B50001.S"]},
+            ),
+            PlanStep(
+                "frb_search_series",
+                "The series of one industry or product. Replace the query",
+                {"query": "motor vehicle assemblies"},
+            ),
+        ),
+        (
+            (
+                "Production is an index, not a rate or a dollar amount. Compute percent "
+                "changes from the adjusted index and say they are computed. Capacity "
+                "utilization is a percent: give its change in percentage points."
+            ),
+            (
+                "The Board revises recent months in each release, and longer spans once a "
+                "year. Do not repeat a figure from an earlier release as if it stood."
+            ),
+        ),
+    ),
+    Topic(
+        "Consumer credit",
+        (
+            "consumer credit",
+            "consumer debt",
+            "household debt",
+            "consumer borrowing",
+            "credit card",
+            "revolving credit",
+            "nonrevolving credit",
+            "student loan",
+            "student debt",
+            "auto loan",
+            "car loan",
+            "personal loan",
+            "g.19",
+        ),
+        (
+            PlanStep(
+                "frb_get_series",
+                "Consumer credit outstanding: total, revolving (mostly credit cards) "
+                "and nonrevolving, adjusted for season",
+                {"series_names": ["DTCTL.M", "DTCTLR.M", "DTCTLN.M"]},
+            ),
+            PlanStep(
+                "frb_get_series",
+                "Its growth, as an annual rate",
+                {
+                    "series_names": [
+                        "DTCTL_@%A_BA.M",
+                        "DTCTLR_@%A_BA.M",
+                        "DTCTLN_@%A_BA.M",
+                    ]
+                },
+            ),
+            PlanStep(
+                "frb_get_series",
+                "Student loans, motor vehicle loans, and the interest rates on credit "
+                "cards, 60-month new car loans and personal loans",
+                {
+                    "series_names": [
+                        "DTCTLNS_N.M",
+                        "DTCTLNV_N.M",
+                        "RIFSPBCICCI_N.M",
+                        "RIFLPBCIANM60_N.M",
+                        "RIFLPBCIPLM24_N.M",
+                    ]
+                },
+            ),
+        ),
+        (
+            (
+                "Consumer credit leaves out mortgages and other loans secured by real "
+                "estate, so it is not total household debt."
+            ),
+            (
+                "For growth, use the Board's own percent-change series. It removes breaks "
+                "in the data, which a change computed from the levels would count."
+            ),
+            (
+                "Student loans, motor vehicle loans and interest rates come out once a "
+                "quarter. Give the month of the figure."
+            ),
+        ),
+    ),
+    Topic(
         "Unemployment and participation",
         (
             "unemployment",

@@ -34,6 +34,11 @@ from unitedstats.server import mcp
         ),
         ("What are interest payments now?", "Interest on the national debt"),
         ("How much did home prices rise in Texas?", "House prices"),
+        (
+            "Is factory output growing?",
+            "Industrial production and capacity utilization",
+        ),
+        ("How much credit card debt is there?", "Consumer credit"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
     ],
 )
