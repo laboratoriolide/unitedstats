@@ -323,10 +323,10 @@ SCRIPTS = [
     ),
     (
         "ers_get_food_security",
-        {"places": ["California"]},
+        {"places": ["California", "US"]},
         ("State", "Food insecurity prevalence"),
-        [("CA", "12.470827"), ("CA", "12")],
-        2,
+        [("CA", "12.470827"), ("CA", "12"), ("US", "12.2"), ("US", "13.341644")],
+        4,
     ),
 ]
 

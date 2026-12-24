@@ -310,6 +310,8 @@ rows = [
 names = [" ".join(str(name).split()) for name in lines[top]]
 data = pl.DataFrame(rows, schema=dict.fromkeys(names, pl.String), orient="row")
 if STATES:
+    # The nation is "U.S. total" in some periods and "U.S." in others.
+    data = data.with_columns(pl.col("State").str.replace(r"^U\\.S\\..*", "US"))
     data = data.filter(pl.col("State").is_in(STATES))
 print(data)
 """
@@ -325,7 +327,12 @@ data <- read_excel(path, sheet = sheet, skip = 1, col_types = "text") |>
   filter(grepl("^[0-9]{{4}}", Year)) |>
   # Some numbers are text with a no-break space.
   mutate(across(everything(), \\(x) gsub("^[[:space:]\\u00a0]+|[[:space:]\\u00a0]+$", "", x)))
-if (length(states) > 0) data <- filter(data, State %in% states)
+if (length(states) > 0) {{
+  # The nation is "U.S. total" in some periods and "U.S." in others.
+  data <- data |>
+    mutate(State = sub("^U[.]S[.].*", "US", State)) |>
+    filter(State %in% states)
+}}
 print(data)
 """
 
@@ -503,7 +510,7 @@ def security_scripts(
     by_state = codes != ["US"]
     if by_state and group:
         raise InvalidInput("ERS has groups of households for the nation only.")
-    states = [code.replace("US", "U.S. total") for code in codes] if by_state else []
+    states = codes if by_state else []
     sheet = "Food security by State" if by_state else "Food security all households"
     return _write(
         "ers_get_food_security",

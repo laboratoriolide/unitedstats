@@ -108,7 +108,9 @@ def parse(content: bytes) -> Tables:
         states = []
         for r in _records(book["Food security by State"]):
             code = r["State"].strip()
-            if code != "U.S. total" and code not in STATES.values():
+            # "U.S. total" in some periods and "U.S." in others.
+            nation = code.startswith("U.S.")
+            if not nation and code not in STATES.values():
                 raise ValueError(f"unknown state {code!r}")
             states.append(
                 FoodSecurity(
