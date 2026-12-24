@@ -163,6 +163,47 @@ def _population(question: str) -> tuple[PlanStep, ...]:
     )
 
 
+# Words of a question -> the names FEMA gives those incidents.
+INCIDENT_TYPES = {
+    "hurricane": ["Hurricane", "Tropical Storm"],
+    "tropical storm": ["Hurricane", "Tropical Storm"],
+    "wildfire": ["Fire"],
+    "tornado": ["Tornado"],
+    "flood": ["Flood"],
+    "earthquake": ["Earthquake"],
+    "covid": ["Biological"],
+    "pandemic": ["Biological"],
+}
+
+
+def _disasters(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    arguments: dict[str, Any] = {}
+    states = questions.states(question)
+    if states:
+        arguments["states"] = states
+    years = questions.years(question)
+    if years:
+        arguments |= {"start_year": years[0], "end_year": years[-1]}
+    kinds = [k for word, names in INCIDENT_TYPES.items() if word in text for k in names]
+    if kinds:
+        arguments["incident_types"] = list(dict.fromkeys(kinds))
+    ranking = re.search(r"\b(which|what|top|most|rank\w*)\b.*\bstates?\b", text)
+    return (
+        PlanStep(
+            "fema_get_disaster_totals",
+            "Disasters declared and FEMA's aid for them",
+            arguments | {"group_by": ["state"] if ranking and not states else ["year"]},
+        ),
+        PlanStep(
+            "fema_search_disasters",
+            "The disasters with the most aid. For a named storm, put its name in "
+            "`query` and drop incident_types",
+            arguments | {"order_by": "largest"},
+        ),
+    )
+
+
 # What one BLS call takes without a key.
 IDS_PER_CALL = 25
 
@@ -927,6 +968,41 @@ TOPICS = (
             ),
         ),
         _encounters,
+    ),
+    Topic(
+        "Disasters and federal disaster aid",
+        (
+            "disaster",
+            "fema",
+            "fema pay",
+            "fema paid",
+            "fema aid",
+            "disaster aid",
+            "disaster relief",
+            "hurricane",
+            "tropical storm",
+            "wildfire",
+            "tornado",
+            "tornadoes",
+            "flood",
+            "flooding",
+            "earthquake",
+            "emergency declaration",
+            "hazard mitigation",
+        ),
+        (),
+        (
+            (
+                "The amounts are FEMA's aid to date for the disasters declared in each "
+                "year. They are not the damage caused, nor all federal aid."
+            ),
+            (
+                "Count declarations, not events: a storm has one in each state it hit. A "
+                "year not over, or one with COVID-19 (2020), does not compare with others."
+            ),
+            "FEMA requires the notice in provenance: pass it on with the figures.",
+        ),
+        _disasters,
     ),
     Topic(
         "Revisions and past versions of a figure",

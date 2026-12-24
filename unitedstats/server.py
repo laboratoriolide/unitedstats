@@ -21,6 +21,7 @@ from unitedstats.core import cache
 from unitedstats.core.messages import ClearErrorsMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
 from unitedstats.dhs import tools as dhs
+from unitedstats.fema import tools as fema
 from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
@@ -36,8 +37,9 @@ mcp = FastMCP(
         "prices), the Census Bureau, the New York Fed (overnight interest rates), the "
         "Federal Reserve Board (industrial production, consumer credit), the Treasury "
         "(federal debt and budget), the Federal Housing Finance Agency (house "
-        "prices), the CDC (births and deaths) and Homeland Security (green cards, "
-        "naturalizations, border encounters). Start with "
+        "prices), the CDC (births and deaths), Homeland Security (green cards, "
+        "naturalizations, border encounters) and FEMA (disasters and disaster aid). "
+        "Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -85,6 +87,8 @@ for function in (
     dhs.dhs_get_immigration,
     dhs.dhs_get_green_card_classes,
     dhs.dhs_get_border_encounters,
+    fema.fema_get_disaster_totals,
+    fema.fema_search_disasters,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
