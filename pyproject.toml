@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "unitedstats-mcp"
 version = "0.0.1.dev1"
-description = "US official statistics for MCP clients, cited. Early development: Bureau of Labor Statistics, Census Bureau and New York Fed rates."
+description = "US official statistics for MCP clients, cited. Early development: Bureau of Labor Statistics, Bureau of Economic Analysis, Census Bureau and New York Fed rates."
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [{ name = "Daniel Sánchez" }]
@@ -35,6 +35,9 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["unitedstats*"]
+
+[tool.setuptools.package-data]
+"unitedstats.bea" = ["*.csv"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

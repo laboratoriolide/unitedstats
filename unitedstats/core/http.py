@@ -1,6 +1,7 @@
 """HTTP calls with a few retries on transient failures."""
 
 import asyncio
+import logging
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any, NamedTuple
@@ -11,6 +12,9 @@ from unitedstats.core.errors import NotFound, UpstreamError, UpstreamUnavailable
 
 USER_AGENT = "unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
 ATTEMPTS = 3
+
+# httpx logs every address it calls, and BEA's holds the key.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 class Download(NamedTuple):

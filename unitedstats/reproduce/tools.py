@@ -4,6 +4,7 @@ from typing import Any, Literal
 from fastmcp.tools import tool
 from pydantic import ValidationError
 
+from unitedstats.bea import scripts as bea
 from unitedstats.bls import scripts as bls
 from unitedstats.census import scripts as census
 from unitedstats.census.population_scripts import population_scripts
@@ -18,6 +19,8 @@ from unitedstats.treasury import scripts as treasury
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "bls_get_series": bls.series_scripts,
     "bls_get_latest": bls.latest_scripts,
+    "bea_get_table": bea.table_scripts,
+    "bea_get_state_data": bea.state_scripts,
     "census_get_trade": census.trade_scripts,
     "census_get_acs": census.acs_scripts,
     "census_get_population": population_scripts,
@@ -43,7 +46,8 @@ def reproduce_code(
 
     Use it to move a result into an analysis script, replicate a figure or check it
     without this server. Pass the name of the data tool and the arguments you called
-    it with. The scripts need no API key.
+    it with. BLS scripts need no key; BEA scripts read your own free key from the
+    BEA_API_KEY environment variable.
     """
     builder = BUILDERS.get(tool_name)
     if builder is None:

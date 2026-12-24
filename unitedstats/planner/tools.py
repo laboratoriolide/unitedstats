@@ -2,6 +2,7 @@ import re
 
 from fastmcp.tools import tool
 
+from unitedstats.bea.constants import STATES as BEA_STATES
 from unitedstats.bls.catalogue import describe
 from unitedstats.census import questions
 from unitedstats.planner.schemas import NotCovered, QueryPlan, Step, TopicMatch
@@ -22,6 +23,22 @@ GUIDANCE = (
 
 def _hits(terms: tuple[str, ...], text: str) -> list[str]:
     return [t for t in terms if re.search(rf"\b{re.escape(t)}(?:s|es)?\b", text)]
+
+
+# "which states", "by state", "every US state", but not "the state of the economy".
+ABOUT_STATES = re.compile(
+    r"\b(?:which|what|by|each|every|all|across|per|among|between)\s+(?:\w+\s+)?states?\b"
+    r"(?!\s+of\b)"
+)
+
+
+def _for_states(steps: tuple[PlanStep, ...], states: list[str]) -> tuple[PlanStep, ...]:
+    """Steps limited to the states a question names, or to all if it names none."""
+    # BEA's state tables leave out Puerto Rico.
+    named = [state for state in states if state in BEA_STATES.values()]
+    if not named:
+        return steps
+    return tuple(s._replace(arguments=s.arguments | {"states": named}) for s in steps)
 
 
 def _names_state(steps: tuple[PlanStep, ...]) -> bool:
@@ -52,12 +69,17 @@ def plan_query(question: str) -> QueryPlan:
     text = text.replace("trade deficit", "trade balance")
 
     states = sorted(questions.states(text))
+    by_state = bool(set(states) - {"Puerto Rico"}) or bool(
+        ABOUT_STATES.search(text.replace("united states", " "))
+    )
     topics = []
     national = []
     for topic in TOPICS:
         hits = _hits(topic.terms, text)
         if hits:
             steps = topic.steps + (topic.build(question) if topic.build else ())
+            if by_state and topic.state_steps:
+                steps = _for_states(topic.state_steps, states)
             uses_bls = any(step.tool.startswith("bls_") for step in steps)
             if states and uses_bls and not _names_state(steps):
                 national.append(topic.label)
@@ -89,6 +111,12 @@ def plan_query(question: str) -> QueryPlan:
             f"The question names {', '.join(states)}, but the BLS series for "
             f"{'; '.join(national)} are national. Do not present them as state figures. "
             "bls_get_series accepts a state series ID if you have one."
+        )
+    uses_bea = any(step.tool.startswith("bea_") for t in topics for step in t.steps)
+    if "Puerto Rico" in states and uses_bea:
+        guidance.append(
+            "The BEA tables here leave out Puerto Rico. Do not present their figures as "
+            "Puerto Rico's."
         )
     if gaps:
         guidance.append(

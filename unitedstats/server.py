@@ -13,6 +13,7 @@ from fastmcp.server.transforms.search import (
 
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
+from unitedstats.bea import tools as bea
 from unitedstats.bls import tools as bls
 from unitedstats.calc.tools import calc_difference_test
 from unitedstats.census import tools as census
@@ -27,7 +28,8 @@ mcp = FastMCP(
     "UnitedStats",
     instructions=(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
-        "prices), the Census Bureau, the New York Fed (overnight interest rates), "
+        "prices), the Bureau of Economic Analysis (GDP, income, state accounts), "
+        "the Census Bureau, the New York Fed (overnight interest rates), "
         "the Federal Reserve Board (industrial production, consumer credit), "
         "the Treasury (federal debt and budget) and the Federal Housing Finance "
         "Agency (house prices). Start with "
@@ -49,6 +51,10 @@ for function in (
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
+    bea.bea_search_tables,
+    bea.bea_list_lines,
+    bea.bea_get_table,
+    bea.bea_get_state_data,
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,
