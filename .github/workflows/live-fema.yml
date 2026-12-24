@@ -1,0 +1,23 @@
+name: Live FEMA check
+
+on:
+  push:
+    branches: [claude/project-thread-35u3ii]
+
+permissions:
+  contents: read
+
+jobs:
+  terms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read FEMA's robots rules and terms of use
+        run: |
+          agent="unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
+          for page in robots.txt about/openfema/terms-conditions faq/citing-source-fema-data-and-disclaimers; do
+            echo "=== $page"
+            curl -sS -m 60 -A "$agent" -w '\nHTTP %{http_code}\n' "https://www.fema.gov/$page" |
+              sed -e 's/<[^>]*>/ /g' | grep -v '^[[:space:]]*$' | cut -c1-1500 | tail -n 160
+            sleep 5
+          done
