@@ -12,6 +12,11 @@ MAX_CHARS = 4_000
 # Shorter ones are menus, page numbers and headings with nothing under them.
 MIN_CHARS = 40
 
+# A part whose text is nearly all links is a menu.
+MAX_LINK_SHARE = 0.8
+# Titles in the banner of every federal site.
+BANNER = re.compile(r"^(Official websites use|Secure) \.gov")
+
 HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6", "dt"}
 SKIPPED = {
     "script", "style", "nav", "header", "footer", "aside", "form", "svg",
@@ -54,6 +59,9 @@ class _Page(HTMLParser):
         self.links = 0
         self.anchor = ""
         self.above = ""
+        # Letters inside links, for each part.
+        self.linked: list[int] = []
+        self.in_link = False
         # Whether nothing has been printed yet on this line.
         self.line_start = True
 
@@ -68,6 +76,7 @@ class _Page(HTMLParser):
         anchor = given.get("id") or (given.get("name") if tag == "a" else None)
         if tag == "a":
             self.links += 1
+            self.in_link = True
         if self.title is None and (
             tag in HEADINGS or (tag in BOLD and self.line_start)
         ):
@@ -86,6 +95,8 @@ class _Page(HTMLParser):
             return
         if self.skipping:
             return
+        if tag == "a":
+            self.in_link = False
         if tag == "main" and self.only_main:
             self.inside = False
         elif self.title is not None and tag == self.title_tag:
@@ -106,6 +117,8 @@ class _Page(HTMLParser):
         # What comes before the first title is the site's own banner.
         if self.parts:
             self.parts[-1][2].append(text)
+            if self.in_link:
+                self.linked[-1] += len("".join(text.split()))
         if text.strip():
             self.line_start = False
 
@@ -116,6 +129,10 @@ class _Page(HTMLParser):
         self._print("\n")
         self.line_start = True
 
+    def _start(self, title: str) -> None:
+        self.parts.append((title, self.anchor, []))
+        self.linked.append(0)
+
     def _close_title(self) -> None:
         title = " ".join("".join(self.title or []).split())
         self.title = None
@@ -123,13 +140,13 @@ class _Page(HTMLParser):
             # Several links in one heading are a menu.
             if title and self.links < 2:
                 self.above = title
-                self.parts.append((title, self.anchor, []))
+                self._start(title)
             self.line_start = True
         elif len(title) > MAX_BOLD_CHARS or not re.search(r"[A-Za-z]{2}", title):
             self._print(title)
         else:
             name = f"{self.above} > {title}" if self.above else title
-            self.parts.append((name.rstrip(" :."), self.anchor, []))
+            self._start(name.rstrip(" :."))
             self.line_start = False
         self.anchor = ""
 
@@ -140,9 +157,12 @@ def parse_page(content: bytes, url: str, title: str) -> list[Section]:
     page.feed(html)
     page.close()
     sections = []
-    for heading, anchor, data in page.parts:
+    for (heading, anchor, data), linked in zip(page.parts, page.linked, strict=True):
         text = _tidy("".join(data))
-        if len(text) < MIN_CHARS:
+        letters = len("".join(text.split()))
+        if len(text) < MIN_CHARS or linked > MAX_LINK_SHARE * letters:
+            continue
+        if BANNER.search(heading):
             continue
         address = f"{url}#{anchor}" if anchor else url
         sections += [

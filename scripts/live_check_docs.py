@@ -19,18 +19,18 @@ CASES = (
     ("definition of household", "census-acs-definitions", "Household"),
     ("poverty status", "census-acs-definitions", "Poverty"),
     ("How is a family defined in the CPS?", "census-cps-definitions", "Family"),
-    ("labor force in the CPS", "census-cps-definitions", "Labor force"),
+    ("unemployed in the CPS", "census-cps-definitions", "Unemployed"),
     ("margins of error", "census-acs-accuracy", "Margins of Error"),
     ("net international migration", "census-population-methods", "Net International"),
     ("general imports", "census-trade-definitions", "General Imports"),
     ("What is gross domestic product?", "bea-glossary", "Gross domestic product"),
     ("personal income", "bea-glossary", "Personal income"),
     ("change in private inventories", "bea-nipa-handbook", "PRIVATE INVENTORIES"),
-    ("commodity-flow method", "bea-nipa-handbook", "Commodity-flow method"),
+    ("commodity-flow method", "bea-glossary", "Commodity flow method"),
     ("industrial production weighting", "frb-g17-methods", "Weighting"),
     ("capacity utilization methodology", "frb-g17-methods", "Capacity Utilization"),
     ("securitized loans", "frb-g19-about", "Securitized Loans"),
-    ("purchase-only index", "fhfa-hpi-faq", "purchase-only"),
+    ("Is the HPI adjusted for inflation?", "fhfa-hpi-faq", "adjusted for inflation"),
 )
 
 

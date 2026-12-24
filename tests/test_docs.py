@@ -38,6 +38,9 @@ def test_page_is_split_by_heading():
 
 def test_bold_terms_are_titles_and_menus_are_not():
     page = b"""<div>An official website of the United States government site.</div>
+    <h3>Secure .gov websites use HTTPS</h3><p>A lock means a safe connection to us.</p>
+    <h3>G.17</h3><p><a href="/x">Current release</a> <a href="/y">Historical data files</a>
+    <a href="/z">Release dates</a></p>
     <h4><a href="/a">About</a> <a href="/b">RSS</a></h4><h2>Terms</h2>
     <p><b>General Imports:</b> Goods that arrive, <b>whatever</b> their use may be.</p>
     <button>What is an index?</button><div>A number that compares prices of two periods.</div>
