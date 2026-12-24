@@ -37,11 +37,17 @@ from unitedstats.server import mcp
         ),
         ("What are interest payments now?", "Interest on the national debt"),
         ("How much did home prices rise in Texas?", "House prices"),
+        ("How much did FEMA pay in Florida?", "Disasters and federal disaster aid"),
         (
             "Is factory output growing?",
             "Industrial production and capacity utilization",
         ),
         ("How much credit card debt is there?", "Consumer credit"),
+        (
+            "How many Ecuadorians got a green card?",
+            "Green cards and naturalizations",
+        ),
+        ("How many border encounters were there in 2026?", "Border encounters"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
         ("What is the definition of gross rent?", "Definitions and methods"),
     ],
@@ -55,6 +61,11 @@ def test_uncovered_question_names_the_agency():
     assert not plan.topics
     assert plan.not_covered[0].agency == "Bureau of Economic Analysis"
     assert "Do not fill it in from memory" in plan.guidance[0]
+
+
+def test_deportations_are_not_answered_with_encounters():
+    plan = plan_query("How many people were deported?")
+    assert not plan.topics and "Homeland Security" in plan.not_covered[0].agency
 
 
 def test_minimum_wage_is_not_answered_with_average_pay():
@@ -113,6 +124,21 @@ def test_wage_question_without_an_occupation_adds_none():
 def test_state_house_prices_are_not_called_national():
     guidance = " ".join(plan_query("House prices in Texas").guidance)
     assert "national" not in guidance
+
+
+def test_disaster_steps_are_filled_in():
+    plan = plan_query("How much aid did hurricanes bring to Florida in 2022?")
+    totals, search = plan.topics[0].steps
+    assert totals.arguments == {
+        "states": ["Florida"],
+        "start_year": 2022,
+        "end_year": 2022,
+        "incident_types": ["Hurricane", "Tropical Storm"],
+        "group_by": ["year"],
+    }
+    assert search.arguments["order_by"] == "largest"
+    ranking = plan_query("Which states got the most disaster aid?").topics[0].steps[0]
+    assert ranking.arguments == {"group_by": ["state"]}
 
 
 def test_unmatched_question_says_so():
@@ -191,6 +217,21 @@ def steps(question):
             "What was median household income in 1990?",
             "census_get_report_table",
             {"table": 2, "row_contains": "ALL RACES"},
+        ),
+        (
+            "How many Ecuadorians did Border Patrol stop at the southwest border?",
+            "dhs_get_border_encounters",
+            {"citizenships": ["Ecuador"], "border": "southwest"},
+        ),
+        (
+            "How many people crossed the Mexican border?",
+            "dhs_get_border_encounters",
+            {"border": "southwest"},
+        ),
+        (
+            "Which classes of green card do people from Ecuador get?",
+            "dhs_get_green_card_classes",
+            {"countries": ["Ecuador"]},
         ),
         ("What is the Gini index?", "census_get_report_table", {"table": 6}),
     ],

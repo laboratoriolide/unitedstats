@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), and births and deaths from the CDC, and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), and disasters and disaster aid from the Federal Emergency Management Agency (FEMA). It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -49,6 +49,11 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
 | `frb_get_series` | Returns observations for those series, with a citation |
+| `dhs_get_immigration` | Returns new green cards or naturalizations by country of birth and fiscal year |
+| `dhs_get_green_card_classes` | Returns how people got their green cards, by country of birth |
+| `dhs_get_border_encounters` | Returns border encounters by citizenship, by month or fiscal year |
+| `fema_get_disaster_totals` | Counts the disasters FEMA declared and adds up its aid, by year, state or type |
+| `fema_search_disasters` | Lists disasters with their date, state and aid, by name or by size |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `us_search_docs` | Finds how an agency defines or measures something, in its own words, with a citation |
@@ -209,6 +214,40 @@ This product uses FHFA data but is neither endorsed nor certified by FHFA.
 | `frb` | The series name: `IP.B50001.S` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, shares, sums or other calculations.
+
+## Immigration data
+
+The DHS tools read published pages and files and need no key.
+
+| Data | Source | Reach |
+|---|---|---|
+| Green cards and naturalizations by country of birth | [Yearbook of Immigration Statistics](https://ohss.dhs.gov/topics/immigration/yearbook/2024) | Fiscal 2015 to 2024 |
+| Green cards by class of admission | Same | Fiscal 2024 |
+| Border encounters by citizenship | [CBP Nationwide Encounters](https://www.cbp.gov/document/stats/nationwide-encounters) | From fiscal 2021, by month. CBP names 21 citizenships and groups the rest |
+
+- DHS rounds the yearbook figures to the nearest 10.
+- CBP's file for fiscal 2020 is in a folder that its [robots.txt](https://www.cbp.gov/robots.txt) closes to programs, so UnitedStats does not read it.
+- Deportations, asylum, refugees and visas are not covered.
+
+When DHS publishes a new yearbook, update `EDITION` and the table numbers in `unitedstats/dhs/constants.py`. DHS renumbers its tables, so check each one.
+
+UnitedStats is not affiliated with or endorsed by DHS or CBP.
+
+## FEMA disasters
+
+The tools join two [OpenFEMA](https://www.fema.gov/about/openfema) datasets, which need no key: Disaster Declarations and Disaster Summaries, both `FEMA Web`, version 1. Results are cached for six hours.
+
+| Data | Complete from |
+|---|---|
+| Major disasters and emergencies declared, by state and type of incident | 1953 |
+| Public Assistance and Hazard Mitigation, obligated | 1999 |
+| Individual Assistance, approved | 2003 |
+
+- Amounts are totals to date for the disasters declared in each year, not what was spent in it.
+- Flood insurance, SBA loans and the aid of other agencies are not covered, nor are figures by county.
+- The [OpenFEMA terms](https://www.fema.gov/about/openfema/terms-conditions) bind whoever uses the API. They allow statistics and reporting, and ask users to indemnify FEMA and to destroy their copies if it requests so. The archive below therefore keeps none.
+
+This product uses the Federal Emergency Management Agency's OpenFEMA API, but is not endorsed by FEMA. The Federal Government or FEMA cannot vouch for the data or analyses derived from these data after the data have been retrieved from the Agency's website(s).
 
 ## Past versions of figures
 
