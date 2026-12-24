@@ -118,6 +118,12 @@ async def _counts(url: str) -> Counts:
     return hit
 
 
+async def first_year() -> int:
+    """The first fiscal year in the files that programs may read."""
+    files, *_ = await _files()
+    return min(f.first_year for f in files)
+
+
 async def load(start: int | None) -> tuple[Counts, list[str], datetime, bool]:
     """Each fiscal year from the newest file that has it."""
     files, when, cached = await _files()

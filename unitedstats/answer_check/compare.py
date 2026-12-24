@@ -81,7 +81,7 @@ def base_period(series: ReadSeries, period: str, measure: Measure) -> str:
             and date.fromisoformat(p) >= target - GAP
         ]
         return max(days, default=target.isoformat())
-    if yearly:
+    if yearly or kind == "R":
         return write(year - 1, kind, number)
     if number > 1:
         return write(year, kind, number - 1)
@@ -120,7 +120,7 @@ def measured(series: ReadSeries, period: str, measure: Measure) -> float | None:
     now = value_at(series, period)[0]
     if measure == "level" or now is None:
         return now
-    if parts(period).kind == "R":
+    if _overlaps(period):
         return None
     base = base_period(series, period, measure)
     if _partial(series, period) or _partial(series, base):
@@ -131,6 +131,12 @@ def measured(series: ReadSeries, period: str, measure: Measure) -> float | None:
     if not measure.startswith("percent"):
         return now - before
     return (now / before - 1) * 100 if before else None
+
+
+def _overlaps(period: str) -> bool:
+    """Whether it shares years with the period before, as 5-year estimates do."""
+    _, kind, number = parts(period)
+    return kind == "R" and number > 1
 
 
 def latest_like(series: ReadSeries, period: str) -> str | None:
@@ -361,7 +367,7 @@ def compare(
             "Cite a period the source publishes.",
         )
         return Verdict(problems, notes)
-    if kind == "R" and measure != "level":
+    if _overlaps(period) and measure != "level":
         return Verdict(
             [], [], "This server does not check changes between 5-year estimates."
         )

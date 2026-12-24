@@ -11,13 +11,19 @@ from unitedstats.answer_check.schemas import (
     Wanted,
 )
 from unitedstats.bls.checks import read_series as read_bls
+from unitedstats.cdc.checks import read_series as read_cdc
 from unitedstats.census.checks import read_series as read_census
 from unitedstats.core.errors import InvalidInput, UpstreamError, UpstreamUnavailable
+from unitedstats.dhs.checks import read_series as read_dhs
 from unitedstats.ers.checks import read_series as read_ers
+from unitedstats.fdic.checks import read_series as read_fdic
+from unitedstats.fema.checks import read_series as read_fema
 from unitedstats.fhfa.checks import read_series as read_fhfa
 from unitedstats.frb.checks import read_series as read_frb
+from unitedstats.irs.checks import read_series as read_irs
 from unitedstats.nyfed.checks import read_series as read_nyfed
 from unitedstats.treasury.checks import read_series as read_treasury
+from unitedstats.usaspending.checks import read_series as read_usaspending
 
 MAX_FIGURES = 20
 
@@ -29,6 +35,12 @@ READERS: dict[str, Reader] = {
     "treasury": read_treasury,
     "fhfa": read_fhfa,
     "frb": read_frb,
+    "cdc": read_cdc,
+    "dhs": read_dhs,
+    "fema": read_fema,
+    "fdic": read_fdic,
+    "irs": read_irs,
+    "usaspending": read_usaspending,
     "ers": read_ers,
 }
 
