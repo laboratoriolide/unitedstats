@@ -68,11 +68,12 @@ def layout(master: client.Master) -> None:
             base = client._base(index, frequency, level)
             off = [s.name for s in group if s.index(False).get(base) != 100]
             firsts = [min(s.index(False)) for s in group if s.index(False)]
+            notes = {v.note for s in group for v in s.values.values() if v.note}
             adjusted = sum(bool(s.index(True)) for s in group)
             print(
                 f"  {level}: from {min(firsts)}, {adjusted} of {len(group)} adjusted, "
                 f"{len(off)} not 100 in {base} {off[:3]}, "
-                f"notes {sorted({s.note or '-' for s in group})[:3]}"
+                f"notes {sorted(notes)[:3]}"
             )
             gaps = [
                 s.name
@@ -132,10 +133,13 @@ async def scripts() -> None:
     for tool, arguments in CASES:
         result = await getattr(tools, tool)(**arguments)
         if hasattr(result, "rows"):
-            wanted = [r.model_dump(exclude={"name"}) for r in result.rows]
+            wanted = [r.model_dump(exclude={"name", "note"}) for r in result.rows]
         else:
             wanted = [
-                {"place_id": p.place_id, **o.model_dump(exclude={"standard_error"})}
+                {
+                    "place_id": p.place_id,
+                    **o.model_dump(exclude={"standard_error", "note"}),
+                }
                 for p in sorted(result.places, key=lambda p: p.place_id)
                 for o in p.observations
             ]

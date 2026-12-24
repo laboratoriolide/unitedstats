@@ -47,6 +47,8 @@ class Values(NamedTuple):
     unadjusted: float | None
     adjusted: float | None
     standard_error: float | None
+    # FHFA's warning about this one period.
+    note: str | None
 
 
 @dataclass
@@ -54,7 +56,6 @@ class Series:
     place_id: str
     name: str
     level: str
-    note: str | None
     values: dict[str, Values] = field(default_factory=dict)
 
     def index(self, adjusted: bool) -> dict[str, float]:
@@ -92,7 +93,6 @@ def parse(content: bytes) -> Master:
                     row["place_id"],
                     row["place_name"],
                     row["level"],
-                    row["note"].strip(" *") or None,
                 ),
             )
             if period in series.values:
@@ -103,6 +103,7 @@ def parse(content: bytes) -> Master:
                 _number(row["index_nsa"]),
                 _number(row["index_sa"]),
                 _number(row["rstderr"]),
+                row["note"].strip("* \t").removeprefix("Note: ") or None,
             )
     except (AttributeError, KeyError, TypeError, ValueError) as exc:
         if isinstance(exc, UpstreamError):
@@ -352,10 +353,10 @@ async def get_prices(
                         change_previous=change(values, p, 1),
                         change_year=change(values, p, per_year),
                         standard_error=series.values[p].standard_error,
+                        note=series.values[p].note,
                     )
                     for p in reversed(periods)
                 ],
-                note=series.note,
                 citation=_citation(
                     index,
                     f"{series.name} ({series.place_id}), {frequency}",
@@ -422,6 +423,7 @@ async def rank_places(
             raise UpstreamError(f"The FHFA file has no {index} index by {level}.")
 
     def row(place_id: str, values: dict[str, float]) -> RankedPlace:
+        noted = available[place_id].values.get(period)
         return RankedPlace(
             rank=0,
             place_id=place_id,
@@ -429,6 +431,7 @@ async def rank_places(
             change_quarter=change(values, period, 1),
             change_year=change(values, period, 4),
             change_five_years=change(values, period, 20),
+            note=noted.note if noted else None,
         )
 
     column = f"change_{rank_by}"

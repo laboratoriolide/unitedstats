@@ -55,8 +55,8 @@ The tools read the [master file](https://www.fhfa.gov/data/hpi/datasets) of the 
 | Index | Places | From | Seasonally adjusted |
 |---|---|---|---|
 | Purchase-only | US and census divisions (monthly and quarterly), states, the 100 largest metros, Puerto Rico | 1991 | Yes |
-| All-transactions | US, census divisions, states, metros, Puerto Rico | 1975 | No |
-| Expanded-data | US, census divisions, states, metros | 1975 or 1991 | Yes |
+| All-transactions | US, census divisions, states, about 400 metros, Puerto Rico | 1975, later for many metros | No |
+| Expanded-data | US, census divisions, states, about 400 metros | 1991 | Yes |
 
 The index has no prices in dollars. FHFA's distress-free, nonmetropolitan, manufactured home, county, ZIP code and tract indexes are not covered.
 

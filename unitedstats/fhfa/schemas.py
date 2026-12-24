@@ -36,6 +36,7 @@ class PricePoint(BaseModel):
     standard_error: float | None = Field(
         description="Of the index level. All-transactions only."
     )
+    note: str | None = Field(description="FHFA's warning about this period.")
 
 
 class PlacePrices(BaseModel):
@@ -45,7 +46,6 @@ class PlacePrices(BaseModel):
     units: str
     seasonally_adjusted: bool
     observations: list[PricePoint] = Field(description="Newest first.")
-    note: str | None = Field(description="FHFA's own warning about this series.")
     citation: str
 
 
@@ -68,6 +68,7 @@ class RankedPlace(BaseModel):
     )
     change_year: float | None = Field(description="Percent, over four quarters.")
     change_five_years: float | None = Field(description="Percent, over 20 quarters.")
+    note: str | None = Field(description="FHFA's warning about this quarter.")
 
 
 class RankingResult(BaseModel):

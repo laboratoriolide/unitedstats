@@ -58,12 +58,16 @@ CONTENT = (
     + quarters(300, 2, "purchase-only", US, "United States", "USA")
     + quarters(200, 1, "purchase-only", US, "Pacific Division", "DV_PAC")
     + quarters(200, 5, "purchase-only", STATE, "Texas", "TX")
-    + quarters(200, -1, "purchase-only", STATE, "Alaska", "AK", note="* Few sales")
+    + quarters(200, -1, "purchase-only", STATE, "Alaska", "AK", note="\t")
     + quarters(200, 3, "purchase-only", STATE, "Texas", "TX", "distress-free")
     + quarters(100, 4, "purchase-only", METRO, "Austin-Round Rock, TX", "12420")
     + quarters(100, 1, "all-transactions", METRO, "Abilene, TX", "10180")
     + "traditional,all-transactions,quarterly,MSA,"
     + '"Abilene, TX",10180,1975,1,-,,-,\n'
+    # FHFA warns about single quarters, not about a whole series.
+    + "traditional,expanded-data,quarterly,MSA,"
+    + '"Abilene, TX",10180,1991,1,100.00,100.00,,Note: Fewer than 1000 records\n'
+    + 'traditional,expanded-data,quarterly,MSA,"Abilene, TX",10180,1991,2,101.00,101.00,,\t\n'
     # FHFA leaves out some early quarters of some metros: here, 1980-Q3.
     + "".join(
         f'traditional,all-transactions,quarterly,MSA,"Albany, OR",10540,{y},{q},'
@@ -125,7 +129,11 @@ def test_dates():
 
     assert periods(start="2025-q4", end="2026-Q1") == ["2026-Q1", "2025-Q4"]
     assert periods(start="2022", end="2022")[::3] == ["2022-Q4", "2022-Q1"]
-    assert prices("AK").places[0].note == "Few sales"
+
+
+def test_warning_belongs_to_its_quarter():
+    abilene = prices("10180", index="expanded-data", start="1991").places[0]
+    assert [o.note for o in abilene.observations] == [None, "Fewer than 1000 records"]
 
 
 def test_all_transactions_has_no_adjusted_version():
@@ -275,9 +283,9 @@ def test_scripts_match_the_tool(tool, arguments, language, server, tmp_path):
 
 def flat(result):
     if hasattr(result, "rows"):
-        return [r.model_dump(exclude={"name"}) for r in result.rows]
+        return [r.model_dump(exclude={"name", "note"}) for r in result.rows]
     return [
-        {"place_id": p.place_id, **o.model_dump(exclude={"standard_error"})}
+        {"place_id": p.place_id, **o.model_dump(exclude={"standard_error", "note"})}
         for p in sorted(result.places, key=lambda p: p.place_id)
         for o in p.observations
     ]
