@@ -15,3 +15,10 @@ class UpstreamError(ValueError):
 
 class UpstreamUnavailable(ValueError):
     """The source is unreachable or refused the request for now."""
+
+
+class NotPublic(UpstreamError):
+    """The agency refuses the file to the public (HTTP 401).
+
+    Seen on 2026-12-24 for the 2025 files of Census's 5-year ACS, not released yet.
+    """

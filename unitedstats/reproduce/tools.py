@@ -5,9 +5,11 @@ from fastmcp.tools import tool
 from pydantic import ValidationError
 
 from unitedstats.bls import scripts as bls
+from unitedstats.cdc import scripts as cdc
 from unitedstats.census import scripts as census
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.core.errors import InvalidInput
+from unitedstats.dhs import scripts as dhs
 from unitedstats.fema import scripts as fema
 from unitedstats.fhfa import scripts as fhfa
 from unitedstats.frb import scripts as frb
@@ -19,6 +21,13 @@ from unitedstats.treasury import scripts as treasury
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "bls_get_series": bls.series_scripts,
     "bls_get_latest": bls.latest_scripts,
+    "cdc_get_birth_rates": cdc.birth_rate_scripts,
+    "cdc_get_death_rates": cdc.death_rate_scripts,
+    "cdc_get_infant_maternal_mortality": cdc.infant_maternal_scripts,
+    "cdc_get_birth_death_counts": cdc.count_scripts,
+    "cdc_get_deaths": cdc.deaths_scripts,
+    "cdc_get_state_death_rates": cdc.state_rate_scripts,
+    "cdc_get_leading_causes": cdc.leading_scripts,
     "census_get_trade": census.trade_scripts,
     "census_get_acs": census.acs_scripts,
     "census_get_population": population_scripts,
@@ -31,6 +40,9 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "fhfa_get_house_prices": fhfa.prices_scripts,
     "fhfa_rank_house_prices": fhfa.ranking_scripts,
     "frb_get_series": frb.series_scripts,
+    "dhs_get_immigration": dhs.immigration_scripts,
+    "dhs_get_green_card_classes": dhs.class_scripts,
+    "dhs_get_border_encounters": dhs.encounter_scripts,
     "fema_get_disaster_totals": fema.totals_scripts,
     "fema_search_disasters": fema.disasters_scripts,
 }

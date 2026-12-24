@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), and disasters and disaster aid from the Federal Emergency Management Agency (FEMA), and runs locally; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), and disasters and disaster aid from the Federal Emergency Management Agency (FEMA). It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -23,6 +23,13 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `bls_search_series` | Finds the series ID of a headline indicator, or of a state, industry or occupation |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
+| `cdc_get_birth_rates` | Returns national birth and fertility rates by month |
+| `cdc_get_death_rates` | Returns national death rates by cause and month |
+| `cdc_get_infant_maternal_mortality` | Returns infant or maternal mortality rates |
+| `cdc_get_birth_death_counts` | Returns the number of births, deaths or infant deaths, by month and state |
+| `cdc_get_deaths` | Returns the number of deaths by month or year, for the nation and each state |
+| `cdc_get_state_death_rates` | Returns death rates by state, cause and quarter |
+| `cdc_get_leading_causes` | Returns final yearly deaths for the ten leading causes, by state |
 | `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
 | `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
@@ -42,6 +49,9 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fhfa_rank_house_prices` | Ranks states, metros or census divisions by how much house prices changed |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
 | `frb_get_series` | Returns observations for those series, with a citation |
+| `dhs_get_immigration` | Returns new green cards or naturalizations by country of birth and fiscal year |
+| `dhs_get_green_card_classes` | Returns how people got their green cards, by country of birth |
+| `dhs_get_border_encounters` | Returns border encounters by citizenship, by month or fiscal year |
 | `fema_get_disaster_totals` | Counts the disasters FEMA declared and adds up its aid, by year, state or type |
 | `fema_search_disasters` | Lists disasters with their date, state and aid, by name or by size |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
@@ -59,6 +69,34 @@ To add it to Claude Code from a clone of this repository:
 ```bash
 claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp unitedstats-mcp
 ```
+
+## Run it as a web server
+
+The server also answers over HTTP, at `/mcp`, with a health check at `/health`:
+
+```bash
+docker build -t unitedstats .
+docker run -p 8000:8000 -e UNITEDSTATS_AUTH_TOKEN=choose-a-secret unitedstats
+```
+
+Clients send the token as `Authorization: Bearer choose-a-secret`. The image does not start without a token unless `UNITEDSTATS_REQUIRE_AUTH=0`, which lets anyone use it.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `UNITEDSTATS_TRANSPORT` | `stdio` | `http` for a web server. The image sets it |
+| `UNITEDSTATS_HOST`, `UNITEDSTATS_PORT` | `127.0.0.1`, `8000` | Where it listens. The image listens on `0.0.0.0` |
+| `UNITEDSTATS_AUTH_TOKEN` | none | The token that callers must send |
+| `UNITEDSTATS_REQUIRE_AUTH` | `0`, `1` in the image | Refuse to start without a token |
+| `UNITEDSTATS_RATE_LIMIT` | `120` | Requests per minute for each caller. `0` removes the limit |
+| `UNITEDSTATS_MAX_CONCURRENT` | `12` | Requests that run at the same time. Others wait up to 10 seconds |
+| `UNITEDSTATS_PROXY_HOPS` | `0` | Proxies in front that add the caller's address to `X-Forwarded-For`. Azure Container Apps is `1` |
+| `UNITEDSTATS_ALLOWED_ORIGINS` | none | Websites whose pages may call the server, separated by commas |
+| `UNITEDSTATS_TOOL_TIMEOUT` | `120` | Seconds a tool may run. Applies to local use too |
+| `UNITEDSTATS_CACHE_MB` | `256` | Memory for downloaded data, in MB. Applies to local use too |
+
+Behind a proxy, set `UNITEDSTATS_PROXY_HOPS`. Without it every caller looks like the proxy, and all of them share one limit. A value that is too high lets callers choose their own address and avoid the limit.
+
+A wrong value stops the server at start, with the reason. The logs name the tool that failed, not what was asked.
 
 ## BLS coverage
 
@@ -80,6 +118,22 @@ Each May, when BLS publishes new wages by occupation, run the "Live BLS check" w
 Without a key the BLS API allows 25 queries a day. A free key from <https://data.bls.gov/registrationEngine/> raises that to 500; set it as `BLS_API_KEY`. Results are cached for six hours.
 
 BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
+
+## CDC data
+
+The CDC tools read [data.cdc.gov](https://data.cdc.gov/), the open data site of the Centers for Disease Control and Prevention, which needs no key. The figures come from its National Center for Health Statistics. Results are cached for six hours.
+
+| Data | Places | Period (checked 2026-12-24) | Status |
+|---|---|---|---|
+| [Birth, death, infant and maternal mortality rates](https://data.cdc.gov/d/uy5v-d493) | Nation | Since January 2019. Births to October 2026, deaths to August 2026 | Provisional |
+| [Number of deaths](https://data.cdc.gov/d/r8kw-7aab) | Nation and states | Since January 2020, updated weekly | Provisional |
+| [Number of births, deaths and infant deaths](https://data.cdc.gov/d/hmz2-vwda) | Nation and states | January 2023 to June 2024 | Provisional |
+| [Death rates by cause](https://data.cdc.gov/d/489q-934x) | Nation and states | 2023 to the third quarter of 2025. CDC no longer updates it | Provisional |
+| [Leading causes of death](https://data.cdc.gov/d/bi63-dtpu) | Nation and states | 1999 to 2017 | Final |
+
+In the number of births by state, New York leaves out New York City, which CDC does not say. In the weekly number of deaths, the city has its own row.
+
+The data are in the public domain. They are available free of charge at data.cdc.gov, and their use here does not imply endorsement by CDC, HHS or the United States Government.
 
 ## Census files
 
@@ -144,6 +198,39 @@ This product uses FHFA data but is neither endorsed nor certified by FHFA.
 - The discontinued G.17 series on electric power use are left out.
 - The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
 
+## Checking an answer
+
+`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed.
+
+| `source` | `series_id` |
+|---|---|
+| `bls` | The BLS ID: `LNS14000000` |
+| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households` |
+| `nyfed` | `SOFR`, `EFFR/target_high` |
+| `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
+| `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
+| `frb` | The series name: `IP.B50001.S` |
+
+It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, shares, sums or other calculations.
+
+## Immigration data
+
+The DHS tools read published pages and files and need no key.
+
+| Data | Source | Reach |
+|---|---|---|
+| Green cards and naturalizations by country of birth | [Yearbook of Immigration Statistics](https://ohss.dhs.gov/topics/immigration/yearbook/2024) | Fiscal 2015 to 2024 |
+| Green cards by class of admission | Same | Fiscal 2024 |
+| Border encounters by citizenship | [CBP Nationwide Encounters](https://www.cbp.gov/document/stats/nationwide-encounters) | From fiscal 2021, by month. CBP names 21 citizenships and groups the rest |
+
+- DHS rounds the yearbook figures to the nearest 10.
+- CBP's file for fiscal 2020 is in a folder that its [robots.txt](https://www.cbp.gov/robots.txt) closes to programs, so UnitedStats does not read it.
+- Deportations, asylum, refugees and visas are not covered.
+
+When DHS publishes a new yearbook, update `EDITION` and the table numbers in `unitedstats/dhs/constants.py`. DHS renumbers its tables, so check each one.
+
+UnitedStats is not affiliated with or endorsed by DHS or CBP.
+
 ## FEMA disasters
 
 The tools join two [OpenFEMA](https://www.fema.gov/about/openfema) datasets, which need no key: Disaster Declarations and Disaster Summaries, both `FEMA Web`, version 1. Results are cached for six hours.
@@ -176,7 +263,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
-3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/bls/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Until then `check_answer` lists the agency's figures as not checked.
+3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/frb/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Say how its series are written in `SERIES_IDS`, and add one of each kind to `scripts/live_check_answers.py`. Until then `check_answer` lists the agency's figures as not checked.
 4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
 6. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
@@ -190,8 +277,8 @@ Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unit
 `benchmark/questions.py` holds ten questions whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
 
 ```bash
-uv run python -m benchmark                # saved BLS replies, no network
-uv run python -m benchmark --live FILE    # calls BLS now and saves its replies in FILE
+uv run python -m benchmark                # saved replies, no network
+uv run python -m benchmark --live FILE    # asks BLS its four questions now, saves the replies in FILE
 ```
 
 | Result | Meaning |
@@ -201,8 +288,12 @@ uv run python -m benchmark --live FILE    # calls BLS now and saves its replies 
 | REVISED | The live figure differs, after a date on which BLS announced a revision |
 | PENDING | The server has no data for it yet |
 
-CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when BLS revises them.
+CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
 
 ## Independence
 
 UnitedStats is an independent project developed by Daniel Sánchez at Laboratorio LIDE. It is not affiliated with or endorsed by any US government agency.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Parts of it come from [MapleStats](https://github.com/dsanchezp18/maplestats-mcp), copyright 2026 Daniel Sánchez Pazmiño, also MIT. The data keeps each agency's own terms, which every result states.

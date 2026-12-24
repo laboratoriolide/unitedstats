@@ -15,10 +15,16 @@ from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
 from unitedstats.calc.tools import calc_difference_test
+from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
+from unitedstats.core import cache
+from unitedstats.core.messages import ClearErrorsMiddleware
+from unitedstats.core.timeouts import ToolTimeoutMiddleware
+from unitedstats.dhs import tools as dhs
 from unitedstats.fema import tools as fema
 from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
+from unitedstats.hosting import settings
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -28,10 +34,12 @@ mcp = FastMCP(
     "UnitedStats",
     instructions=(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
-        "prices), the Census Bureau, the New York Fed (overnight interest rates), "
-        "the Federal Reserve Board (industrial production, consumer credit), "
-        "the Treasury (federal debt and budget), the Federal Housing Finance "
-        "Agency (house prices) and FEMA (disasters and disaster aid). Start with "
+        "prices), the Census Bureau, the New York Fed (overnight interest rates), the "
+        "Federal Reserve Board (industrial production, consumer credit), the Treasury "
+        "(federal debt and budget), the Federal Housing Finance Agency (house "
+        "prices), the CDC (births and deaths), Homeland Security (green cards, "
+        "naturalizations, border encounters) and FEMA (disasters and disaster aid). "
+        "Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -43,6 +51,7 @@ mcp = FastMCP(
         "us_get_vintage gives a figure as it stood on a past date."
     ),
 )
+names = []
 for function in (
     plan_query,
     check_answer,
@@ -50,6 +59,13 @@ for function in (
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
+    cdc.cdc_get_birth_rates,
+    cdc.cdc_get_death_rates,
+    cdc.cdc_get_infant_maternal_mortality,
+    cdc.cdc_get_birth_death_counts,
+    cdc.cdc_get_deaths,
+    cdc.cdc_get_state_death_rates,
+    cdc.cdc_get_leading_causes,
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,
@@ -68,12 +84,16 @@ for function in (
     fhfa.fhfa_rank_house_prices,
     frb.frb_search_series,
     frb.frb_get_series,
+    dhs.dhs_get_immigration,
+    dhs.dhs_get_green_card_classes,
+    dhs.dhs_get_border_encounters,
     fema.fema_get_disaster_totals,
     fema.fema_search_disasters,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
-    mcp.add_tool(function)
+    names.append(mcp.add_tool(function).name)
+mcp.add_middleware(ClearErrorsMiddleware(names))
 mcp.add_transform(
     BM25SearchTransform(
         always_visible=["plan_query"],
@@ -83,4 +103,12 @@ mcp.add_transform(
 
 
 def main() -> None:
-    mcp.run()
+    chosen = settings.read()
+    cache.set_limit(chosen.cache_mb)
+    mcp.add_middleware(ToolTimeoutMiddleware(chosen.tool_timeout))
+    if chosen.transport == "stdio":
+        mcp.run()
+    else:
+        from unitedstats.hosting.app import serve
+
+        serve(mcp, chosen)
