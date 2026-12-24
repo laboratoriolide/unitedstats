@@ -87,6 +87,14 @@ def test_counts_by_state():
     assert any("newest month in this dataset is 2024-06" in w for w in result.warnings)
 
 
+def test_new_york_births_leave_out_the_city():
+    def warned(measure):
+        result = run("cdc_get_birth_death_counts", measure=measure, states=["New York"])
+        return any("leave out New York City" in w for w in result.warnings)
+
+    assert warned("births") and not warned("deaths")
+
+
 def test_a_calendar_year_of_births():
     result = run(
         "cdc_get_birth_death_counts", span="12-month", start="2023-12", end="2023-12"

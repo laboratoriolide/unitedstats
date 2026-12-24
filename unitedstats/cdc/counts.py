@@ -104,6 +104,15 @@ async def get_counts(
             "National births and deaths are rounded to the nearest thousand and infant "
             "deaths to the nearest hundred. They leave out Puerto Rico."
         )
+    if measure == "births" and any(r.state == "New York" for r in rows):
+        # New York's health department counts 202,667 births in 2023, and this dataset
+        # 112,134. The states fall short of the nation by about the same number.
+        # health.ny.gov/statistics/vital_statistics/2023/table05.htm, read 2026-12-24.
+        warnings.append(
+            "New York's births here leave out New York City, and this dataset has no "
+            "row for the city. Do not present them as the whole state or rank it by "
+            "them. census_get_population has yearly births for the whole state."
+        )
     return CountResult(
         rows=rows,
         units=measure,

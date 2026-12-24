@@ -81,14 +81,15 @@ async def adds_up() -> None:
     check("51 states and New York City", len(rows) == 52)
     expect("Deaths of the states, 2025", sum(r.deaths or 0 for r in rows), nation, 0)
 
-    for measure in ("births", "deaths"):
+    # New York's births leave out New York City, which has about 8,000 a month. If this
+    # fails, CDC may have added them: then remove the warning in cdc/counts.py.
+    for measure, missing in (("births", 8000), ("deaths", 0)):
         month = {"measure": measure, "start": "2023-08", "end": "2023-08"}
         nation = (await tools.cdc_get_birth_death_counts(**month)).rows[0].count
         rows = (await tools.cdc_get_birth_death_counts(states=STATES, **month)).rows
         check(f"{measure} have 51 states", len(rows) == 51)
-        # The national figure is rounded to the nearest thousand.
         total = sum(r.count or 0 for r in rows)
-        expect(f"{measure} of the states, August 2023", total, nation, 1000)
+        expect(f"{measure} of the states, August 2023", total, nation - missing, 1000)
 
 
 async def names_exist() -> None:

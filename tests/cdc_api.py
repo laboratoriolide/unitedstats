@@ -57,6 +57,8 @@ Maternal Mortality|2026-08-01T00:00:00.000|Overall|All ages|{ALL}|12-month perio
 TEXAS|2023|August|Monthly|Number of Live Births|35428
 TEXAS|2024|May|Monthly|Number of Live Births|31507
 TEXAS|2024|June|Monthly|Number of Live Births|30467
+NEW YORK|2024|June|Monthly|Number of Live Births|9197
+NEW YORK|2024|June|Monthly|Number of Deaths|12000
 UNITED STATES|2024|June|Monthly|Number of Live Births|291000
 UNITED STATES|2024|June|12 Month-ending|Number of Live Births|3603000
 UNITED STATES|2023|December|12 Month-ending|Number of Live Births|3594000
