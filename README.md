@@ -250,6 +250,12 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
 | `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
 | `frb` | The series name: `IP.B50001.S` |
+| `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas` |
+| `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador` |
+| `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
+| `fdic` | `industry/net_income/United States`, `bank/628/assets`, `commercial/branches/Texas`, `failures/count/United States`, `deposits/Miami-Dade, Florida` |
+| `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
+| `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, shares, sums or other calculations.
 
