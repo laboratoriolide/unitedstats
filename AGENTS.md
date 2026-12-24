@@ -22,6 +22,7 @@ For people and AI agents who change this repository. The [README](README.md) say
 - **Return a typed model with `Provenance` and a citation.** Raise the errors in `core/errors.py`; never return an error as a result.
 - **Never put a key or an address that holds one in an error or a log.**
 - **Every tool only reads.** Mark it `readOnlyHint`. The web server runs all tools for strangers, so none may write files there or run code. `export_excel` is the one exception: it saves a file, in local use only and only in the folder the user chose.
+- **Never loop over what a caller sent without a limit.** One long loop stops the server for everyone, and the time limit cannot end it. `core/arguments.py` limits text, lists and years for every tool. Loop over what the file has, not over the range asked for.
 - **Refuse an answer that is too large; never cut it without saying so.** `core/size.py` refuses any answer over 100 KB. Give each tool an argument that narrows it.
 - **Take field names from a real answer, not from documentation.** Tests with made-up answers repeat the mistakes of whoever wrote them. Add a script to `scripts/` and run it with a "Live" workflow, because some agencies block cloud machines.
 - **Check the terms of use before adding a source,** and carry any notice the agency requires in `Provenance.notice`.

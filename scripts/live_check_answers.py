@@ -94,6 +94,65 @@ KNOWN = [
         },
         "scale",
     ),
+    # Printed by the agencies, and read on 2026-12-24: Deaths, Final Data for 2017;
+    # CBP on encounters of Guatemalans; Quarterly Banking Profile, third quarter of
+    # 2026; the IRS guide to its migration files.
+    (
+        {
+            "source": "cdc",
+            "series_id": "final-deaths/All causes/United States",
+            "value": "2,813,503",
+            "period": "2017",
+        },
+        None,
+    ),
+    (
+        {
+            "source": "dhs",
+            "series_id": "encounters/all/Guatemala",
+            "value": "206,971",
+            "period": "FY2024",
+        },
+        None,
+    ),
+    (
+        {
+            "source": "fdic",
+            "series_id": "industry/institutions/United States",
+            "value": "4,205",
+            "period": "2026-Q3",
+        },
+        None,
+    ),
+    (
+        {
+            "source": "fdic",
+            "series_id": "industry/net_income/United States",
+            "value": "84.8",
+            "unit": "million dollars",
+            "period": "2026-Q3",
+        },
+        "scale",
+    ),
+    (
+        {
+            "source": "irs",
+            "series_id": "migration/left_people/Hawaii",
+            "value": "55,721",
+            "period": "2021-2022",
+        },
+        None,
+    ),
+    (
+        {
+            "source": "usaspending",
+            "series_id": "total/all",
+            "value": "5.3",
+            "unit": "trillion dollars",
+            "period": "FY2025",
+        },
+        None,
+    ),
 ]
 NEWEST = [
     ("census", "acs5/B19013_001/Harris County, Texas"),
@@ -115,12 +174,37 @@ NEWEST = [
     ("frb", "IP.B50001.N"),
     ("frb", "DTCTL.M"),
     ("frb", "DTCTL_N.M"),
+    ("cdc", "deaths/New York"),
+    ("cdc", "births/Texas"),
+    ("cdc", "births-12-month/United States"),
+    ("cdc", "birth-rate/General Fertility Rates"),
+    ("cdc", "death-rate/Suicide/Hispanic"),
+    ("cdc", "infant-mortality/Infant mortality"),
+    ("cdc", "state-death-rate/Heart disease/Ohio"),
+    ("cdc", "final-death-rate/Cancer/Texas"),
+    ("dhs", "naturalizations/Ecuador"),
+    ("dhs", "green-card-class/Diversity/Ecuador"),
+    ("dhs", "encounters/southwest/Ecuador"),
+    ("fema", "total_assistance/Texas"),
+    ("fema", "declarations/United States"),
+    ("fdic", "industry/net_income/United States"),
+    ("fdic", "bank/628/assets"),
+    ("fdic", "commercial/branches/Texas"),
+    ("fdic", "failures/count/United States"),
+    ("fdic", "deposits/Miami-Dade, Florida"),
+    ("irs", "income/wages/amount/Texas"),
+    ("irs", "income/income_tax/percent_of_agi/US"),
+    ("irs", "migration/net_people/Texas"),
+    ("irs", "migration/arrived_agi/Texas/California"),
+    ("usaspending", "contracts/agency/NASA"),
+    ("usaspending", "total/country/Ecuador"),
 ]
 
 
 async def known() -> None:
     result = await check_answer(
-        "In 2019, 2025 and 2026?", [CitedFigure(**figure) for figure, _ in KNOWN]
+        "In 2017, 2019, 2021-2022, 2024, 2025 and 2026?",
+        [CitedFigure(**figure) for figure, _ in KNOWN],
     )
     print(result.model_dump_json(indent=2, exclude={"provenance"}))
     wrong = {p.figure: p.check for p in result.problems}
@@ -161,10 +245,10 @@ async def newest() -> None:
                     series_id=series_id,
                     period=period,
                     value=f"{number:.6f}",
-                    unit=unit if unit.endswith("ions") else None,
+                    unit=unit if unit.endswith(("ions", "ands")) else None,
                     measure="level",
                 )
-                for number in (value, value * 1.2)
+                for number in (value, value * 1.2 or 1)
             ]
             result = await check_answer("What is it now?", cited)
             if result.confirmed != [0] or [p.check for p in result.problems] != [
