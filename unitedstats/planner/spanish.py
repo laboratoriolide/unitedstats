@@ -443,6 +443,7 @@ alquiler | rent
 alquiler bruto | gross rent
 brut@ | gross
 propietarios? de (?:vivienda|casa)s? | homeowners
+(?:casa|vivienda) propia | homeownership
 
 # Births and deaths
 nacimiento | births
@@ -620,6 +621,8 @@ sin seguro(?: de salud| medico)? | uninsured
 atencion medica | health care
 salud | health care
 ventas? (?:minoristas?|al por menor|al detalle) | retail sales
+las ventas(?! de) | retail sales
+ventas? de (?:casas?|viviendas?) | home sales
 venta | sales
 permisos? de construccion | building permits
 (?:viviendas? iniciadas?|inicios? de (?:viviendas?|construccion)) | housing starts

@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -37,6 +37,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_search_variables` | Finds a variable in any Census dataset, with its meaning, answer codes and weight, without figures |
 | `census_get_report_table` | Returns a table of the yearly report Income in the United States |
 | `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
+| `census_search_indicators` | Finds a Census indicator on retail sales, construction or homeownership |
+| `census_get_indicators` | Returns monthly or quarterly retail sales, housing starts, building permits, construction spending, homeownership or vacancy rates |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
 | `calc_acs_total` | Adds up ACS estimates over places or lines, or divides them, with the margin of error of the result |
 | `calc_real_values` | Puts dollar figures of any agency in the prices of one period, and gives the change before and after inflation |
@@ -186,6 +188,25 @@ Census publishes each new year of state population in December or January, and o
 
 Each September, when Census publishes a new income report, update the `REPORT_` lines in `unitedstats/census/constants.py`.
 
+### Census economic indicators
+
+`census_search_indicators` and `census_get_indicators` read the [file Census publishes for each program](https://www.census.gov/econ_datasets/), with no key.
+
+| Program | What it has | Reach |
+|---|---|---|
+| `MARTS` | Advance retail and food services sales, by kind of store | From 1992, monthly |
+| `MRTS` | The same a month later, with more kinds of store, and inventories | From 1992, monthly |
+| `RESCONST` | Building permits, housing starts, homes under construction and completed, for the nation and four regions | From 1959, monthly |
+| `VIP` | Construction spending, private and public, by type | From 2002, monthly |
+| `HV` | Homeownership and vacancy rates, and the number of homes, for the nation and four regions | From 1956, quarterly |
+
+- A name such as `MARTS/44X72/SM/US/SA` holds Census's codes for the program, category, type of figure and place. It ends in `SA` if the series is seasonally adjusted and in `NSA` if it is not, so the two are never mixed.
+- Adjusted housing and construction figures are annual rates: the month's pace kept up for a year. The units say so.
+- Census revises the newest months in each release, so the archive below keeps a copy of each file when its data change.
+- The files ask whoever uses them to name the U.S. Census Bureau and the program, and not to change the precision of the values.
+- Census revises building permits a few days after the monthly release, so the newest figure can differ from the press release.
+- State homeownership rates are not in these files. For a state, the plan uses the American Community Survey.
+
 ## New York Fed rates
 
 The rates come from the [Markets Data API](https://markets.newyorkfed.org/static/docs/markets-api.html), which needs no key. The federal funds rate starts in July 2000, the overnight bank funding rate in March 2016, SOFR and the other repo rates in April 2018, and the SOFR averages and index in March 2020. The New York Fed only revises a rate on the day it publishes it, so the archive below does not keep them.
@@ -277,7 +298,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `source` | `series_id` |
 |---|---|
 | `bls` | The BLS ID: `LNS14000000` |
-| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households` |
+| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households`, `indicator/MARTS/44X72/SM/US/SA` |
 | `nyfed` | `SOFR`, `EFFR/target_high` |
 | `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
 | `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |

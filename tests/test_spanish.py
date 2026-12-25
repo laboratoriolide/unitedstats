@@ -26,6 +26,16 @@ FIRST_TOPIC = {
         "¿Cuál es la inflación anual?",
         "inflacion",
     ],
+    "Retail sales": [
+        "¿Cuánto crecieron las ventas el mes pasado?",
+        "ventas minoristas en noviembre",
+    ],
+    "Home building": [
+        "¿Cuántas viviendas iniciadas hubo en noviembre?",
+        "¿Están bajando los permisos de construcción?",
+    ],
+    "Construction spending": ["¿De cuánto es el gasto en construcción?"],
+    "Homeownership": ["¿Qué porcentaje de familias tiene casa propia?"],
     "Producer prices": ["¿Cómo van los precios al productor?"],
     "Industrial production": ["¿Está creciendo la producción industrial?"],
     "Consumer credit": ["¿Cuánta deuda de tarjetas de crédito hay?"],
@@ -106,6 +116,7 @@ FIRST_TOPIC = {
     ],
 }
 GAPS = {
+    "Home sales": "¿Cuántas ventas de casas hubo el mes pasado?",
     "Life expectancy": "¿Cuál es la esperanza de vida?",
     "Deportations": "¿Cuántas personas fueron deportadas?",
     "Minimum wage": "¿Cuál es el salario mínimo?",

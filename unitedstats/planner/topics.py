@@ -193,6 +193,47 @@ def _population(question: str) -> tuple[PlanStep, ...]:
     )
 
 
+def _indicators(
+    *steps: tuple[str, list[str]],
+) -> Callable[[str], tuple[PlanStep, ...]]:
+    """Steps for Census's monthly and quarterly indicators, in the years asked for."""
+
+    def build(question: str) -> tuple[PlanStep, ...]:
+        years = questions.years(question)
+        # A change over 12 months needs the year before too.
+        when = {"start_year": years[0] - 1, "end_year": years[-1]} if years else {}
+        return tuple(
+            PlanStep("census_get_indicators", purpose, {"indicators": names, **when})
+            for purpose, names in steps
+        )
+
+    return build
+
+
+def _homeownership(question: str) -> tuple[PlanStep, ...]:
+    if questions.states(question):
+        purpose = (
+            "Households, and those that own their home. Their ratio is the rate in the "
+            "American Community Survey (ACS)"
+        )
+        return (_acs(purpose, ["B25003_001", "B25003_002"], question),)
+    return _indicators(
+        (
+            (
+                "The homeownership rate, not adjusted (the headline) and adjusted for "
+                "season, and the rental and homeowner vacancy rates. NE, MW, SO or WE in "
+                "place of US gives a region of the ones that are not adjusted"
+            ),
+            [
+                "HV/RATE/HOR/US/NSA",
+                "HV/RATE/SAHOR/US/SA",
+                "HV/RATE/RVR/US/NSA",
+                "HV/RATE/HVR/US/NSA",
+            ],
+        )
+    )(question)
+
+
 # Words of a question -> the names FEMA gives those incidents.
 INCIDENT_TYPES = {
     "hurricane": ["Hurricane", "Tropical Storm"],
@@ -1386,6 +1427,143 @@ TOPICS = (
         ),
     ),
     Topic(
+        "Retail sales",
+        (
+            "retail sale",
+            "retail spending",
+            "retail and food services",
+            "store sale",
+            "restaurant sale",
+            "online sale",
+            "e-commerce",
+        ),
+        (),
+        (
+            (
+                "Sales are in millions of dollars and are not adjusted for prices, so "
+                "part of a rise is inflation. The newest month is an advance estimate."
+            ),
+            (
+                "Use the adjusted series (SA) to compare months. Never mix SA and NSA "
+                "in one change."
+            ),
+        ),
+        _indicators(
+            (
+                (
+                    "Total retail and food services sales and their monthly percent "
+                    "change, adjusted for season. census_search_indicators finds one kind "
+                    "of store"
+                ),
+                ["MARTS/44X72/SM/US/SA", "MARTS/44X72/MPCSM/US/SA"],
+            ),
+        ),
+    ),
+    Topic(
+        "Home building: permits, starts and completions",
+        (
+            "housing start",
+            "building permit",
+            "housing permit",
+            "housing completion",
+            "homebuilding",
+            "home building",
+            "home construction",
+            "housing construction",
+            "residential construction",
+            "homes built",
+            "houses built",
+            "housing units built",
+            "homes being built",
+            "houses being built",
+        ),
+        (),
+        (
+            (
+                "The adjusted figures are annual rates: the month's pace kept up for a "
+                "year. The homes started in the month itself are in the NSA series, "
+                "RESCONST/STARTS/TOTAL/US/NSA."
+            ),
+            (
+                "Census revises building permits a few days after the release, so they can "
+                "differ from the press release."
+            ),
+            (
+                "These have regions but no states. Monthly changes are often within the "
+                "sampling error, so give it with them."
+            ),
+        ),
+        _indicators(
+            (
+                (
+                    "Units started, authorized by permits and completed, in thousands, at "
+                    "annual rates. SINGLE in place of TOTAL gives single-family homes"
+                ),
+                [
+                    "RESCONST/ASTARTS/TOTAL/US/SA",
+                    "RESCONST/APERMITS/TOTAL/US/SA",
+                    "RESCONST/ACOMPLETIONS/TOTAL/US/SA",
+                ],
+            ),
+        ),
+    ),
+    Topic(
+        "Construction spending",
+        (
+            "construction spending",
+            "spending on construction",
+            "spent on construction",
+            "construction put in place",
+            "construction outlay",
+            "factory construction",
+            "highway construction",
+        ),
+        (),
+        (
+            (
+                "The adjusted dollar figures are annual rates, not the month's spending, "
+                "and are not adjusted for prices. The newest month is preliminary."
+            ),
+        ),
+        _indicators(
+            (
+                (
+                    "Total, residential and nonresidential, in millions of dollars at "
+                    "annual rates. V in place of T gives private and P public spending"
+                ),
+                ["VIP/AXXXX/T/US/SA", "VIP/A00XX/T/US/SA", "VIP/ANRXX/T/US/SA"],
+            ),
+            (
+                "The monthly percent change of the total",
+                ["VIP/XXXX/MPCT/US/SA"],
+            ),
+        ),
+    ),
+    Topic(
+        "Homeownership and vacant homes",
+        (
+            "homeownership",
+            "home ownership",
+            "homeowner",
+            "own their home",
+            "own a home",
+            "own their own home",
+            "vacancy rate",
+            "rental vacancy",
+            "vacant home",
+            "vacant house",
+            "vacant housing",
+        ),
+        (),
+        (
+            (
+                "The homeownership rate is the share of occupied homes whose owner lives in "
+                "them, not the share of people who own one."
+            ),
+        ),
+        _homeownership,
+    ),
+    Topic(
         "House prices",
         (
             "house price",
@@ -1932,6 +2110,12 @@ NOT_COVERED = (
         ("drought",),
         "U.S. Drought Monitor",
         "https://droughtmonitor.unl.edu/",
+    ),
+    Gap(
+        "Home sales",
+        ("home sale", "house sale", "homes sold", "houses sold"),
+        "Census Bureau (new homes) and National Association of Realtors (existing)",
+        "https://www.census.gov/construction/nrs/",
     ),
     Gap(
         "Life expectancy",
