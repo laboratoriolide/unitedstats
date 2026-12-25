@@ -78,7 +78,7 @@ COUNTIES = [
     county_jobs_id("4", "US000"),
 ]
 # BLS's yearly file for Harris County, read 2026-12-25: series, value and unit of 2024,
-# except the yearly sum and averages, which are of 2025.
+# except the yearly sum and averages, which are of 2025. BLS no longer revises them.
 COUNTY_FIGURES = [
     (county_jobs_id("5", "48201"), "2024", "88,554", "dollars per year"),
     (county_jobs_id("1", "48201"), "2025", "2,458,604", "jobs"),
@@ -95,7 +95,7 @@ async def county_problems() -> list[str]:
     returned = {series.series_id for series in result.series}
     problems = [f"no data for {s}" for s in COUNTIES if s not in returned]
     checked = await check_answer(
-        "Jobs, establishments and pay in Harris County, Texas?",
+        "Annual pay in Harris County, Texas in 2024, and its jobs in 2025?",
         [
             CitedFigure(
                 series_id=series_id,
