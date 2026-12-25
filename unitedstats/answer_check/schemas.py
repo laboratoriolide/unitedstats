@@ -1,6 +1,6 @@
 import re
 from collections.abc import Awaitable, Callable
-from typing import Literal, NamedTuple
+from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -27,6 +27,7 @@ Check = Literal[
     "newer_period",
     "not_published",
     "series",
+    "calculation",
 ]
 
 
@@ -78,6 +79,15 @@ SERIES_IDS = (
 )
 
 
+class Calculation(BaseModel):
+    """The call of a calc_ tool that gave a figure."""
+
+    tool: Literal["calc_real_values", "calc_per_person", "calc_acs_total"]
+    arguments: dict[str, Any] = Field(
+        description="The arguments the tool was called with."
+    )
+
+
 class CitedFigure(BaseModel):
     """One figure the answer reports, and the series it comes from."""
 
@@ -123,6 +133,12 @@ class CitedFigure(BaseModel):
     margin_of_error: str | int | float | None = Field(
         default=None,
         description="As written next to the value, in the same unit, without the ±.",
+    )
+    calculation: Calculation | None = Field(
+        default=None,
+        description="Only for the result of a calc_ tool: a real value, an amount per "
+        "person, or a sum or share of ACS estimates. The tool runs again, so leave out "
+        "series_id and source. For a change, `period` is the last one.",
     )
 
     @field_validator("period")

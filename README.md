@@ -311,7 +311,9 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
-It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, shares, sums or other calculations.
+It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
+
+For the result of a `calc_` tool, `calculation` takes the place of `source` and `series_id`: it holds the tool's name and arguments. `check_answer` runs the calculation again and compares the figure, its unit and its margin of error. It also says when the answer gives the published figure in place of the calculated one. It does not look for newer periods of a calculation.
 
 ## Calculations
 
@@ -327,6 +329,7 @@ The `calc_` tools read their inputs from the agencies again, so no number is cop
 - A monthly figure adjusted for season uses the adjusted CPI-U, as BLS does in [Real Earnings](https://www.bls.gov/news.release/realer.tn.htm). The others use the one not adjusted.
 - BLS has no index for October 2025. Averages leave it out, [as BLS's own do](https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm), and a figure for that month alone cannot be adjusted.
 - Series are written as in the table of `check_answer` above.
+- `reproduce_code` writes scripts that read every input again and repeat the calculation. For `calc_real_values` and `calc_per_person` it covers BLS, Census (`acs1`, `acs5`, `trade`, `population`), Treasury (`debt`, `budget`, `interest`), FHFA and USAspending. The scripts need the periods of the result, not `latest`, and an amount per person also needs its `population_vintage`, passed as `vintage`.
 
 ## Immigration data
 

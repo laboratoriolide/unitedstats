@@ -237,8 +237,8 @@ def test_calls_are_few(bls):
     )
     assert len(bls) == 1
     # A request without a key may span ten years.
-    assert checks._windows({1994, 1995, 2025, 2026}, 10) == [(1994, 1995), (2025, 2026)]
-    assert checks._windows({2016, 2017, 2026}, 10) == [(2016, 2017), (2026, 2026)]
+    assert checks.windows({1994, 1995, 2025, 2026}, 10) == [(1994, 1995), (2025, 2026)]
+    assert checks.windows({2016, 2017, 2026}, 10) == [(2016, 2017), (2026, 2026)]
 
 
 def test_bad_input():

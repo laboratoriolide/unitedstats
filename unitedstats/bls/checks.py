@@ -19,7 +19,7 @@ from unitedstats.census.questions import states
 from unitedstats.core.errors import NotFound
 
 
-def _windows(years: set[int], max_years: int) -> list[tuple[int, int]]:
+def windows(years: set[int], max_years: int) -> list[tuple[int, int]]:
     """The fewest (first year, last year) requests that cover the years."""
     this_year = datetime.now(UTC).year
     if min(years) >= this_year - 2 and max(years) <= this_year:
@@ -88,7 +88,7 @@ def _place_in_id(series_id: str) -> str | None:
     return f"{UNNAMED}{state} (code {area})"
 
 
-def _yearly(series_id: str) -> Literal["average", "sum", "unknown"]:
+def yearly(series_id: str) -> Literal["average", "sum", "unknown"]:
     """How BLS makes a yearly figure from the months.
 
     JOLTS (Technical Note of the news release, read 2026-12-24): job openings are
@@ -108,6 +108,19 @@ def _yearly(series_id: str) -> Literal["average", "sum", "unknown"]:
     return "average" if survey in averaged else "unknown"
 
 
+def place(series_id: str) -> str | None:
+    known = describe(series_id)
+    return _place(known.title) if known else _place_in_id(series_id)
+
+
+def adjusted(series_id: str) -> bool | None:
+    """Whether it is seasonally adjusted, as far as this server knows."""
+    if known := describe(series_id):
+        return known.seasonally_adjusted
+    in_id = series_id[:2] in WITH_ADJUSTMENT
+    return ADJUSTED.get(series_id[2]) if in_id else None
+
+
 async def read_series(wanted: dict[str, Wanted]) -> Reading:
     this_year = datetime.now(UTC).year
     # The year before is the base of changes. This year and the last show whether a
@@ -123,7 +136,7 @@ async def read_series(wanted: dict[str, Wanted]) -> Reading:
     tier = constants.V2 if os.environ.get("BLS_API_KEY") else constants.V1
     observations: dict[str, dict[str, ReadObservation]] = {}
     provenance = []
-    for start, end in _windows(years, tier.max_years) if valid else []:
+    for start, end in windows(years, tier.max_years) if valid else []:
         try:
             result = await client.get_series(valid, start, end)
         except NotFound:
@@ -146,15 +159,14 @@ async def read_series(wanted: dict[str, Wanted]) -> Reading:
             )
             continue
         known = describe(series_id)
-        in_id = ADJUSTED.get(series_id[2]) if series_id[:2] in WITH_ADJUSTMENT else None
         reading.series[given] = ReadSeries(
             observations=observations[series_id],
             units=known.units if known else None,
-            seasonally_adjusted=known.seasonally_adjusted if known else in_id,
+            seasonally_adjusted=adjusted(series_id),
             adjusted_twin=_adjusted_twin(series_id),
-            place=_place(known.title) if known else _place_in_id(series_id),
+            place=place(series_id),
             title=known.title if known else None,
             described=known is not None,
-            yearly=_yearly(series_id),
+            yearly=yearly(series_id),
         )
     return reading

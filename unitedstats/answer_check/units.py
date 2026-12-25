@@ -41,14 +41,14 @@ def multiplier(units: str | None) -> float:
     return SCALES.get(word, 1.0)
 
 
-def _kind(unit: str) -> str | None:
+def kind_of(unit: str) -> str | None:
     return next((k for k, pattern in KINDS.items() if pattern.search(unit)), None)
 
 
 def written(figure: CitedFigure) -> str | None:
     """The kind of unit the answer gives, if it is one of KINDS."""
     # A sign may stand next to the number instead: '4.0%', '$84,780'.
-    return _kind(f"{figure.unit or ''} {figure.value}")
+    return kind_of(f"{figure.unit or ''} {figure.value}")
 
 
 def needed(units: str | None, measure: Measure) -> str | None:
@@ -57,7 +57,7 @@ def needed(units: str | None, measure: Measure) -> str | None:
         return PERCENT
     if units is None:
         return None
-    kind = _kind(units)
+    kind = kind_of(units)
     if kind == PERCENT and measure != "level":
         return POINTS
     return kind or units
