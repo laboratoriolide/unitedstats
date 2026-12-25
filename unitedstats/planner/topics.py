@@ -119,7 +119,10 @@ def _survey_places(question: str) -> list[str]:
         return counties
     states = questions.states(question)
     text = question.lower().replace("united states", "")
-    if states and re.search(r"\bcounties\b|\b(which|what|each|every) county\b", text):
+    # A question in Spanish arrives as "that Texas County has most poverty?".
+    if any(f"{state.lower()} county" in text for state in states) or (
+        states and re.search(r"\bcounties\b|\b(which|what|each|every) county\b", text)
+    ):
         return [f"all counties in {state}" for state in states]
     if not states and re.search(
         r"\b(which|each|every|by|per) state\b|\b(which|what|all|the|across) states\b",
@@ -1016,6 +1019,7 @@ TOPICS = (
             "without insurance",
             "uninsured rate",
             "uninsured people",
+            "people uninsured",
             "uninsured american",
             "uninsured children",
             "is uninsured",

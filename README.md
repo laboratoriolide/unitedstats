@@ -14,7 +14,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 
 | Tool | What it does |
 |---|---|
-| `plan_query` | Names the calls that answer a question, the mistakes to avoid, and what this server cannot answer yet |
+| `plan_query` | Names the calls that answer a question, the mistakes to avoid, and what this server cannot answer yet. Takes English or Spanish |
 | `search_tools` | Finds a tool from a plain description |
 | `call_tool` | Runs a tool |
 
@@ -33,6 +33,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
 | `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
+| `census_search_datasets` | Finds which Census survey or dataset covers a topic, and its years |
+| `census_search_variables` | Finds a variable in any Census dataset, with its meaning, answer codes and weight, without figures |
 | `census_get_report_table` | Returns a table of the yearly reports on income, poverty and health insurance |
 | `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
@@ -177,6 +179,8 @@ The Census tools read public files and need no key.
 | Health insurance report | The 8 tables of report P60-291, for 2025. The uninsured rate goes back to 2013 |
 
 The official poverty rate, the Supplemental Poverty Measure and the ACS poverty rate are three measures. Every result of the poverty report says which one it is, and `check_answer` repeats it. The same goes for the uninsured: the report counts people without coverage for the whole year, the ACS those without it on the day of the interview. The SAIPE estimates, which Census recommends for poverty in small counties, are not covered.
+
+`census_search_datasets` and `census_search_variables` read the lists of the [Census data API](https://api.census.gov/data.html), which are open. The figures behind them need a key, so those two tools return definitions only.
 
 Census publishes each new year of state population in December or January, and of counties in March. The server finds the newest files by itself.
 
@@ -398,7 +402,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
 3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/frb/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Say how its series are written in `SERIES_IDS`, and add one of each kind to `scripts/live_check_answers.py`. Until then `check_answer` lists the agency's figures as not checked.
-4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
+4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there. Add their Spanish words to `unitedstats/planner/spanish.py` and a question to `tests/test_spanish.py`, which fails until each topic has one.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
 6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
 7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
@@ -409,7 +413,7 @@ Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unit
 
 ## Benchmark questions
 
-`benchmark/questions.py` holds ten questions whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
+`benchmark/questions.py` holds the first ten questions, whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
 
 ```bash
 uv run python -m benchmark                # saved replies, no network
@@ -423,7 +427,16 @@ uv run python -m benchmark --live FILE    # asks BLS its four questions now, sav
 | REVISED | The live figure differs, after a date on which BLS announced a revision |
 | PENDING | The server has no data for it yet |
 
-CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
+`benchmark/wide.py` adds questions 11 to 66, over every agency the server reads, worded as a person would ask them. Each one is judged on two things: the plan (does `plan_query` name the right tool, give the warning, or say it has no data?) and the figures. If the plan's own calls do not return a figure, the run asks the right tool directly, so a bad plan is not mistaken for a wrong figure.
+
+```bash
+uv run python -m benchmark --wide plan    # only the plans, no network
+uv run python -m benchmark --wide live    # the figures too, from every agency now
+```
+
+The `Live benchmark` workflow runs the second one and shows the table on its run page. It stops with an error if a figure is wrong or a tool does not answer. The plans known to fail are listed in `tests/test_benchmark.py`.
+
+CI runs the saved version of the first ten, and the plans of the rest, in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
 
 ## Independence
 

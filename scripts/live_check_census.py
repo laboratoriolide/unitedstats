@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from unitedstats.calc.tools import calc_difference_test
-from unitedstats.census import acs, population, questions, report, trade
+from unitedstats.census import acs, population, questions, report, trade, variables
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -333,7 +333,34 @@ async def check_population() -> None:
             check(f"population, {language} script: same rows", found == expected, True)
 
 
+async def check_variables() -> None:
+    for query, expected in (
+        ("voting and registration", "cps/voting/nov"),
+        ("food security supplement", "cps/foodsec/dec"),
+        ("exports by harmonized system product", "timeseries/intltrade/exports/hs"),
+        ("ACS 1-year subject tables", "acs/acs1/subject"),
+        ("county business patterns", "cbp"),
+    ):
+        matches = (await variables.search_datasets(query, None)).matches
+        for match in matches:
+            years = f"{match.years[0]}-{match.years[-1]}" if match.years else "series"
+            print("      ", match.dataset, years, "|", match.title)
+        check(f"datasets for {query!r}", expected in [m.dataset for m in matches], True)
+    for query, dataset, name in (
+        ("PES1", "cps/voting/nov", "PES1"),
+        ("median household income", "acs/acs1/subject", "S1901_C01_012E"),
+        ("exports total value", "timeseries/intltrade/exports/hs", "ALL_VAL_MO"),
+        ("number of employees", "cbp", "EMP"),
+    ):
+        found = await variables.search_variables(query, dataset, None)
+        for match in found.matches[:5]:
+            print("      ", found.year, match.name, "|", match.label[:90], match.codes)
+        names = [m.name for m in found.matches]
+        check(f"{query!r} in {dataset}", name in names[:5], True)
+
+
 async def main() -> None:
+    await check_variables()
     await check_trade()
     await check_acs()
     await check_report()

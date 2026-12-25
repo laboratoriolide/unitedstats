@@ -186,6 +186,7 @@ def test_poverty_plans():
         ("Is household income higher in Cook County, Illinois or Harris County, Texas?",
          ["Cook County, Illinois", "Harris County, Texas"]),
         ("Which counties in Texas have the most poverty?", ["all counties in Texas"]),
+        ("¿Qué condado de Texas tiene más pobreza?", ["all counties in Texas"]),
     ],
 )  # fmt: skip
 def test_counties_are_compared_in_the_five_year_acs(question, places):
