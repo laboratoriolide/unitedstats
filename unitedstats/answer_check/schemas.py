@@ -62,7 +62,7 @@ SERIES_IDS = (
     "noaa_get_climate); add -departure or -percent_of_normal to the measure. "
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
     "years'; 'infant-mortality/Infant mortality'; 'state-death-rate/Suicide/Texas'; "
-    "'births/Texas'; 'final-deaths/Cancer/Texas'. "
+    "'births/Texas'; 'final-deaths/Cancer/Texas'; 'life-expectancy/Texas' (add /Male or /Female). "
     "dhs: 'permanent_residents/Ecuador', 'naturalizations/Ecuador', "
     "'green-card-class/Refugees and asylees/Ecuador', 'encounters/southwest/Ecuador' "
     "(border all, southwest, northern or other). "

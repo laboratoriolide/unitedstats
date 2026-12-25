@@ -70,6 +70,8 @@ def test_three_entry_tools():
         ("suicide by state", "cdc_get_state_death_rates"),
         ("leading causes of death", "cdc_get_leading_causes"),
         ("infant mortality", "cdc_get_infant_maternal_mortality"),
+        ("life expectancy", "cdc_get_life_expectancy"),
+        ("life expectancy by state", "cdc_get_state_life_expectancy"),
         ("national debt", "treasury_get_debt"),
         ("budget deficit", "treasury_get_budget"),
         ("tariff revenue", "treasury_get_budget_breakdown"),

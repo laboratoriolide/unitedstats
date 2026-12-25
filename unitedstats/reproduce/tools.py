@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from unitedstats.bls import scripts as bls
 from unitedstats.calc import scripts as calc
+from unitedstats.cdc import life_scripts
 from unitedstats.cdc import scripts as cdc
 from unitedstats.census import scripts as census
 from unitedstats.census.indicator_scripts import indicator_scripts
@@ -41,6 +42,8 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "cdc_get_deaths": cdc.deaths_scripts,
     "cdc_get_state_death_rates": cdc.state_rate_scripts,
     "cdc_get_leading_causes": cdc.leading_scripts,
+    "cdc_get_life_expectancy": life_scripts.nation_scripts,
+    "cdc_get_state_life_expectancy": life_scripts.state_scripts,
     "census_get_trade": census.trade_scripts,
     "census_get_acs": census.acs_scripts,
     "census_get_population": population_scripts,

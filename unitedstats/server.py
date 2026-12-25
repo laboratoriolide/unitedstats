@@ -50,7 +50,7 @@ mcp = FastMCP(
         "Federal Reserve Board (industrial production, consumer credit, "
         "Treasury yields and other market interest rates), the Treasury "
         "(federal debt and budget), the Federal Housing Finance Agency (house "
-        "prices), the CDC (births and deaths), Homeland Security (green cards, "
+        "prices), the CDC (births, deaths and life expectancy), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
@@ -92,6 +92,8 @@ for function in (
     cdc.cdc_get_deaths,
     cdc.cdc_get_state_death_rates,
     cdc.cdc_get_leading_causes,
+    cdc.cdc_get_life_expectancy,
+    cdc.cdc_get_state_life_expectancy,
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,
