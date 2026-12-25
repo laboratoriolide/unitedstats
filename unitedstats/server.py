@@ -35,6 +35,7 @@ from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
 from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
+from unitedstats.phillyfed import tools as phillyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
 from unitedstats.treasury import tools as treasury
@@ -68,7 +69,9 @@ mcp = FastMCP(
         "check_answer on every figure and correct what it reports. Then offer "
         "reproduce_code, which writes a Python or R script for the same data, or "
         "export_excel, which puts it in a workbook. "
-        "us_get_vintage gives a figure as it stood on a past date. us_search_docs finds "
+        "us_get_vintage gives a figure as it stood on a past date, and "
+        "phillyfed_get_payroll_revisions how each jobs report was revised since 1964. "
+        "us_search_docs finds "
         "how an agency defines or measures something, in its own words. "
         "us_get_release_calendar says when the next figures come out."
     ),
@@ -139,6 +142,7 @@ for function in (
     ers.ers_get_food_security,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
+    phillyfed.phillyfed_get_payroll_revisions,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
