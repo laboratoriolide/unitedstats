@@ -363,6 +363,25 @@ def searchable(tool: Tool) -> str:
     )
 
 
+class Closest:
+    """The tools whose descriptions share the most words with a question.
+
+    The server fills `tools` with those that give data.
+    """
+
+    def __init__(self) -> None:
+        self.tools: list[Tool] = []
+        self._ranking: Index | None = None
+
+    def to(self, question: str, limit: int = 5) -> list[Tool]:
+        if self._ranking is None or len(self._ranking.counts) != len(self.tools):
+            self._ranking = Index([searchable(tool) for tool in self.tools])
+        return [self.tools[i] for i in self._ranking.best(question, limit)]
+
+
+closest = Closest()
+
+
 class ToolSearch(BM25SearchTransform):
     _texts: Sequence[str] = ()
     _ranking: Index

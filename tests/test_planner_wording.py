@@ -6,7 +6,9 @@ import pytest
 
 from benchmark.questions import QUESTIONS
 from tests.test_planner_places import assert_accepted
+from unitedstats import server
 from unitedstats.planner import topics
+from unitedstats.planner.everyday import plain
 from unitedstats.planner.tools import plan_query
 
 CORE = ["CUSR0000SA0L1E", "CUUR0000SA0L1E"]
@@ -17,6 +19,44 @@ BUDGET = "Federal budget: receipts, spending and the deficit"
 
 # A tool, arguments its call must have (None: must not have), and the ways to ask.
 ASKED = [
+    # What the people of a place are called.
+    (
+        "irs_get_migration_flows",
+        {"state": "New York", "other_states": ["Florida"]},
+        [
+            "How many New Yorkers moved to Florida?",
+            "¿Cuántos neoyorquinos se mudaron a Florida?",
+        ],
+    ),
+    (
+        "dhs_get_immigration",
+        {"measure": "naturalizations", "countries": ["Total", "Colombia"]},
+        [
+            "How many Colombians became Americans?",
+            "¿Cuántos colombianos se hicieron estadounidenses?",
+        ],
+    ),
+    (
+        "census_get_population",
+        {},
+        ["How many Californians are there?", "¿Cuántos californianos hay?"],
+    ),
+    (
+        "census_get_small_areas",
+        {"geographies": ["Mississippi"], "measures": ["child_poverty_rate"]},
+        ["What share of kids in Mississippi are poor?"],
+    ),
+    ("fdic_search_banks", {"name": "Wells Fargo"}, ["How big is Wells Fargo?"]),
+    (
+        "fdic_get_local_deposits",
+        {"state": "Texas", "county": "Dallas County"},
+        ["Which banks dominate in Dallas County, Texas?"],
+    ),
+    (
+        "census_get_trade",
+        {"partners": ["Ecuador"]},
+        ["¿Cuánto le vende Estados Unidos a Ecuador?"],
+    ),
     # The same facts, asked with a verb.
     (
         "fdic_get_failures",
@@ -782,3 +822,46 @@ def test_verbs_do_not_bring_other_topics(question, labels):
 )
 def test_an_agency_is_named_for_what_is_missing(question, agency):
     assert any(agency in gap.agency for gap in plan_query(question).not_covered)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "How poor is air quality in Ohio?",
+        "How many people are in poor health?",
+        "What banks are in the World Bank group?",
+    ],
+)
+def test_words_that_only_look_like_a_topic(question):
+    assert not plan_query(question).topics
+
+
+def test_the_closest_tools_when_nothing_matches():
+    assert server.mcp
+    plan = plan_query("How much do corn growers sell?")
+    assert not plan.topics
+    assert "ers_get_farm_finances" in [near.tool for near in plan.closest_tools]
+    assert all(near.description for near in plan.closest_tools)
+
+
+def test_no_closest_tools_when_the_map_or_the_words_say_nothing():
+    assert server.mcp
+    assert not plan_query("Who won the game?").closest_tools
+    assert not plan_query("What is the unemployment rate?").closest_tools
+
+
+def test_the_past_is_not_a_next_release():
+    labels = [t.label for t in plan_query("When was GDP first published?").topics]
+    assert "Dates of the next releases" not in labels
+
+
+def test_a_quarter_is_not_a_first_estimate():
+    plan = plan_query("What was the first quarter number of jobs in 2025?")
+    tools = [step.tool for topic in plan.topics for step in topic.steps]
+    assert "phillyfed_get_payroll_revisions" not in tools
+
+
+def test_the_county_of_a_city():
+    assert plain("Seattle's King County") == "Seattle, King County"
+    assert plain("Queen Anne's County, Maryland") == "Queen Anne's County, Maryland"
+    assert plain("jobs in Manhattan, Kansas") == "jobs in Manhattan, Kansas"

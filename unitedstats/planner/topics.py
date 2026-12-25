@@ -211,7 +211,10 @@ def _immigration(question: str) -> tuple[PlanStep, ...]:
         {"countries": chosen} if chosen else {},
     )
     text = question.lower()
-    if re.search(r"citizen|naturaliz", text) and "green card" not in text:
+    if (
+        re.search(rf"citizen|naturaliz|{wording.NEW_CITIZENS}", text)
+        and "green card" not in text
+    ):
         return (citizens,)
     return (cards, citizens, classes)
 
@@ -489,6 +492,13 @@ def _poverty(question: str) -> tuple[PlanStep, ...]:
         else ("people_in_poverty" if number else "poverty_rate")
     )
     small = () if supplemental else _small_areas(measure, question)
+    states = questions.states_alone(question)
+    if children and states and not small and not supplemental:
+        # The ACS lines of this map are for all ages.
+        when, note = SMALL_AREAS.years(question)
+        purpose = "SAIPE, the model estimate of Census for children under 18. Name it"
+        where = {"geographies": states, "measures": [measure]}
+        return (PlanStep("census_get_small_areas", purpose, where | when, note),)
     places = questions.survey_places(question)
     if small and not places:
         return small
@@ -915,6 +925,15 @@ def _bank_failures(question: str) -> tuple[PlanStep, ...]:
 
 
 def _banks(question: str) -> tuple[PlanStep, ...]:
+    if named := re.search(wording.NAMED_BANK, question, re.IGNORECASE):
+        return (
+            PlanStep(
+                "fdic_search_banks",
+                "The bank, with its assets and deposits. For other dates or its "
+                "profits, pass its number to fdic_get_bank_financials",
+                {"name": named[0]},
+            ),
+        )
     state = _in_state(question)
     quarterly = _within_a_year(question)
     when, note = BANKS.dates(question, "quarter" if quarterly else "year")
@@ -1704,6 +1723,8 @@ def _asks_for_revised_gdp(text: str) -> str:
     if not re.search(wording.REVISED, text):
         return ""
     named = rf"\b(?:{'|'.join(GDP_TERMS)})\b|{wording.THE_ECONOMY_GREW}"
+    # On its own it is the economy's: jobs and people have the word before it.
+    named += r"|(?<!population )(?<!job )(?<!jobs )\bgrowth rate\b"
     match = re.search(named, text)
     return match[0].strip() if match else ""
 
@@ -2001,6 +2022,7 @@ TOPICS = (
             "unemployment",
             "unemployed",
             "jobless",
+            "joblessness",
             "labor force",
             "labour force",
             "participation rate",
@@ -2160,6 +2182,7 @@ TOPICS = (
             "The rates, or the industry or state in the question",
             search.turnover_series,
         ),
+        asks=said(wording.COMPANIES_HIRE),
         unless=wording.VACANT_HOMES,
     ),
     Topic(
@@ -2308,7 +2331,7 @@ TOPICS = (
             ),
         ),
         _household_income,
-        asks=said(wording.RICHER_PLACE),
+        asks=said(f"{wording.RICHER_PLACE}|{wording.HOW_RICH}"),
     ),
     Topic(
         "Poverty",
@@ -2463,8 +2486,10 @@ TOPICS = (
         _population,
         asks=said(
             f"{wording.GAINED_PEOPLE}|{wording.CROSSED_THE_BORDER}|{wording.BORN_ABROAD}"
+            f"|{wording.HOW_MANY_PEOPLE}"
         ),
         unless=f"{wording.HOW_LONG_WE_LIVE}|{wording.DIED_IN_TRAFFIC}"
+        f"|{wording.NEW_CITIZENS}"
         f"|{wording.STOPPED_AT_THE_BORDER}",
     ),
     Topic(
@@ -2504,7 +2529,7 @@ TOPICS = (
             ),
         ),
         _moves,
-        asks=said(wording.LEFT_A_STATE),
+        asks=said(f"{wording.LEFT_A_STATE}|{wording.TAXPAYERS_WHO_MOVED}"),
         unless=wording.CROSSED_THE_BORDER,
     ),
     Topic(
@@ -3021,7 +3046,7 @@ TOPICS = (
             ),
         ),
         _banks,
-        asks=said(wording.BANKS_EARNED),
+        asks=said(f"{wording.NAMED_BANK}|{wording.BANKS_EARNED}"),
     ),
     Topic(
         "Bank deposits and branches by place",
@@ -3034,7 +3059,7 @@ TOPICS = (
             ),
         ),
         _bank_deposits,
-        asks=said(wording.BRANCHES_CLOSED),
+        asks=said(f"{wording.BRANCHES_CLOSED}|{wording.BANKS_OF_A_PLACE}"),
     ),
     Topic(
         "Food prices",
@@ -3251,6 +3276,7 @@ TOPICS = (
             ),
         ),
         _calendar,
+        asks=said(wording.NEXT_RELEASE),
     ),
     Topic(
         "Definitions and methods",
@@ -3262,6 +3288,7 @@ TOPICS = (
             "methodology",
             "methodologies",
             "count as",
+            "counts as",
             "counted as",
             "how is",
             "how are",

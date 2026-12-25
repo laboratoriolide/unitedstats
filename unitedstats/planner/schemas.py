@@ -25,6 +25,11 @@ class NotCovered(BaseModel):
     url: str
 
 
+class ClosestTool(BaseModel):
+    tool: str
+    description: str
+
+
 class QueryPlan(BaseModel):
     question: str
     read_as: str | None = Field(
@@ -36,5 +41,10 @@ class QueryPlan(BaseModel):
     not_covered: list[NotCovered] = Field(
         description="Parts of the question this server has no data for yet, and the "
         "agency that publishes them."
+    )
+    closest_tools: list[ClosestTool] = Field(
+        default=[],
+        description="Only when nothing in the map matched: the tools whose descriptions "
+        "share the most words with the question. They may not fit it.",
     )
     guidance: list[str]

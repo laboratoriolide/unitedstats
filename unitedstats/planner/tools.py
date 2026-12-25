@@ -2,8 +2,16 @@ import re
 
 from fastmcp.tools import tool
 
+from unitedstats.core.search import closest
+from unitedstats.planner.everyday import plain
 from unitedstats.planner.notes import Planned, notes
-from unitedstats.planner.schemas import NotCovered, QueryPlan, Step, TopicMatch
+from unitedstats.planner.schemas import (
+    ClosestTool,
+    NotCovered,
+    QueryPlan,
+    Step,
+    TopicMatch,
+)
 from unitedstats.planner.spanish import to_english
 from unitedstats.planner.topics import NOT_COVERED, TOPICS, Gap, Topic, steps_for
 
@@ -47,7 +55,8 @@ def plan_query(question: str) -> QueryPlan:
     search_tools instead. The question can be in English or Spanish.
     """
     asked = question[:MAX_QUESTION_CHARS]
-    question = to_english(asked)
+    read_as = to_english(asked)
+    question = plain(read_as)
     # "New York Fed" names the bank, not the state.
     text = question.lower().replace("new york fed", "ny fed")
     # A trade deficit is not the budget deficit.
@@ -92,20 +101,28 @@ def plan_query(question: str) -> QueryPlan:
             "For what is listed in not_covered, say this server does not have it and "
             "name the agency. Do not fill it in from memory."
         )
+    near = []
     if not topics and not gaps:
+        near = [
+            ClosestTool(tool=t.name, description=(t.description or "").split("\n")[0])
+            for t in closest.to(question)
+        ]
         guidance.append(
-            "Nothing in the map matched. Try search_tools with the topic in a few "
+            "Nothing in the map matched. closest_tools only share words with the "
+            "question: use one if its description fits, after reading its arguments "
+            "with search_tools. If none fits, try search_tools with the topic in a few "
             "words. If that finds nothing, say this server does not cover it."
         )
-    if question != asked:
+    if read_as != asked:
         guidance.append(
             "The plan was made from `read_as`, a word-by-word reading of the question. If "
             "it lost a topic, a place or a date, call plan_query again in English."
         )
     return QueryPlan(
         question=asked,
-        read_as=question if question != asked else None,
+        read_as=read_as if read_as != asked else None,
         topics=topics,
         not_covered=gaps,
+        closest_tools=near,
         guidance=guidance,
     )

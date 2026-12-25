@@ -19,7 +19,7 @@ from unitedstats.census import tools as census
 from unitedstats.core import cache
 from unitedstats.core.describe import describe_tools
 from unitedstats.core.messages import ClearErrorsMiddleware
-from unitedstats.core.search import ToolSearch
+from unitedstats.core.search import ToolSearch, closest
 from unitedstats.core.size import SizeLimitMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
 from unitedstats.dhs import tools as dhs
@@ -156,7 +156,10 @@ for function in (
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
-    names.append(mcp.add_tool(function).name)
+    added = mcp.add_tool(function)
+    names.append(added.name)
+    if function not in (plan_query, check_answer, reproduce_code_tool, export_excel):
+        closest.tools.append(added)
 mcp.add_middleware(ClearErrorsMiddleware(names))
 mcp.add_transform(
     ToolSearch(

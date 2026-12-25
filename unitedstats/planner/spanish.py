@@ -305,6 +305,7 @@ veterinari@ | veterinarian
 
 # Interest rates and money
 tasas? de interes | interest rate
+intereses | interest rates
 tipos? de interes | interest rate
 tasas? de (?:los )?fondos federales | federal funds rate
 tasas? de (?:la )?(?:fed|reserva federal) | fed rate
@@ -344,6 +345,10 @@ exportaciones de servicios | services exports
 importaciones de servicios | services imports
 bienes | goods
 mercancia | goods
+vend(?:e|en|io|ieron|er) | sell
+vendemos | we sell
+compr(?:a|an|o|aron|ar) | buy
+compramos | we buy
 
 # Income
 (?:ingresos?|renta) (?:median@s?|promedio|medio) (?:de los hogares|por hogar|del hogar|familiar(?:es)?|de las familias) | median household income
@@ -360,12 +365,14 @@ tasas? de pobreza | poverty rate
 lineas? de (?:la )?pobreza | poverty line
 umbral(?:es)? de (?:la )?pobreza | poverty threshold
 pobres? | people in poverty
+(?:que )?tan ric@ es | how rich is
 
 # Population
 poblacion | population
 habitante | population
 viv(?:e|en|ia|ian|ieron) | live
 personas (?:que )? viv(?:e|en|ia|ian|ieron) | people live
+viv(?:e|en|ian|ieron) mas(?: tiempo| anos)? | live longer
 gente (?:que )?viv(?:e|en|ia|ian|ieron) | people live
 origen | origin
 ascendencia | ancestry
@@ -385,6 +392,7 @@ migracion (?:interna|entre (?:los )?estados) | state-to-state migration
 (?:se )?(?:mudaron|mudo) (?:a|hacia) | people moved to
 (?:se )?(?:mudaron|mudo) (?:de|desde) | moved from
 (?:se )?(?:mudan|mudaron|mudo|mudando) | people moved
+(?:se )?mud(?:a|an) la gente | people move
 se (?:van|fueron|estan yendo|va|fue) (?:de|desde) | people leaving
 abandon(?:an|aron|o|a) | people leaving
 dejan | people leaving
@@ -464,6 +472,9 @@ tesoro | Treasury
 # Housing
 precios? de (?:la |las |una |los )?(?:vivienda|viviendas|casa|casas|hogares|inmuebles) | house prices
 (?:cuesta|cuestan|costaba|vale|valen) (?:una |las |la |comprar una )?(?:casa|casas|vivienda|viviendas) | price of a house
+(?:sub(?:e|en|io|ieron)|han? subido) (?:de precio )?(?:la|las|una) (?:vivienda|viviendas|casa|casas) | rose house prices
+(?:baj(?:a|an|o|aron)|han? bajado) (?:de precio )?(?:la|las|una) (?:vivienda|viviendas|casa|casas) | fell house prices
+(?:es |son )?duen[oa]s? de (?:su|una|la) (?:vivienda|casa) | own their home
 valor(?:es)? de (?:la |las |una )?(?:vivienda|viviendas|casa|casas) | home values
 mercado (?:inmobiliario|de (?:la )?vivienda) | housing market
 bienes raices | real estate
@@ -530,6 +541,7 @@ residencia(?: permanente| legal)? | permanent residence
 naturalizacion | naturalizations
 naturaliz(?:an|o|aron) | naturalized
 (?:se )?(?:hicieron|hacen|convirtieron en) ciudadanos | became citizens
+(?:se )?(?:hicieron|hacen|volvieron|convirtieron en) estadounidenses | became Americans
 nuev@ ciudadan@ | new citizens
 ciudadan@ | citizens
 ciudadania(?: estadounidense)? | US citizenship
@@ -539,6 +551,7 @@ detencion(?:es)? en la frontera | apprehensions at the border
 patrulla fronteriza | Border Patrol
 cruces? (?:de la frontera|fronterizos?) | border crossings
 cruz(?:an|o|aron) la frontera | crossed the border
+lleg(?:an|o|aron) a la frontera | arrived at the border
 cruz(?:an|o|aron) la frontera (?:sur|suroeste|con mexico) | crossed the southwest border
 cruz(?:an|o|aron) la frontera (?:norte|con canada) | crossed the northern border
 frontera (?:sur|suroeste|con mexico|mexicana) | southwest border
@@ -603,6 +616,9 @@ public(?:o|ado|ada|aron) (?:originalmente|inicialmente) | originally published
 (?:originalmente|inicialmente) public(?:o|ado|ada|aron) | originally published
 public(?:o|ado|ada|aron) por primera vez | first published
 primera (?:publicacion|estimacion) | first published
+primer (?:calculo|dato|informe) | first estimate
+(?:dijo|dijeron|informo|informaron|anuncio|anunciaron|reporto|reportaron) (?:primero|al principio|inicialmente) | first said
+(?:primero|al principio|inicialmente) (?:se )?(?:dijo|dijeron|informo|informaron|anuncio|anunciaron|reporto|reportaron) | first said
 publicad@ | published
 definicion | definition
 (?:se )?define | defined
@@ -649,6 +665,7 @@ hambre | hunger
 (?:comida|alimentos) suficientes? | enough food
 suficientes? (?:comida|alimentos) | enough food
 cupones? (?:de|para) (?:alimentos|comida) | food stamps
+ayudas? para (?:la |comprar )?(?:alimentos|comida) | food stamps
 estampillas? (?:de|para) (?:alimentos|comida) | food stamps
 asistencia (?:alimentaria|nutricional) | food assistance
 agricultura | agriculture
@@ -673,17 +690,23 @@ sin seguro(?: de salud| medico)? | uninsured
 atencion medica | health care
 salud | health care
 ventas? (?:minoristas?|al por menor|al detalle) | retail sales
+ventas? (?:de|en) (?:las |los )?(?:tiendas?|comercios?|minoristas?) | retail sales
 las ventas(?! de) | retail sales
 ventas? de (?:casas?|viviendas?) | home sales
+(?:ventas?|se vende|vende|comercio) (?:por internet|en linea|electronic[oa]s?) | e-commerce sales
 venta | sales
 permisos? de construccion | building permits
 (?:viviendas? iniciadas?|inicios? de (?:viviendas?|construccion)) | housing starts
+(?:casas|viviendas) nuevas | new homes
+(?:se )?(?:empez|comenz)(?:o|aron) a construir | started
+(?:se )?construy(?:o|en|eron) | built
 gastos? (?:en|de) construccion | construction spending
 calendario | calendar
 calendario de publicaciones | release calendar
 reunion(?:es)? | meeting
 cuando (?:sale|salen|se publica|se publican|publican) | when is the release of
 proxim@ | next
+que dia (?:sale|salen|se publica|se publican|publican) | when is the release of
 """
 
 # Words that only tie the others together.
@@ -714,6 +737,13 @@ pensilvania | Pennsylvania
 mis+is+ip+i | Mississippi
 mis+uri | Missouri
 tejas | Texas
+hawai | Hawaii
+filadelfia | Philadelphia
+nueva orleans | New Orleans
+californian@s | people in California
+neoyorquin@s | people in New York
+te[xj]an@s | people in Texas
+floridan@s | people in Florida
 distrito de columbia | District of Columbia
 washington,? d\\. ?c\\. | Washington, DC
 ciudad de nueva york | New York City
