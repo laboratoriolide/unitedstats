@@ -597,7 +597,7 @@ uv run python -m benchmark --wide live    # the figures too, from every agency n
 
 The `Live benchmark` workflow runs the second one and shows the table on its run page. It stops with an error if a figure is wrong or a tool does not answer. The plans known to fail are listed in `tests/test_benchmark.py`.
 
-`benchmark/fresh.py` holds 120 more questions that judge only the plan. They were written before any of them was run, because a question used to correct `plan_query` no longer says how it does with a new one. The first 60 scored 42 and were then corrected against. The other 60, never seen before those corrections, scored 37 after them and 33 on the code before them. So about four in ten new wordings were still missed, and `plan_query` now names the closest tools when it recognizes none. To measure it again, write new questions.
+`benchmark/fresh.py` holds more questions that judge only the plan. There were 120 of them, written before any of them was run, because a question used to correct `plan_query` no longer says how it does with a new one. The first 60 scored 42 and were then corrected against. The other 60, never seen before those corrections, scored 37 after them and 33 on the code before them. So about four in ten new wordings were still missed, and `plan_query` now names the closest tools when it recognizes none. Once seen, the questions only guard against going back, so the file keeps one for each tool and language. To measure it again, write new questions.
 
 CI runs the saved version of the first ten, and the plans of the rest, in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
 

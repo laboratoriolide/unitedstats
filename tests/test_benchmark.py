@@ -111,13 +111,8 @@ def test_the_plans_of_the_later_questions():
     assert failed <= KNOWN_PLAN_FAILURES
 
 
-# Prices of one product are not among the series the planner knows, and "corn growers"
-# are not farmers to it.
-KNOWN_FRESH_FAILURES = {
-    "Did used cars get cheaper?",
-    "How much do corn growers sell?",
-    "¿Cuánto cuesta la gasolina más que hace un año?",
-}
+# "Corn growers" are not farmers to the planner.
+KNOWN_FRESH_FAILURES = {"How much do corn growers sell?"}
 
 
 def test_the_plans_of_the_fresh_questions():

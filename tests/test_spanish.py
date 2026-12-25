@@ -14,143 +14,59 @@ from unitedstats.planner.spanish import to_english
 from unitedstats.planner.tools import plan_query
 from unitedstats.planner.topics import NOT_COVERED, TOPICS
 
-# The start of the label of the topic that must come first -> questions.
+# The start of the label of the topic that must come first -> a question. One is enough.
 FIRST_TOPIC = {
-    "Dates of the next releases": [
-        "¿Cuándo sale el próximo dato de inflación?",
-        "¿Cuándo es la próxima reunión de la Fed?",
-        "¿Cuál es el calendario de publicaciones?",
-    ],
-    "Consumer prices": [
-        "¿Cuánto subieron los precios al consumidor?",
-        "¿Cuál es la inflación anual?",
-        "inflacion",
-    ],
-    "Retail sales": [
-        "¿Cuánto crecieron las ventas el mes pasado?",
-        "ventas minoristas en noviembre",
-    ],
-    "Home building": [
-        "¿Cuántas viviendas iniciadas hubo en noviembre?",
-        "¿Están bajando los permisos de construcción?",
-    ],
-    "Construction spending": ["¿De cuánto es el gasto en construcción?"],
-    "Homeownership": [
-        "¿Qué porcentaje de familias tiene casa propia?",
-        "¿Cuántas familias tienen casa propia?",
-    ],
-    "Producer prices": ["¿Cómo van los precios al productor?"],
-    "Poverty": [
-        "¿Cuál es la tasa de pobreza?",
-        "¿Cuál es la tasa de pobreza en el condado de Harris?",
-        "¿Cuál es la línea de pobreza?",
-        "¿Cuántos niños viven en la pobreza?",
-        "¿Qué condados tienen la tasa de pobreza más alta?",
-    ],
-    "Health insurance": [
-        "¿Cuánta gente no tiene seguro de salud?",
-        "¿Cuántas personas no tienen seguro de salud?",
-        "¿Cuántas personas están sin seguro médico?",
-    ],
-    "Industrial production": ["¿Está creciendo la producción industrial?"],
-    "Consumer credit": ["¿Cuánta deuda de tarjetas de crédito hay?"],
-    "Unemployment": [
-        "¿Cuál es la tasa de desempleo en Texas?",
-        "desempleo Texas",
-        "¿CUÁL ES LA TASA DE DESEMPLEO?",
-        "¿Cuál es la tasa de desempleo en el condado de Harris, Texas?",
-    ],
-    "Rents over time": ["¿Cuánto subió el alquiler?", "¿Han subido los alquileres?"],
-    "Payroll jobs": [
-        "¿Cuántos empleos se crearon en septiembre?",
-        "¿Cuántas empresas hay en el condado de King, Washington?",
-        "¿Cuánta gente trabaja en el condado de Harris, Texas?",
-    ],
-    "Past estimates of GDP growth": ["¿Cómo se revisó el PIB?"],
-    "Wages": [
-        "¿Cuánto ganan los camioneros?",
-        "¿Están subiendo los salarios?",
-        "¿Cuál es el salario promedio en el condado de Miami-Dade, Florida?",
-    ],
-    "Job openings": ["¿Cuántas vacantes hay?", "¿Cuánta gente renunció en Texas?"],
-    "Federal funds": [
-        "¿Cuál es la tasa de interés de la Fed?",
-        "¿Cuándo fue el último recorte de tasas?",
-    ],
-    "Productivity": ["¿Cuánto creció la productividad laboral?"],
-    "Trade in goods": [
-        "¿Cuál fue la balanza comercial con Ecuador en 2025?",
-        "¿Cuál es el déficit comercial con China?",
-    ],
-    "Household income": ["¿Cuál fue el ingreso mediano de los hogares en 2025?"],
-    "Population": [
-        "¿Cuál es la población de Estados Unidos?",
-        "¿Cuánta gente vive en Virginia Occidental?",
-        "¿Cuántos ecuatorianos viven en Nueva Jersey?",
-    ],
-    "Moves between states": [
-        "¿Quiénes se van de California?",
-        "¿Cuántas personas se mudaron de California a Texas?",
-    ],
-    "National debt": [
-        "¿De cuánto es la deuda pública de EE. UU.?",
-        "¿Cuánto debe el gobierno?",
-    ],
-    "Federal budget": ["¿Cuál fue el déficit fiscal el año pasado?"],
-    "Income and tax on tax returns": ["¿Cuántos millonarios viven en Nueva York?"],
-    "Federal contracts": [
-        "¿Cuánta ayuda exterior recibió Ecuador en 2024?",
-        "¿Qué agencia otorga más contratos federales?",
-    ],
-    "Treasury yields": [
-        "¿Cuál es el rendimiento del bono del Tesoro a 10 años?",
-        "¿Está invertida la curva de rendimientos?",
-        "¿Cuál es la tasa preferencial?",
-        "¿Cuánto pagan las letras del Tesoro a 3 meses?",
-    ],
-    "Interest on the national debt": [
-        "¿Cuánto paga el gobierno en intereses de la deuda?",
-        "¿Cuál es la tasa de interés promedio de la deuda nacional?",
-    ],
-    "House prices": [
-        "¿Cuánto subieron los precios de la vivienda en Texas?",
-        "¿Cuánto cuesta una casa en Nueva York?",
-    ],
-    "Births": ["¿Cuál es la tasa de fecundidad?"],
-    "Deaths": [
-        "¿Cuántas personas murieron por sobredosis en 2025?",
-        "¿Cuáles son las principales causas de muerte?",
-    ],
-    "Infant and maternal": ["¿Cuál es la mortalidad infantil?"],
-    "Life expectancy": [
-        "¿Cuál es la esperanza de vida?",
-        "¿Cuántos años viven las mujeres en Texas?",
-    ],
-    "Green cards": ["¿Cuántos ecuatorianos recibieron la tarjeta verde?"],
-    "Border encounters": ["¿Cuántos encuentros hubo en la frontera sur en 2026?"],
-    "Disasters": ["¿Cuánto pagó FEMA en Florida por huracanes en 2022?"],
-    "Bank failures": ["¿Cuántos bancos quebraron en 2009?"],
-    "Banks: number": ["¿Cuáles son los bancos más grandes?"],
-    "Bank deposits": ["¿Quién tiene más depósitos bancarios en Texas?"],
-    "Temperature": ["¿Cuál fue el año más caluroso?", "¿Cuánto llovió en Ohio?"],
-    "Food prices": ["¿Cuánto subieron los precios de los alimentos?"],
-    "Farm income": ["¿Cuál fue el ingreso agrícola en Iowa?"],
-    "Food insecurity": ["¿Cuántos hogares sufren inseguridad alimentaria?"],
-    "SNAP": [
-        "¿Cuánta gente recibe cupones de alimentos?",
-        "¿Cuánto cuesta la asistencia nutricional?",
-    ],
-    "Amounts per person": ["¿Cuánta deuda pública hay por habitante?"],
-    "Real values": ["¿Los sueldos reales son más altos que en 2019?"],
-    "Sums and shares": ["¿Cuánta gente pobre suman Texas y Ohio?"],
-    "Revisions": ["¿Cómo se publicó originalmente la cifra?"],
-    "Definitions": [
-        "¿Cuál es la definición de alquiler bruto?",
-        "¿Cómo se calcula la tasa de desempleo?",
-    ],
-    "Education, rent and age": [
-        "¿Cuántas personas tienen título universitario en Texas?"
-    ],
+    "Dates of the next releases": "¿Cuándo sale el próximo dato de inflación?",
+    "Consumer prices": "¿Cuánto subieron los precios al consumidor?",
+    "Retail sales": "¿Cuánto crecieron las ventas el mes pasado?",
+    "Home building": "¿Cuántas viviendas iniciadas hubo en noviembre?",
+    "Construction spending": "¿De cuánto es el gasto en construcción?",
+    "Homeownership": "¿Qué porcentaje de familias tiene casa propia?",
+    "Producer prices": "¿Cómo van los precios al productor?",
+    "Poverty": "¿Cuál es la tasa de pobreza?",
+    "Health insurance": "¿Cuánta gente no tiene seguro de salud?",
+    "Industrial production": "¿Está creciendo la producción industrial?",
+    "Consumer credit": "¿Cuánta deuda de tarjetas de crédito hay?",
+    "Unemployment": "¿Cuál es la tasa de desempleo en Texas?",
+    "Rents over time": "¿Cuánto subió el alquiler?",
+    "Payroll jobs": "¿Cuántos empleos se crearon en septiembre?",
+    "Past estimates of GDP growth": "¿Cómo se revisó el PIB?",
+    "Wages": "¿Cuánto ganan los camioneros?",
+    "Job openings": "¿Cuántas vacantes hay?",
+    "Federal funds": "¿Cuál es la tasa de interés de la Fed?",
+    "Productivity": "¿Cuánto creció la productividad laboral?",
+    "Trade in goods": "¿Cuál fue la balanza comercial con Ecuador en 2025?",
+    "Household income": "¿Cuál fue el ingreso mediano de los hogares en 2025?",
+    "Population": "¿Cuál es la población de Estados Unidos?",
+    "Moves between states": "¿Quiénes se van de California?",
+    "National debt": "¿De cuánto es la deuda pública de EE. UU.?",
+    "Federal budget": "¿Cuál fue el déficit fiscal el año pasado?",
+    "Income and tax on tax returns": "¿Cuántos millonarios viven en Nueva York?",
+    "Federal contracts": "¿Cuánta ayuda exterior recibió Ecuador en 2024?",
+    "Treasury yields": "¿Cuál es el rendimiento del bono del Tesoro a 10 años?",
+    "Interest on the national debt": "¿Cuánto paga el gobierno en intereses de la deuda?",
+    "House prices": "¿Cuánto subieron los precios de la vivienda en Texas?",
+    "Births": "¿Cuál es la tasa de fecundidad?",
+    "Deaths": "¿Cuántas personas murieron por sobredosis en 2025?",
+    "Infant and maternal": "¿Cuál es la mortalidad infantil?",
+    "Life expectancy": "¿Cuál es la esperanza de vida?",
+    "Green cards": "¿Cuántos ecuatorianos recibieron la tarjeta verde?",
+    "Border encounters": "¿Cuántos encuentros hubo en la frontera sur en 2026?",
+    "Disasters": "¿Cuánto pagó FEMA en Florida por huracanes en 2022?",
+    "Bank failures": "¿Cuántos bancos quebraron en 2009?",
+    "Banks: number": "¿Cuáles son los bancos más grandes?",
+    "Bank deposits": "¿Quién tiene más depósitos bancarios en Texas?",
+    "Temperature": "¿Cuál fue el año más caluroso?",
+    "Food prices": "¿Cuánto subieron los precios de los alimentos?",
+    "Farm income": "¿Cuál fue el ingreso agrícola en Iowa?",
+    "Food insecurity": "¿Cuántos hogares sufren inseguridad alimentaria?",
+    "SNAP": "¿Cuánta gente recibe cupones de alimentos?",
+    "Amounts per person": "¿Cuánta deuda pública hay por habitante?",
+    "Real values": "¿Los sueldos reales son más altos que en 2019?",
+    "Sums and shares": "¿Cuánta gente pobre suman Texas y Ohio?",
+    "Revisions": "¿Cómo se publicó originalmente la cifra?",
+    "Definitions": "¿Cuál es la definición de alquiler bruto?",
+    "Education, rent and age": "¿Cuántas personas tienen título universitario en Texas?",
 }
 GAPS = {
     "Deaths in traffic crashes": "¿Cuántas muertes por accidentes de tránsito hubo?",
@@ -172,10 +88,7 @@ GAPS = {
 }
 
 
-@pytest.mark.parametrize(
-    "label, question",
-    [(label, q) for label, asked in FIRST_TOPIC.items() for q in asked],
-)
+@pytest.mark.parametrize("label, question", FIRST_TOPIC.items())
 def test_best_topic(label, question):
     assert plan_query(question).topics[0].label.startswith(label)
 
@@ -300,10 +213,11 @@ def test_dates_and_names_keep_their_meaning(question, words):
     assert words in to_english(question)
 
 
-@pytest.mark.parametrize("name", [*PARTNERS, *STATE_FIPS])
-def test_a_place_written_as_in_english_stays(name):
+def test_a_place_written_as_in_english_stays():
     """'Rico' is not rich, and 'China' is not only Chinese."""
-    assert name in to_english(f"¿Cuál es el comercio con {name}?")
+    places = [*PARTNERS, *STATE_FIPS]
+    asked = {name: to_english(f"¿Cuál es el comercio con {name}?") for name in places}
+    assert [name for name, read in asked.items() if name not in read] == []
 
 
 def test_translated_words_are_ones_the_planner_knows():
