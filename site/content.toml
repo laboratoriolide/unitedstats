@@ -75,6 +75,18 @@ name = "Federal Emergency Management Agency"
 en = "Disasters declared since 1953, by state and type, and the aid that followed."
 es = "Desastres declarados desde 1953, por estado y tipo, y la ayuda que se entregó."
 
+[[sources]]
+prefix = "noaa_"
+name = "National Oceanic and Atmospheric Administration"
+en = "Temperature and precipitation since 1895, by month, state and county, compared with normal."
+es = "Temperatura y precipitación desde 1895, por mes, estado y condado, comparadas con lo normal."
+
+[[sources]]
+prefix = "ers_"
+name = "Department of Agriculture"
+en = "Food prices and their forecast, farm income and finances, and food security."
+es = "Precios de los alimentos y su pronóstico, ingresos y finanzas agrícolas, y seguridad alimentaria."
+
 # The benchmark questions in Spanish, by number. English comes from benchmark/questions.py.
 
 [questions.1]
@@ -107,3 +119,146 @@ trap = "Usar 2026, que muestra un superávit de EE. UU. de $1.024,8 millones has
 [questions.10]
 text = "¿Creció la población de origen ecuatoriano en EE. UU. entre 2024 y 2025?"
 trap = "Reportar como real un aumento de 24.896"
+
+# The examples, by the name they have in site/examples.toml. Numbers in braces come from
+# scripts/site_examples.py. Dates and notes describe the saved answer.
+
+[examples.trade.en]
+tab = "Trade with Ecuador"
+question = "How has US trade in goods with Ecuador changed since 1985?"
+finding = "The US has bought more from Ecuador than it has sold to it every year since {first}"
+detail = "In {year} it imported ${imports} billion in goods and exported ${exports} billion."
+watch = "Goods only, in current dollars. Services are not included, and part of the growth is inflation."
+[examples.trade.es]
+tab = "Comercio con Ecuador"
+question = "¿Cómo ha cambiado el comercio de bienes de EE. UU. con Ecuador desde 1985?"
+finding = "EE. UU. le ha comprado a Ecuador más de lo que le ha vendido cada año desde {first}"
+detail = "En {year} importó ${imports} mil millones en bienes y exportó ${exports} mil millones."
+watch = "Solo bienes, en dólares corrientes. No incluye servicios, y parte del crecimiento es inflación."
+
+[examples.moves.en]
+tab = "Moves between states"
+question = "Which states gained and lost the most people to other states?"
+finding = "{best} gained the most people from other states, and {worst} lost the most"
+detail = "Between the tax returns filed in 2023 and 2024, {best} gained {gain} people and {worst} lost {loss}."
+watch = "Counts people on tax returns filed in both years. Those who did not file are missing."
+[examples.moves.es]
+tab = "Mudanzas entre estados"
+question = "¿Qué estados ganaron y perdieron más personas por mudanzas a otros estados?"
+finding = "{best} fue el estado que más personas ganó, y {worst} el que más perdió"
+detail = "Entre las declaraciones de impuestos de 2023 y 2024, {best} ganó {gain} personas y {worst} perdió {loss}."
+watch = "Cuenta a las personas en declaraciones presentadas en ambos años. Faltan quienes no declararon."
+
+[examples.failures.en]
+tab = "Bank failures"
+question = "How many US banks have failed each year?"
+finding = "{most} US banks failed in {peak}, more than three times as many as in 2010"
+detail = "In 2010, after the financial crisis, {later} failed. In {last}, {newest} did. The FDIC's list starts in {first}."
+watch = "A count says nothing about size. The five banks that failed in 2023 held ${five} billion in assets, more than the {later} of 2010."
+[examples.failures.es]
+tab = "Quiebras de bancos"
+question = "¿Cuántos bancos de EE. UU. han quebrado cada año?"
+finding = "En {peak} quebraron {most} bancos en EE. UU., más del triple que en 2010"
+detail = "En 2010, después de la crisis financiera, quebraron {later}. En {last} quebraron {newest}. La lista de la FDIC empieza en {first}."
+watch = "El número no dice nada del tamaño. Los cinco bancos que quebraron en 2023 tenían ${five} mil millones en activos, más que los {later} de 2010."
+
+[examples.greencards.en]
+tab = "Green cards"
+question = "How many people born in Ecuador get a green card each year?"
+finding = "{persons} people born in Ecuador got a green card in fiscal {year}, the most since at least {first}"
+detail = "The figures come from the yearbook of the Department of Homeland Security."
+watch = "Many already lived in the US. This is not the number of immigrants who arrived, or who live there."
+[examples.greencards.es]
+tab = "Residencias"
+question = "¿Cuántas personas nacidas en Ecuador obtienen la residencia permanente de EE. UU. cada año?"
+finding = "{persons} personas nacidas en Ecuador obtuvieron la residencia en el año fiscal {year}, la cifra más alta desde al menos {first}"
+detail = "Las cifras vienen del anuario del Department of Homeland Security."
+watch = "Muchas ya vivían en EE. UU. No es el número de inmigrantes que llegaron ni de los que viven allí."
+
+[examples.rates.en]
+tab = "Interest rates"
+question = "What is the Fed's interest rate, and how has it changed?"
+finding = "The Fed raised its target twice in {year}, to a range of {low}% to {high}%"
+detail = "The chart shows the federal funds target since July 2000, at the top of the range."
+watch = "The target is a range since December 2008. Before that it was a single rate."
+[examples.rates.es]
+tab = "Tasas de interés"
+question = "¿Cuál es la tasa de interés de la Fed y cómo ha cambiado?"
+finding = "La Fed subió su tasa objetivo dos veces en {year}, a un rango de {low}% a {high}%"
+detail = "El gráfico muestra la tasa objetivo de fondos federales desde julio de 2000, en el límite superior del rango."
+watch = "El objetivo es un rango desde diciembre de 2008. Antes era una sola tasa."
+
+[examples.houses.en]
+tab = "House prices"
+question = "Where have house prices risen the most in five years?"
+finding = "House prices rose {rise}% in {best} in five years and fell {fall}% in the {worst}"
+detail = "Prices in the whole country rose {country}%. Change to the third quarter of 2026: the four places at each end of the ranking."
+watch = "Not adjusted for inflation. The index follows repeat sales of the same houses and gives no price in dollars."
+[examples.houses.es]
+tab = "Precios de vivienda"
+question = "¿Dónde han subido más los precios de las casas en cinco años?"
+finding = "En cinco años, las casas subieron {rise}% en {best} y bajaron {fall}% en {worst}"
+detail = "En todo el país subieron {country}%. Cambio hasta el tercer trimestre de 2026: los cuatro lugares en cada extremo de la lista."
+watch = "Sin ajustar por inflación. El índice sigue las ventas repetidas de las mismas casas y no da precios en dólares."
+
+# How each AI program adds the server. {command}, {json} and {args} come from
+# scripts/build_site.py.
+
+[[clients]]
+name = "Claude Code"
+en = "Run this once in a terminal. It adds the server to all your projects."
+es = "Ejecuta esto una vez en una terminal. Agrega el servidor a todos tus proyectos."
+code = "claude mcp add --scope user unitedstats -- {command}"
+[[clients]]
+name = "Claude Desktop"
+en = "Open Settings, then Developer, then Edit Config. Add this to the file that opens, save it and restart Claude."
+es = "Abre Configuración, luego Desarrollador y luego Editar configuración. Agrega esto al archivo que se abre, guárdalo y reinicia Claude."
+code = "{json}"
+[[clients]]
+name = "Cursor"
+en = "Add this to the file <code>~/.cursor/mcp.json</code>."
+es = "Agrega esto al archivo <code>~/.cursor/mcp.json</code>."
+code = "{json}"
+[[clients]]
+name = "VS Code"
+en = "Open the Command Palette, run <span lang=\"en\">MCP: Open User Configuration</span> and add this. The first key is <code>servers</code>, unlike in other programs."
+es = "Abre la paleta de comandos, ejecuta <span lang=\"en\">MCP: Open User Configuration</span> y agrega esto. La primera clave es <code>servers</code>, a diferencia de otros programas."
+code = "{vscode}"
+[[clients]]
+name = "Codex CLI"
+en = "Run this once in a terminal."
+es = "Ejecuta esto una vez en una terminal."
+code = "codex mcp add unitedstats -- {command}"
+[[clients]]
+name = "Gemini CLI"
+en = "Run this once in a terminal. It allows 60 seconds for the first start, which downloads the server."
+es = "Ejecuta esto una vez en una terminal. Da 60 segundos para el primer inicio, que descarga el servidor."
+code = "gemini mcp add -s user --timeout 60000 unitedstats {command}"
+[[clients]]
+name = "Other programs"
+name_es = "Otros programas"
+en = "Most programs that support MCP accept this entry in their settings file."
+es = "La mayoría de los programas compatibles con MCP aceptan esta entrada en su archivo de configuración."
+code = "{json}"
+
+# Places the charts name, in Spanish where the name differs.
+[places]
+"Mexico" = "México"
+"Canada" = "Canadá"
+"Taiwan" = "Taiwán"
+"Germany" = "Alemania"
+"Japan" = "Japón"
+"Ireland" = "Irlanda"
+"South Korea" = "Corea del Sur"
+"Switzerland" = "Suiza"
+"Thailand" = "Tailandia"
+"Italy" = "Italia"
+"France" = "Francia"
+"United Kingdom" = "Reino Unido"
+"North Carolina" = "Carolina del Norte"
+"South Carolina" = "Carolina del Sur"
+"New York" = "Nueva York"
+"New Jersey" = "Nueva Jersey"
+"Louisiana" = "Luisiana"
+"Oregon" = "Oregón"
+"District of Columbia" = "Washington D. C."

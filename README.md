@@ -398,7 +398,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
 6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
 7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
-8. Describe it in English and Spanish in `site/content.toml`, for the website. Its `NOTICE` appears there by itself.
+8. Describe it in English and Spanish in `site/content.toml`, for the website. Its tools and its `NOTICE` appear there by themselves.
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 
@@ -424,11 +424,13 @@ CI runs the saved version in `tests/test_benchmark.py`. The saved replies are fr
 
 ## Website
 
-`site/index.html` holds the text in English and Spanish. The tools, counts, examples and benchmark results come from the code, so they follow it.
+`site/pages/` holds the text in English and Spanish, and `site/layout.html` what every page shares. The tools, counts and benchmark results come from the code, so they follow it.
 
 ```bash
 uv run python -m scripts.build_site      # writes build/site, no network
 ```
+
+The charts use answers saved in `site/examples/`, from the calls in `site/examples.toml`. The `Website examples` workflow runs those calls against the agencies again. If a new answer contradicts a sentence on the page, the build stops and says which one.
 
 The `Website` workflow publishes it on GitHub Pages after CI passes on `main`.
 

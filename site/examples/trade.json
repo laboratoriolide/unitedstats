@@ -1,0 +1,309 @@
+{
+ "units": "Millions of U.S. dollars, nominal, not seasonally adjusted",
+ "partners": [
+  {
+   "code": "3310",
+   "name": "Ecuador",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 8505.563889,
+     "imports": 9048.855469,
+     "balance": -543.29158,
+     "months": null
+    },
+    {
+     "period": "2024",
+     "exports": 7527.075917,
+     "imports": 8541.034487,
+     "balance": -1013.95857,
+     "months": null
+    },
+    {
+     "period": "2023",
+     "exports": 8045.758697,
+     "imports": 8596.946016,
+     "balance": -551.187319,
+     "months": null
+    },
+    {
+     "period": "2022",
+     "exports": 7883.184978,
+     "imports": 10397.869722,
+     "balance": -2514.684744,
+     "months": null
+    },
+    {
+     "period": "2021",
+     "exports": 4959.822796,
+     "imports": 8156.138281,
+     "balance": -3196.315485,
+     "months": null
+    },
+    {
+     "period": "2020",
+     "exports": 4134.176974,
+     "imports": 5939.055896,
+     "balance": -1804.878922,
+     "months": null
+    },
+    {
+     "period": "2019",
+     "exports": 5574.100948,
+     "imports": 6952.525181,
+     "balance": -1378.424233,
+     "months": null
+    },
+    {
+     "period": "2018",
+     "exports": 5902.989851,
+     "imports": 6737.708134,
+     "balance": -834.718283,
+     "months": null
+    },
+    {
+     "period": "2017",
+     "exports": 4831.87884,
+     "imports": 6378.539039,
+     "balance": -1546.660199,
+     "months": null
+    },
+    {
+     "period": "2016",
+     "exports": 4163.58564,
+     "imports": 6058.623946,
+     "balance": -1895.038306,
+     "months": null
+    },
+    {
+     "period": "2015",
+     "exports": 5818.404323,
+     "imports": 7467.174553,
+     "balance": -1648.77023,
+     "months": null
+    },
+    {
+     "period": "2014",
+     "exports": 8253.758695,
+     "imports": 10869.500529,
+     "balance": -2615.741834,
+     "months": null
+    },
+    {
+     "period": "2013",
+     "exports": 7678.971679,
+     "imports": 11491.157685,
+     "balance": -3812.186006,
+     "months": null
+    },
+    {
+     "period": "2012",
+     "exports": 6692.731994,
+     "imports": 9484.411908,
+     "balance": -2791.679914,
+     "months": null
+    },
+    {
+     "period": "2011",
+     "exports": 6078.061107,
+     "imports": 9622.290751,
+     "balance": -3544.229644,
+     "months": null
+    },
+    {
+     "period": "2010",
+     "exports": 5409.439121,
+     "imports": 7451.049426,
+     "balance": -2041.610305,
+     "months": null
+    },
+    {
+     "period": "2009",
+     "exports": 3937.889182,
+     "imports": 5272.566301,
+     "balance": -1334.677119,
+     "months": null
+    },
+    {
+     "period": "2008",
+     "exports": 3450.017348,
+     "imports": 9048.41096,
+     "balance": -5598.393612,
+     "months": null
+    },
+    {
+     "period": "2007",
+     "exports": 2935.648657,
+     "imports": 6134.999496,
+     "balance": -3199.350839,
+     "months": null
+    },
+    {
+     "period": "2006",
+     "exports": 2727.195787,
+     "imports": 7093.850766,
+     "balance": -4366.654979,
+     "months": null
+    },
+    {
+     "period": "2005",
+     "exports": 1963.825872,
+     "imports": 5758.679346,
+     "balance": -3794.853474,
+     "months": null
+    },
+    {
+     "period": "2004",
+     "exports": 1668.613117,
+     "imports": 4283.399559,
+     "balance": -2614.786442,
+     "months": null
+    },
+    {
+     "period": "2003",
+     "exports": 1446.689053,
+     "imports": 2721.985419,
+     "balance": -1275.296366,
+     "months": null
+    },
+    {
+     "period": "2002",
+     "exports": 1605.6,
+     "imports": 2143.4,
+     "balance": -537.8,
+     "months": null
+    },
+    {
+     "period": "2001",
+     "exports": 1412.1,
+     "imports": 2009.5,
+     "balance": -597.4,
+     "months": null
+    },
+    {
+     "period": "2000",
+     "exports": 1037.7,
+     "imports": 2237.9,
+     "balance": -1200.2,
+     "months": null
+    },
+    {
+     "period": "1999",
+     "exports": 910.0,
+     "imports": 1821.2,
+     "balance": -911.2,
+     "months": null
+    },
+    {
+     "period": "1998",
+     "exports": 1683.1,
+     "imports": 1752.2,
+     "balance": -69.1,
+     "months": null
+    },
+    {
+     "period": "1997",
+     "exports": 1526.0,
+     "imports": 2054.9,
+     "balance": -528.9,
+     "months": null
+    },
+    {
+     "period": "1996",
+     "exports": 1258.5,
+     "imports": 1958.1,
+     "balance": -699.6,
+     "months": null
+    },
+    {
+     "period": "1995",
+     "exports": 1538.3,
+     "imports": 1939.7,
+     "balance": -401.4,
+     "months": null
+    },
+    {
+     "period": "1994",
+     "exports": 1194.6,
+     "imports": 1726.1,
+     "balance": -531.5,
+     "months": null
+    },
+    {
+     "period": "1993",
+     "exports": 1100.0,
+     "imports": 1399.4,
+     "balance": -299.4,
+     "months": null
+    },
+    {
+     "period": "1992",
+     "exports": 998.9,
+     "imports": 1344.0,
+     "balance": -345.1,
+     "months": null
+    },
+    {
+     "period": "1991",
+     "exports": 947.7,
+     "imports": 1327.2,
+     "balance": -379.5,
+     "months": null
+    },
+    {
+     "period": "1990",
+     "exports": 678.2,
+     "imports": 1375.7,
+     "balance": -697.5,
+     "months": null
+    },
+    {
+     "period": "1989",
+     "exports": 642.6,
+     "imports": 1474.3,
+     "balance": -831.7,
+     "months": null
+    },
+    {
+     "period": "1988",
+     "exports": 681.5,
+     "imports": 1227.8,
+     "balance": -546.3,
+     "months": null
+    },
+    {
+     "period": "1987",
+     "exports": 620.7,
+     "imports": 1265.7,
+     "balance": -645.0,
+     "months": null
+    },
+    {
+     "period": "1986",
+     "exports": 600.7,
+     "imports": 1464.6,
+     "balance": -863.9,
+     "months": null
+    },
+    {
+     "period": "1985",
+     "exports": 591.1,
+     "imports": 1836.5,
+     "balance": -1245.4,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Ecuador, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3310.html, retrieved 2026-12-25."
+  }
+ ],
+ "warnings": [],
+ "provenance": {
+  "source": "census-goods-trade",
+  "url": "https://www.census.gov/foreign-trade/balance/country.xlsx",
+  "queried_at": "2026-12-25T02:13:45.104166Z",
+  "cached": true,
+  "limits": "File last changed 2026-12-22. Goods only, with no detail by product. A zero month is a month in which Census reports no trade.",
+  "licence": "Census asks to be cited as the source of the original data.",
+  "notice": "The Census Bureau is the source of the original data only. Calculations made from them are not the Census Bureau's."
+ }
+}

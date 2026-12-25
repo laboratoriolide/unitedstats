@@ -1,0 +1,3249 @@
+{
+ "units": "Millions of U.S. dollars, nominal, not seasonally adjusted",
+ "partners": [
+  {
+   "code": "1010",
+   "name": "Greenland",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 8.6672,
+     "imports": 29.774035,
+     "balance": -21.106835,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Greenland, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c1010.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "1220",
+   "name": "Canada",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 333619.712376,
+     "imports": 381922.058292,
+     "balance": -48302.345916,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Canada, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c1220.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "1610",
+   "name": "St Pierre and Miquelon",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 0.059621,
+     "imports": 0.018158,
+     "balance": 0.041463,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with St Pierre and Miquelon, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c1610.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2010",
+   "name": "Mexico",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 337281.738937,
+     "imports": 534314.909385,
+     "balance": -197033.170448,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Mexico, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2010.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2050",
+   "name": "Guatemala",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 9960.746504,
+     "imports": 5173.245664,
+     "balance": 4787.50084,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Guatemala, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2050.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2080",
+   "name": "Belize",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 625.037257,
+     "imports": 58.264656,
+     "balance": 566.772601,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Belize, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2080.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2110",
+   "name": "El Salvador",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 4571.365952,
+     "imports": 2278.838723,
+     "balance": 2292.527229,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with El Salvador, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2110.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2150",
+   "name": "Honduras",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 6951.505464,
+     "imports": 5504.088658,
+     "balance": 1447.416806,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Honduras, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2150.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2190",
+   "name": "Nicaragua",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2432.902088,
+     "imports": 4958.799765,
+     "balance": -2525.897677,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Nicaragua, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2190.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2230",
+   "name": "Costa Rica",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 10187.802709,
+     "imports": 13900.374676,
+     "balance": -3712.571967,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Costa Rica, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2230.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2250",
+   "name": "Panama",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 8914.224991,
+     "imports": 659.467586,
+     "balance": 8254.757405,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Panama, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2250.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2320",
+   "name": "Bermuda",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 570.699939,
+     "imports": 47.44662,
+     "balance": 523.253319,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Bermuda, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2320.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2360",
+   "name": "Bahamas",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 5983.657693,
+     "imports": 2615.232068,
+     "balance": 3368.425625,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Bahamas, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2360.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2390",
+   "name": "Cuba",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 809.563323,
+     "imports": 17.524688,
+     "balance": 792.038635,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Cuba, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2390.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2410",
+   "name": "Jamaica",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2637.278656,
+     "imports": 379.221457,
+     "balance": 2258.057199,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Jamaica, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2410.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2430",
+   "name": "Turks and Caicos Islands",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 655.118424,
+     "imports": 8.633753,
+     "balance": 646.484671,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Turks and Caicos Islands, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2430.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2440",
+   "name": "Cayman Islands",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1363.863021,
+     "imports": 40.532911,
+     "balance": 1323.33011,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Cayman Islands, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2440.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2450",
+   "name": "Haiti",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1306.898978,
+     "imports": 535.743533,
+     "balance": 771.155445,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Haiti, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2450.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2470",
+   "name": "Dominican Republic",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 12905.760923,
+     "imports": 7564.858524,
+     "balance": 5340.902399,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Dominican Republic, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2470.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2481",
+   "name": "Anguilla",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 100.839273,
+     "imports": 0.719085,
+     "balance": 100.120188,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Anguilla, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2481.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2482",
+   "name": "British Virgin Islands",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 520.658015,
+     "imports": 13.903321,
+     "balance": 506.754694,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with British Virgin Islands, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2482.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2483",
+   "name": "St Kitts and Nevis",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 204.81327,
+     "imports": 20.236922,
+     "balance": 184.576348,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with St Kitts and Nevis, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2483.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2484",
+   "name": "Antigua and Barbuda",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 435.188314,
+     "imports": 12.645642,
+     "balance": 422.542672,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Antigua and Barbuda, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2484.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2485",
+   "name": "Montserrat",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 12.086519,
+     "imports": 0.398296,
+     "balance": 11.688223,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Montserrat, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2485.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2486",
+   "name": "Dominica",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 66.167878,
+     "imports": 2.14525,
+     "balance": 64.022628,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Dominica, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2486.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2487",
+   "name": "St Lucia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1192.475417,
+     "imports": 13.255516,
+     "balance": 1179.219901,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with St Lucia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2487.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2488",
+   "name": "St Vincent and the Grenadines",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 145.344502,
+     "imports": 6.364137,
+     "balance": 138.980365,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with St Vincent and the Grenadines, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2488.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2489",
+   "name": "Grenada",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 190.415741,
+     "imports": 13.996579,
+     "balance": 176.419162,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Grenada, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2489.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2720",
+   "name": "Barbados",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 648.820298,
+     "imports": 46.694111,
+     "balance": 602.126187,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Barbados, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2720.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2740",
+   "name": "Trinidad and Tobago",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 3121.765464,
+     "imports": 2675.766778,
+     "balance": 445.998686,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Trinidad and Tobago, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2740.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2774",
+   "name": "Sint Maarten",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 755.666616,
+     "imports": 133.359236,
+     "balance": 622.30738,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Sint Maarten, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2774.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2777",
+   "name": "Curacao",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1086.07827,
+     "imports": 54.262031,
+     "balance": 1031.816239,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Curacao, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2777.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2779",
+   "name": "Aruba",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 650.227977,
+     "imports": 10.319652,
+     "balance": 639.908325,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Aruba, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2779.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2831",
+   "name": "Guadeloupe",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 282.337955,
+     "imports": 5.407605,
+     "balance": 276.93035,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Guadeloupe, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2831.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "2839",
+   "name": "Martinique",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 130.151537,
+     "imports": 6.45277,
+     "balance": 123.698767,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Martinique, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c2839.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3010",
+   "name": "Colombia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 19467.996263,
+     "imports": 17879.072392,
+     "balance": 1588.923871,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Colombia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3010.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3070",
+   "name": "Venezuela",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2977.593422,
+     "imports": 3696.663697,
+     "balance": -719.070275,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Venezuela, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3070.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3120",
+   "name": "Guyana",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1529.340921,
+     "imports": 5106.631959,
+     "balance": -3577.291038,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Guyana, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3120.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3150",
+   "name": "Suriname",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 486.476262,
+     "imports": 74.649013,
+     "balance": 411.827249,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Suriname, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3150.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3170",
+   "name": "French Guiana",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 247.885737,
+     "imports": 1.417153,
+     "balance": 246.468584,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with French Guiana, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3170.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3310",
+   "name": "Ecuador",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 8505.563889,
+     "imports": 9048.855469,
+     "balance": -543.29158,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Ecuador, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3310.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3330",
+   "name": "Peru",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 12122.914043,
+     "imports": 10712.916514,
+     "balance": 1409.997529,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Peru, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3330.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3350",
+   "name": "Bolivia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 348.71219,
+     "imports": 618.240859,
+     "balance": -269.528669,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Bolivia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3350.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3370",
+   "name": "Chile",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 19134.342031,
+     "imports": 18979.910309,
+     "balance": 154.431722,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Chile, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3370.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3510",
+   "name": "Brazil",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 54329.189664,
+     "imports": 39881.521362,
+     "balance": 14447.668302,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Brazil, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3510.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3530",
+   "name": "Paraguay",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 4425.434904,
+     "imports": 558.826402,
+     "balance": 3866.608502,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Paraguay, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3530.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3550",
+   "name": "Uruguay",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1969.313035,
+     "imports": 1582.725184,
+     "balance": 386.587851,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Uruguay, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3550.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3570",
+   "name": "Argentina",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 9969.074421,
+     "imports": 8283.562038,
+     "balance": 1685.512383,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Argentina, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3570.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "3720",
+   "name": "Falkland Islands(Islas Malvin",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2.101125,
+     "imports": 20.873822,
+     "balance": -18.772697,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Falkland Islands(Islas Malvin, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c3720.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4000",
+   "name": "Iceland",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 773.525705,
+     "imports": 1007.018507,
+     "balance": -233.492802,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Iceland, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4000.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4010",
+   "name": "Sweden",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 9253.361988,
+     "imports": 16047.608388,
+     "balance": -6794.2464,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Sweden, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4010.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4031",
+   "name": "Svalbard, Jan Mayen Island",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 0.569955,
+     "imports": 0.019172,
+     "balance": 0.550783,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Svalbard, Jan Mayen Island, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4031.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4039",
+   "name": "Norway",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 4519.136588,
+     "imports": 6622.516214,
+     "balance": -2103.379626,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Norway, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4039.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4050",
+   "name": "Finland",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2863.297007,
+     "imports": 8079.06315,
+     "balance": -5215.766143,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Finland, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4050.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4091",
+   "name": "Faroe Islands",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1.919104,
+     "imports": 268.102307,
+     "balance": -266.183203,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Faroe Islands, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4091.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4099",
+   "name": "Denmark",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 4560.14822,
+     "imports": 12154.895672,
+     "balance": -7594.747452,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Denmark, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4099.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4120",
+   "name": "United Kingdom",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 97393.769339,
+     "imports": 64784.37199,
+     "balance": 32609.397349,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with United Kingdom, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4120.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4190",
+   "name": "Ireland",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 19256.108817,
+     "imports": 133649.943802,
+     "balance": -114393.834985,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Ireland, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4190.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4210",
+   "name": "Netherlands",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 93923.895362,
+     "imports": 34944.850747,
+     "balance": 58979.044615,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Netherlands, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4210.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4231",
+   "name": "Belgium",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 36283.85012,
+     "imports": 27176.857214,
+     "balance": 9106.992906,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Belgium, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4231.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4239",
+   "name": "Luxembourg",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1385.485015,
+     "imports": 951.462692,
+     "balance": 434.022323,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Luxembourg, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4239.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4271",
+   "name": "Andorra",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 8.198805,
+     "imports": 6.884401,
+     "balance": 1.314404,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Andorra, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4271.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4272",
+   "name": "Monaco",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 59.881819,
+     "imports": 41.72564,
+     "balance": 18.156179,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Monaco, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4272.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4279",
+   "name": "France",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 50567.903477,
+     "imports": 68073.546928,
+     "balance": -17505.643451,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with France, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4279.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4280",
+   "name": "Germany",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 82822.071425,
+     "imports": 155827.88182,
+     "balance": -73005.810395,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Germany, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4280.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4330",
+   "name": "Austria",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 5385.303722,
+     "imports": 17773.966318,
+     "balance": -12388.662596,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Austria, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4330.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4351",
+   "name": "Czech Republic",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 4439.853164,
+     "imports": 8166.539327,
+     "balance": -3726.686163,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Czech Republic, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4351.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4359",
+   "name": "Slovakia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1022.510815,
+     "imports": 6586.311203,
+     "balance": -5563.800388,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Slovakia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4359.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4370",
+   "name": "Hungary",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 3416.803079,
+     "imports": 11811.482172,
+     "balance": -8394.679093,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Hungary, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4370.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4411",
+   "name": "Liechtenstein",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 56.335164,
+     "imports": 233.015485,
+     "balance": -176.680321,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Liechtenstein, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4411.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4419",
+   "name": "Switzerland",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 73722.31932,
+     "imports": 106214.21688,
+     "balance": -32491.89756,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Switzerland, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4419.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4470",
+   "name": "Estonia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 396.389151,
+     "imports": 1018.835457,
+     "balance": -622.446306,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Estonia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4470.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4490",
+   "name": "Latvia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 543.652746,
+     "imports": 609.937049,
+     "balance": -66.284303,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Latvia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4490.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4510",
+   "name": "Lithuania",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2591.25442,
+     "imports": 1899.930148,
+     "balance": 691.324272,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Lithuania, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4510.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4550",
+   "name": "Poland",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 14304.53289,
+     "imports": 14053.291337,
+     "balance": 251.241553,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Poland, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4550.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4621",
+   "name": "Russia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 582.6996,
+     "imports": 3776.799667,
+     "balance": -3194.100067,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Russia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4621.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4622",
+   "name": "Belarus",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 18.291607,
+     "imports": 19.100116,
+     "balance": -0.808509,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Belarus, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4622.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4623",
+   "name": "Ukraine",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2379.476456,
+     "imports": 1444.679526,
+     "balance": 934.79693,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Ukraine, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4623.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4631",
+   "name": "Armenia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 133.446682,
+     "imports": 64.549541,
+     "balance": 68.897141,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Armenia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4631.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4632",
+   "name": "Azerbaijan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 393.588837,
+     "imports": 100.953052,
+     "balance": 292.635785,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Azerbaijan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4632.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4633",
+   "name": "Georgia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2135.015526,
+     "imports": 102.111704,
+     "balance": 2032.903822,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Georgia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4633.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4634",
+   "name": "Kazakhstan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 986.11179,
+     "imports": 4072.94444,
+     "balance": -3086.83265,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Kazakhstan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4634.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4635",
+   "name": "Kyrgyzstan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 155.548732,
+     "imports": 31.590885,
+     "balance": 123.957847,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Kyrgyzstan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4635.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4641",
+   "name": "Moldova",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 76.159207,
+     "imports": 100.198643,
+     "balance": -24.039436,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Moldova, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4641.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4642",
+   "name": "Tajikistan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 37.128078,
+     "imports": 0.57079,
+     "balance": 36.557288,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Tajikistan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4642.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4643",
+   "name": "Turkmenistan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 113.027991,
+     "imports": 39.434938,
+     "balance": 73.593053,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Turkmenistan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4643.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4644",
+   "name": "Uzbekistan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 474.074382,
+     "imports": 574.859162,
+     "balance": -100.78478,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Uzbekistan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4644.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4700",
+   "name": "Spain",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 26572.625363,
+     "imports": 21348.60614,
+     "balance": 5224.019223,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Spain, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4700.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4710",
+   "name": "Portugal",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2765.622196,
+     "imports": 6256.166897,
+     "balance": -3490.544701,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Portugal, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4710.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4720",
+   "name": "Gibraltar",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 111.785209,
+     "imports": 0.692463,
+     "balance": 111.092746,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Gibraltar, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4720.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4730",
+   "name": "Malta",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 720.120272,
+     "imports": 282.818085,
+     "balance": 437.302187,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Malta, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4730.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4751",
+   "name": "San Marino",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 11.592031,
+     "imports": 26.503327,
+     "balance": -14.911296,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with San Marino, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4751.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4752",
+   "name": "Vatican City",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 0.900791,
+     "imports": 0.010537,
+     "balance": 0.890254,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Vatican City, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4752.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4759",
+   "name": "Italy",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 43071.236144,
+     "imports": 74436.778549,
+     "balance": -31365.542405,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Italy, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4759.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4791",
+   "name": "Croatia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 746.180097,
+     "imports": 949.425637,
+     "balance": -203.24554,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Croatia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4791.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4792",
+   "name": "Slovenia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 490.171157,
+     "imports": 3112.505919,
+     "balance": -2622.334762,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Slovenia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4792.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4793",
+   "name": "Bosnia and Herzegovina",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 29.248622,
+     "imports": 157.371483,
+     "balance": -128.122861,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Bosnia and Herzegovina, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4793.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4794",
+   "name": "Macedonia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 76.312247,
+     "imports": 307.499559,
+     "balance": -231.187312,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Macedonia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4794.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4801",
+   "name": "Serbia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 213.744659,
+     "imports": 944.201752,
+     "balance": -730.457093,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Serbia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4801.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4803",
+   "name": "Kosovo",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 31.882982,
+     "imports": 12.315276,
+     "balance": 19.567706,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Kosovo, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4803.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4804",
+   "name": "Montenegro",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 40.184667,
+     "imports": 10.672076,
+     "balance": 29.512591,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Montenegro, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4804.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4810",
+   "name": "Albania",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 149.955183,
+     "imports": 110.271224,
+     "balance": 39.683959,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Albania, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4810.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4840",
+   "name": "Greece",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2452.259022,
+     "imports": 2256.482065,
+     "balance": 195.776957,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Greece, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4840.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4850",
+   "name": "Romania",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1398.876955,
+     "imports": 3875.514888,
+     "balance": -2476.637933,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Romania, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4850.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4870",
+   "name": "Bulgaria",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1112.411011,
+     "imports": 1472.458797,
+     "balance": -360.047786,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Bulgaria, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4870.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4890",
+   "name": "Turkey",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 20355.388201,
+     "imports": 16419.499435,
+     "balance": 3935.888766,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Turkey, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4890.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "4910",
+   "name": "Cyprus",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 202.407094,
+     "imports": 79.301851,
+     "balance": 123.105243,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Cyprus, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c4910.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5020",
+   "name": "Syria",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 5.219519,
+     "imports": 7.554485,
+     "balance": -2.334966,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Syria, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5020.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5040",
+   "name": "Lebanon",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 815.457617,
+     "imports": 217.404125,
+     "balance": 598.053492,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Lebanon, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5040.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5050",
+   "name": "Iraq",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1651.778348,
+     "imports": 6274.723173,
+     "balance": -4622.944825,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Iraq, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5050.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5070",
+   "name": "Iran",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 58.732613,
+     "imports": 1.383558,
+     "balance": 57.349055,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Iran, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5070.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5081",
+   "name": "Israel",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 13711.046859,
+     "imports": 20734.258467,
+     "balance": -7023.211608,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Israel, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5081.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5082",
+   "name": "Gaza Strip admin. by Israel",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 0.002636,
+     "imports": 0.008626,
+     "balance": -0.00599,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Gaza Strip admin. by Israel, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5082.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5083",
+   "name": "West Bank admin. by Israel",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 3.931514,
+     "imports": 4.95984,
+     "balance": -1.028326,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with West Bank admin. by Israel, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5083.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5110",
+   "name": "Jordan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2267.465867,
+     "imports": 3069.447046,
+     "balance": -801.981179,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Jordan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5110.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5130",
+   "name": "Kuwait",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2465.064586,
+     "imports": 1411.992067,
+     "balance": 1053.072519,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Kuwait, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5130.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5170",
+   "name": "Saudi Arabia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 14107.722301,
+     "imports": 10486.83735,
+     "balance": 3620.884951,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Saudi Arabia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5170.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5180",
+   "name": "Qatar",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 4424.396875,
+     "imports": 2062.238035,
+     "balance": 2362.15884,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Qatar, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5180.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5200",
+   "name": "United Arab Emirates",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 31435.807745,
+     "imports": 7680.22145,
+     "balance": 23755.586295,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with United Arab Emirates, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5200.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5210",
+   "name": "Republic of Yemen",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 42.624168,
+     "imports": 7.522055,
+     "balance": 35.102113,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Republic of Yemen, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5210.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5230",
+   "name": "Oman",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2202.200364,
+     "imports": 1125.615327,
+     "balance": 1076.585037,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Oman, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5230.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5250",
+   "name": "Bahrain",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1283.512828,
+     "imports": 1257.886113,
+     "balance": 25.626715,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Bahrain, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5250.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5310",
+   "name": "Afghanistan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 11.384917,
+     "imports": 34.627386,
+     "balance": -23.242469,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Afghanistan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5310.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5330",
+   "name": "India",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 45354.256268,
+     "imports": 103776.313283,
+     "balance": -58422.057015,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with India, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5330.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5350",
+   "name": "Pakistan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 3127.285526,
+     "imports": 5418.373291,
+     "balance": -2291.087765,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Pakistan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5350.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5360",
+   "name": "Nepal",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 111.953343,
+     "imports": 123.771219,
+     "balance": -11.817876,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Nepal, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5360.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5380",
+   "name": "Bangladesh",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2393.962411,
+     "imports": 9473.484124,
+     "balance": -7079.521713,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Bangladesh, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5380.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5420",
+   "name": "Sri Lanka",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 368.766117,
+     "imports": 3110.896054,
+     "balance": -2742.129937,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Sri Lanka, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5420.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5460",
+   "name": "Burma",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 78.712706,
+     "imports": 762.326353,
+     "balance": -683.613647,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Burma, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5460.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5490",
+   "name": "Thailand",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 19588.519763,
+     "imports": 91255.26159,
+     "balance": -71666.741827,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Thailand, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5490.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5520",
+   "name": "Vietnam",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 15603.345629,
+     "imports": 193879.321149,
+     "balance": -178275.97552,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Vietnam, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5520.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5530",
+   "name": "Laos",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 20.17065,
+     "imports": 2106.078998,
+     "balance": -2085.908348,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Laos, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5530.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5550",
+   "name": "Cambodia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 370.547288,
+     "imports": 15294.567981,
+     "balance": -14924.020693,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Cambodia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5550.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5570",
+   "name": "Malaysia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 28700.51073,
+     "imports": 59536.770464,
+     "balance": -30836.259734,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Malaysia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5570.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5590",
+   "name": "Singapore",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 41634.578236,
+     "imports": 38228.011254,
+     "balance": 3406.566982,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Singapore, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5590.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5600",
+   "name": "Indonesia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 10839.618051,
+     "imports": 34637.159015,
+     "balance": -23797.540964,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Indonesia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5600.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5601",
+   "name": "East Timor",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 22.424668,
+     "imports": 12.038855,
+     "balance": 10.385813,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with East Timor, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5601.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5610",
+   "name": "Brunei",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 99.516472,
+     "imports": 105.409696,
+     "balance": -5.893224,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Brunei, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5610.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5650",
+   "name": "Philippines",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 9240.559891,
+     "imports": 17762.118681,
+     "balance": -8521.55879,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Philippines, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5650.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5660",
+   "name": "Macau",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 208.555109,
+     "imports": 129.158778,
+     "balance": 79.396331,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Macau, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5660.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5682",
+   "name": "Bhutan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 4.559297,
+     "imports": 6.149437,
+     "balance": -1.59014,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Bhutan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5682.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5683",
+   "name": "Maldives",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 116.573615,
+     "imports": 5.115554,
+     "balance": 111.458061,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Maldives, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5683.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5700",
+   "name": "China",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 105977.805659,
+     "imports": 308651.86368,
+     "balance": -202674.058021,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with China, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5700.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5740",
+   "name": "Mongolia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 234.159165,
+     "imports": 43.445054,
+     "balance": 190.714111,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Mongolia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5740.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5790",
+   "name": "Korea, North",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 0.543162,
+     "imports": 0.138902,
+     "balance": 0.40426,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Korea, North, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5790.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5800",
+   "name": "Korea, South",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 69068.639583,
+     "imports": 125545.945311,
+     "balance": -56477.305728,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Korea, South, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5800.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5820",
+   "name": "Hong Kong",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 33657.620712,
+     "imports": 5146.474327,
+     "balance": 28511.146385,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Hong Kong, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5820.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5830",
+   "name": "Taiwan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 54760.406531,
+     "imports": 201369.178666,
+     "balance": -146608.772135,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Taiwan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5830.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "5880",
+   "name": "Japan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 81393.934099,
+     "imports": 145841.993111,
+     "balance": -64448.059012,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Japan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c5880.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6021",
+   "name": "Australia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 33706.044553,
+     "imports": 28953.283685,
+     "balance": 4752.760868,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Australia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6021.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6023",
+   "name": "Cocos (Keeling) Islands",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2.069733,
+     "imports": 0.206874,
+     "balance": 1.862859,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Cocos (Keeling) Islands, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6023.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6024",
+   "name": "Christmas Island",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 0.631953,
+     "imports": 0.068422,
+     "balance": 0.563531,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Christmas Island, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6024.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6040",
+   "name": "Papua New Guinea",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 82.291349,
+     "imports": 78.529778,
+     "balance": 3.761571,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Papua New Guinea, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6040.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6141",
+   "name": "New Zealand",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 4090.487082,
+     "imports": 5578.866812,
+     "balance": -1488.37973,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with New Zealand, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6141.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6142",
+   "name": "Cook Islands",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 7.285642,
+     "imports": 0.32094,
+     "balance": 6.964702,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Cook Islands, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6142.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6143",
+   "name": "Tokelau",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 0.264295,
+     "imports": 0.101837,
+     "balance": 0.162458,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Tokelau, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6143.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6144",
+   "name": "Niue",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 0.012153,
+     "imports": 0.782124,
+     "balance": -0.769971,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Niue, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6144.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6150",
+   "name": "Samoa",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 40.231439,
+     "imports": 18.018175,
+     "balance": 22.213264,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Samoa, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6150.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6223",
+   "name": "Solomon Islands",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 20.867573,
+     "imports": 1.601178,
+     "balance": 19.266395,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Solomon Islands, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6223.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6224",
+   "name": "Vanuatu",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 34.305242,
+     "imports": 17.095779,
+     "balance": 17.209463,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Vanuatu, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6224.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6225",
+   "name": "Pitcairn Islands",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 0.119552,
+     "imports": 0.002302,
+     "balance": 0.11725,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Pitcairn Islands, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6225.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6226",
+   "name": "Kiribati",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2.178809,
+     "imports": 1.354362,
+     "balance": 0.824447,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Kiribati, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6226.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6227",
+   "name": "Tuvalu",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2.2074,
+     "imports": 0.016763,
+     "balance": 2.190637,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Tuvalu, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6227.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6412",
+   "name": "New Caledonia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 117.854254,
+     "imports": 30.927098,
+     "balance": 86.927156,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with New Caledonia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6412.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6413",
+   "name": "Wallis and Futuna",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 0.144123,
+     "imports": 0.070061,
+     "balance": 0.074062,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Wallis and Futuna, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6413.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6414",
+   "name": "French Polynesia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 160.835214,
+     "imports": 44.72713,
+     "balance": 116.108084,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with French Polynesia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6414.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6810",
+   "name": "Marshall Islands",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 262.536864,
+     "imports": 17.096835,
+     "balance": 245.440029,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Marshall Islands, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6810.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6820",
+   "name": "Micronesia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 48.288655,
+     "imports": 0.674581,
+     "balance": 47.614074,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Micronesia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6820.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6830",
+   "name": "Palau",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 24.262469,
+     "imports": 0.413783,
+     "balance": 23.848686,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Palau, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6830.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6862",
+   "name": "Naoero",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1.244299,
+     "imports": 0.165957,
+     "balance": 1.078342,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Naoero, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6862.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6863",
+   "name": "Fiji",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 122.211478,
+     "imports": 206.907481,
+     "balance": -84.696003,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Fiji, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6863.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "6864",
+   "name": "Tonga",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 14.700394,
+     "imports": 3.177543,
+     "balance": 11.522851,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Tonga, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c6864.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7140",
+   "name": "Morocco",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 5529.759008,
+     "imports": 1858.937946,
+     "balance": 3670.821062,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Morocco, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7140.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7210",
+   "name": "Algeria",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1276.555824,
+     "imports": 2235.813601,
+     "balance": -959.257777,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Algeria, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7210.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7230",
+   "name": "Tunisia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 589.590671,
+     "imports": 1014.024333,
+     "balance": -424.433662,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Tunisia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7230.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7250",
+   "name": "Libya",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 725.816662,
+     "imports": 1416.83223,
+     "balance": -691.015568,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Libya, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7250.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7290",
+   "name": "Egypt",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 9426.033396,
+     "imports": 2849.967479,
+     "balance": 6576.065917,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Egypt, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7290.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7321",
+   "name": "Sudan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 37.572385,
+     "imports": 11.486689,
+     "balance": 26.085696,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Sudan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7321.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7323",
+   "name": "South Sudan",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 55.784295,
+     "imports": 2.215076,
+     "balance": 53.569219,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with South Sudan, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7323.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7380",
+   "name": "Equatorial Guinea",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 84.143685,
+     "imports": 95.560297,
+     "balance": -11.416612,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Equatorial Guinea, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7380.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7410",
+   "name": "Mauritania",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 167.067072,
+     "imports": 6.516208,
+     "balance": 160.550864,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Mauritania, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7410.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7420",
+   "name": "Cameroon",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 169.269996,
+     "imports": 287.344711,
+     "balance": -118.074715,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Cameroon, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7420.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7440",
+   "name": "Senegal",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 441.688189,
+     "imports": 217.915116,
+     "balance": 223.773073,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Senegal, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7440.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7450",
+   "name": "Mali",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 33.970664,
+     "imports": 5.591756,
+     "balance": 28.378908,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Mali, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7450.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7460",
+   "name": "Guinea",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 196.625969,
+     "imports": 9.668945,
+     "balance": 186.957024,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Guinea, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7460.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7470",
+   "name": "Sierra Leone",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 117.616603,
+     "imports": 50.330788,
+     "balance": 67.285815,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Sierra Leone, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7470.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7480",
+   "name": "Cote d'Ivoire",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 654.531314,
+     "imports": 1928.357171,
+     "balance": -1273.825857,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Cote d'Ivoire, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7480.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7490",
+   "name": "Ghana",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1279.673479,
+     "imports": 1216.345393,
+     "balance": 63.328086,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Ghana, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7490.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7500",
+   "name": "Gambia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 69.409555,
+     "imports": 0.687951,
+     "balance": 68.721604,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Gambia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7500.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7510",
+   "name": "Niger",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 20.611311,
+     "imports": 3.057643,
+     "balance": 17.553668,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Niger, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7510.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7520",
+   "name": "Togo",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 241.03414,
+     "imports": 80.746033,
+     "balance": 160.288107,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Togo, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7520.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7530",
+   "name": "Nigeria",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 6780.318093,
+     "imports": 5022.188292,
+     "balance": 1758.129801,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Nigeria, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7530.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7540",
+   "name": "Central African Republic",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 14.168703,
+     "imports": 1.078135,
+     "balance": 13.090568,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Central African Republic, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7540.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7550",
+   "name": "Gabon",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 145.533567,
+     "imports": 603.060646,
+     "balance": -457.527079,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Gabon, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7550.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7560",
+   "name": "Chad",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 78.931513,
+     "imports": 16.440526,
+     "balance": 62.490987,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Chad, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7560.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7580",
+   "name": "St Helena",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1.341791,
+     "imports": 6.004513,
+     "balance": -4.662722,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with St Helena, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7580.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7600",
+   "name": "Burkina Faso",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 68.167065,
+     "imports": 5.074746,
+     "balance": 63.092319,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Burkina Faso, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7600.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7610",
+   "name": "Benin",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 329.220996,
+     "imports": 40.442743,
+     "balance": 288.778253,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Benin, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7610.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7620",
+   "name": "Angola",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1176.790015,
+     "imports": 871.134164,
+     "balance": 305.655851,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Angola, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7620.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7630",
+   "name": "Congo",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 170.234769,
+     "imports": 104.2473,
+     "balance": 65.987469,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Congo, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7630.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7642",
+   "name": "Guinea-Bissau",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 8.391693,
+     "imports": 0.013468,
+     "balance": 8.378225,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Guinea-Bissau, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7642.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7643",
+   "name": "Cabo Verde",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 38.375092,
+     "imports": 5.969093,
+     "balance": 32.405999,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Cabo Verde, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7643.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7644",
+   "name": "Sao Tome and Principe",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 13.354237,
+     "imports": 0.198225,
+     "balance": 13.156012,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Sao Tome and Principe, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7644.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7650",
+   "name": "Liberia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 108.681828,
+     "imports": 72.202669,
+     "balance": 36.479159,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Liberia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7650.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7660",
+   "name": "Democratic Republic of Congo",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 223.806452,
+     "imports": 1927.63962,
+     "balance": -1703.833168,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Democratic Republic of Congo, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7660.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7670",
+   "name": "Burundi",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 4.413143,
+     "imports": 8.127628,
+     "balance": -3.714485,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Burundi, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7670.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7690",
+   "name": "Rwanda",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 39.095275,
+     "imports": 43.308671,
+     "balance": -4.213396,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Rwanda, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7690.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7700",
+   "name": "Somalia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 49.708904,
+     "imports": 0.700754,
+     "balance": 49.00815,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Somalia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7700.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7741",
+   "name": "Eritrea",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 4.623963,
+     "imports": 0.178268,
+     "balance": 4.445695,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Eritrea, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7741.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7749",
+   "name": "Ethiopia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 1435.870048,
+     "imports": 1039.456701,
+     "balance": 396.413347,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Ethiopia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7749.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7770",
+   "name": "Djibouti",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 151.266862,
+     "imports": 49.280859,
+     "balance": 101.986003,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Djibouti, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7770.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7780",
+   "name": "Uganda",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 119.446999,
+     "imports": 198.534523,
+     "balance": -79.087524,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Uganda, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7780.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7790",
+   "name": "Kenya",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 982.423084,
+     "imports": 862.208718,
+     "balance": 120.214366,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Kenya, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7790.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7800",
+   "name": "Seychelles",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 19.712833,
+     "imports": 4.307732,
+     "balance": 15.405101,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Seychelles, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7800.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7810",
+   "name": "British Indian Ocean Terr.",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 12.531803,
+     "imports": 0.005775,
+     "balance": 12.526028,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with British Indian Ocean Terr., not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7810.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7830",
+   "name": "Tanzania",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 194.366462,
+     "imports": 241.719994,
+     "balance": -47.353532,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Tanzania, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7830.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7850",
+   "name": "Mauritius",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 48.700711,
+     "imports": 190.882499,
+     "balance": -142.181788,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Mauritius, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7850.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7870",
+   "name": "Mozambique",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 133.595381,
+     "imports": 162.416771,
+     "balance": -28.82139,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Mozambique, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7870.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7880",
+   "name": "Madagascar",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 59.922315,
+     "imports": 695.131567,
+     "balance": -635.209252,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Madagascar, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7880.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7881",
+   "name": "Mayotte",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2.222455,
+     "imports": 0.117034,
+     "balance": 2.105421,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Mayotte, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7881.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7890",
+   "name": "Comoros",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2.103012,
+     "imports": 0.849417,
+     "balance": 1.253595,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Comoros, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7890.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7904",
+   "name": "Reunion",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 18.550155,
+     "imports": 32.346115,
+     "balance": -13.79596,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Reunion, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7904.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7905",
+   "name": "French Southern and Antarctic",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 3.068651,
+     "imports": 0.001398,
+     "balance": 3.067253,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with French Southern and Antarctic, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7905.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7910",
+   "name": "South Africa",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 6294.046786,
+     "imports": 16454.03596,
+     "balance": -10159.989174,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with South Africa, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7910.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7920",
+   "name": "Namibia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 116.97158,
+     "imports": 271.461817,
+     "balance": -154.490237,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Namibia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7920.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7930",
+   "name": "Botswana",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 63.523346,
+     "imports": 228.633527,
+     "balance": -165.110181,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Botswana, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7930.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7940",
+   "name": "Zambia",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 111.01771,
+     "imports": 321.537474,
+     "balance": -210.519764,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Zambia, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7940.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7950",
+   "name": "Eswatini",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 44.19227,
+     "imports": 25.235194,
+     "balance": 18.957076,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Eswatini, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7950.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7960",
+   "name": "Zimbabwe",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 38.870316,
+     "imports": 79.756764,
+     "balance": -40.886448,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Zimbabwe, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7960.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7970",
+   "name": "Malawi",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 24.224736,
+     "imports": 48.621705,
+     "balance": -24.396969,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Malawi, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7970.html, retrieved 2026-12-25."
+  },
+  {
+   "code": "7990",
+   "name": "Lesotho",
+   "observations": [
+    {
+     "period": "2025",
+     "exports": 2.829307,
+     "imports": 170.200313,
+     "balance": -167.371006,
+     "months": null
+    }
+   ],
+   "citation": "U.S. Census Bureau, U.S. Trade in Goods with Lesotho, not seasonally adjusted, https://www.census.gov/foreign-trade/balance/c7990.html, retrieved 2026-12-25."
+  }
+ ],
+ "warnings": [],
+ "provenance": {
+  "source": "census-goods-trade",
+  "url": "https://www.census.gov/foreign-trade/balance/country.xlsx",
+  "queried_at": "2026-12-25T02:13:45.104166Z",
+  "cached": false,
+  "limits": "File last changed 2026-12-22. Goods only, with no detail by product. A zero month is a month in which Census reports no trade.",
+  "licence": "Census asks to be cited as the source of the original data.",
+  "notice": "The Census Bureau is the source of the original data only. Calculations made from them are not the Census Bureau's."
+ }
+}

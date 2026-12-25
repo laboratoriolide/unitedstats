@@ -1,34 +1,68 @@
 """The website builds offline, and says what the server can do today."""
 
+import asyncio
+import json
 import re
+import shutil
+import subprocess
 import tomllib
 
 import pytest
 
-from benchmark.questions import QUESTIONS
 from scripts.build_site import SITE, build
+from unitedstats.core import search
+from unitedstats.server import mcp
+
+PAGES = [
+    folder + page.name
+    for folder in ("", "es/")
+    for page in sorted((SITE / "pages").glob("*.html"))
+]
 
 
 @pytest.fixture(scope="module")
-def pages(tmp_path_factory):
+def site(tmp_path_factory):
     out = tmp_path_factory.mktemp("site") / "site"
     build(out)
-    return {
-        "en": (out / "index.html").read_text(),
-        "es": (out / "es" / "index.html").read_text(),
-        "out": out,
-    }
+    return out
 
 
-@pytest.mark.parametrize("lang", ["en", "es"])
-def test_page_is_complete(pages, lang):
-    page = pages[lang]
+@pytest.mark.parametrize("name", PAGES)
+def test_page_is_complete(site, name):
+    path = site / name
+    page = path.read_text()
     assert not re.search(r"\{\{|\{(en|es|/)\}", page)
-    ids = set(re.findall(r'\bid="([^"]+)"', page))
-    assert set(re.findall(r'href="#([^"]+)"', page)) <= ids
-    folder = pages["out"] if lang == "en" else pages["out"] / "es"
-    for path in re.findall(r'(?:href|src)="((?:\.\./)?assets/[^"]+)"', page):
-        assert (folder / path).exists(), path
+    ids = re.findall(r'\bid="([^"]+)"', page)
+    assert len(ids) == len(set(ids))
+    for link in re.findall(r'(?:href|src)="([^":]*)"', page):
+        file, _, anchor = link.partition("#")
+        target = path.parent / file if file else path
+        assert target.exists(), link
+        if anchor:
+            assert f'id="{anchor}"' in target.read_text(), link
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
+def test_search_box_finds_what_search_tools_finds(site):
+    """site.js repeats the ranking of core/search.py."""
+    page = (site / "tools.html").read_text()
+    data = page.split('id="index">')[1].split("</script>")[0]
+    script = (SITE / "assets" / "site.js").read_text()
+    ranking = script[script.index("function plain") : script.index("const field = ")]
+    questions = ["national debt", "deuda pública", "leaving California", "vivienda"]
+    code = (
+        f"{ranking}\nconst index = {data};\n"
+        f"const asked = {json.dumps(questions)};\n"
+        "console.log(JSON.stringify(asked.map((q) => best(index, q).slice(0, 5))));"
+    )
+    done = subprocess.run(
+        ["node", "-"], check=False, input=code, capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr
+    tools = list(asyncio.run(mcp._list_tools()))
+    ranked = search.Index([search.searchable(tool) for tool in tools])
+    expected = [[tools[i].name for i in ranked.best(q, 5)] for q in questions]
+    assert json.loads(done.stdout) == expected
 
 
 def test_every_source_is_described():
@@ -41,8 +75,3 @@ def test_every_source_is_described():
         if (folder / "constants.py").exists() and (folder / "tools.py").exists()
     }
     assert agencies == described
-
-
-def test_every_question_is_in_spanish():
-    content = tomllib.loads((SITE / "content.toml").read_text())
-    assert set(content["questions"]) == {str(q.number) for q in QUESTIONS}

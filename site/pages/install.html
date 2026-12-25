@@ -1,0 +1,32 @@
+{en}Install UnitedStats{es}Instalar UnitedStats{/}
+{en}Add UnitedStats to Claude Code, Claude Desktop, Cursor, VS Code, Codex or Gemini CLI.{es}Agrega UnitedStats a Claude Code, Claude Desktop, Cursor, VS Code, Codex o Gemini CLI.{/}
+<section class="top field">
+  <h1>{en}Install UnitedStats{es}Instalar UnitedStats{/}</h1>
+  <p class="intro">{en}It runs on your computer, inside the AI program you already use. You need no account and no key.{es}Funciona en tu computadora, dentro del programa de IA que ya usas. No necesitas cuenta ni clave.{/}</p>
+</section>
+<section>
+  <h2>{en}First, two free programs{es}Primero, dos programas gratuitos{/}</h2>
+  <ul class="plain">
+    <li>{en}<a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> downloads UnitedStats and runs it.{es}<a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> descarga UnitedStats y lo ejecuta.{/}</li>
+    <li>{en}<a href="https://git-scm.com/downloads">Git</a> lets uv read the code from GitHub.{es}<a href="https://git-scm.com/downloads">Git</a> permite que uv lea el código desde GitHub.{/}</li>
+  </ul>
+  <h2>{en}Then, add it to your program{es}Después, agrégalo a tu programa{/}</h2>
+  <div class="tabs">
+{{clients}}
+  </div>
+  <p class="intro">{en}The first start takes longer, because it downloads the server. The chat websites of Claude and ChatGPT need a hosted server, which UnitedStats does not have yet.{es}La primera vez tarda más, porque descarga el servidor. Las páginas web de Claude y ChatGPT necesitan un servidor en línea, que UnitedStats todavía no tiene.{/}</p>
+</section>
+<section class="tint">
+  <h2>{en}Try these questions{es}Prueba estas preguntas{/}</h2>
+  <ul class="asks">
+{{asks}}
+  </ul>
+</section>
+<section>
+  <h2>{en}Good to know{es}Conviene saber{/}</h2>
+  <div class="features">
+    <div><h3>{en}Daily limit on jobs and prices{es}Límite diario en empleo y precios{/}</h3><p>{en}The Bureau of Labor Statistics allows 25 queries a day without a key. With its <a href="https://data.bls.gov/registrationEngine/">free key</a>, set as <code>BLS_API_KEY</code>, it allows 500.{es}El Bureau of Labor Statistics permite 25 consultas al día sin clave. Con su <a href="https://data.bls.gov/registrationEngine/">clave gratuita</a>, guardada como <code>BLS_API_KEY</code>, permite 500.{/}</p></div>
+    <div><h3>{en}Update it{es}Actualizarlo{/}</h3><p>{en}Run this in a terminal, then restart your AI program.{es}Ejecuta esto en una terminal y reinicia tu programa de IA.{/}</p>{{update_code}}</div>
+    <div><h3>{en}Run your own web server{es}Tener tu propio servidor web{/}</h3><p>{en}The repository has a Docker image and <a href="{{repo}}#run-it-as-a-web-server">the steps to run it</a>.{es}El repositorio incluye una imagen de Docker y <a href="{{repo}}#run-it-as-a-web-server">los pasos para usarla</a> (en inglés).{/}</p></div>
+  </div>
+</section>

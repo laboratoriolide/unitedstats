@@ -1,0 +1,62 @@
+{
+ "measure": "permanent_residents",
+ "title": "Persons Obtaining Lawful Permanent Resident Status by Country of Birth",
+ "countries": [
+  {
+   "country": "Ecuador",
+   "values": [
+    {
+     "fiscal_year": 2024,
+     "persons": 13800
+    },
+    {
+     "fiscal_year": 2023,
+     "persons": 11300
+    },
+    {
+     "fiscal_year": 2022,
+     "persons": 11910
+    },
+    {
+     "fiscal_year": 2021,
+     "persons": 7530
+    },
+    {
+     "fiscal_year": 2020,
+     "persons": 6160
+    },
+    {
+     "fiscal_year": 2019,
+     "persons": 11080
+    },
+    {
+     "fiscal_year": 2018,
+     "persons": 11470
+    },
+    {
+     "fiscal_year": 2017,
+     "persons": 10590
+    },
+    {
+     "fiscal_year": 2016,
+     "persons": 10760
+    },
+    {
+     "fiscal_year": 2015,
+     "persons": 10190
+    }
+   ]
+  }
+ ],
+ "note": "Fiscal years run from October 1 to September 30. DHS rounds every figure to the nearest 10, so parts may not add up to the total. Countries are of birth, not of citizenship. These are people who became permanent residents that year, many of whom already lived in the US. It is not the number of immigrants living there.",
+ "citation": "Source: U.S. Department of Homeland Security, Office of Homeland Security Statistics, 2024 Yearbook of Immigration Statistics, Table 3, Persons Obtaining Lawful Permanent Resident Status by Country of Birth, https://ohss.dhs.gov/topics/immigration/yearbook/2024/table3, retrieved 2026-12-25.",
+ "provenance": {
+  "source": "dhs-yearbook-of-immigration-statistics",
+  "url": "https://ohss.dhs.gov/topics/immigration/yearbook/2024/table3",
+  "queried_at": "2026-12-25T02:13:48.599150Z",
+  "cached": false,
+  "limits": "At most 25 countries per call.",
+  "licence": "DHS and CBP describe their websites as public domain (https://www.dhs.gov/linking-policy, https://www.cbp.gov/site-policy-notices/linking-policy). Their seals and names may not be used to suggest endorsement.",
+  "notice": "UnitedStats is not affiliated with or endorsed by DHS or CBP."
+ }
+}
