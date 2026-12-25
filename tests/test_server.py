@@ -27,6 +27,8 @@ def test_three_entry_tools():
 @pytest.mark.parametrize(
     "query, expected",
     [
+        ("which census survey asks about voting", "census_search_datasets"),
+        ("codebook answer codes of a variable", "census_search_variables"),
         ("definition of a household", "us_search_docs"),
         ("methodology documentation", "us_search_docs"),
         ("inflation", "bls_get_series"),
