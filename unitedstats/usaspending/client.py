@@ -56,6 +56,14 @@ LOANS = (
     "Loan amounts are what the loans are expected to cost the government, not the "
     "amount lent."
 )
+# scripts/live_check_usaspending.py prints both, 2026-12-25: the yearly totals put $141
+# million of actions with grant codes under loans.
+TWO_SORTINGS = (
+    "USAspending sorts awards into types in one way here and in another in "
+    "usaspending_get_awards, so the totals of a type differ: for loans of fiscal 2025, "
+    "$360 million here and $501 million there. For grants and direct payments the gap "
+    "was under 0.1%. Do not mix the two in one comparison."
+)
 PLACES = {
     "place_of_performance": (
         "Places are where the work or benefit takes place. The recipient can be "
@@ -297,6 +305,8 @@ def rank_warnings(
         warnings.append(MEDICARE)
     if award_type == "loans":
         warnings.append(LOANS)
+    if award_type is not None:
+        warnings.append(TWO_SORTINGS)
     if by != "agency":
         warnings.append(
             f"Awards without a {by} on record are not in the ranking or its total."

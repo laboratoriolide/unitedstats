@@ -14,10 +14,11 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from unitedstats.core.http import get_json
+from unitedstats.core.http import get_json, post_json
 from unitedstats.reproduce.tools import reproduce_code
 from unitedstats.usaspending import places, tools
-from unitedstats.usaspending.constants import API, KINDS
+from unitedstats.usaspending.client import resolve_spending
+from unitedstats.usaspending.constants import API, KINDS, TIMEOUT
 
 REFERENCES = API.replace("search/", "references/")
 SAVE = {
@@ -108,11 +109,20 @@ async def figures() -> None:
     expect("All awards, fiscal 2025", everything.total, 5_316_393_877_248, 0.01)
     parts = sum(getattr(everything, kind) for kind in KINDS)
     expect("  sum of the types", parts, everything.total, 1e-9)
-    # The codes that filter a ranking and the field of the yearly totals. 10% tells the
-    # kinds apart: loans are under a thousandth of direct payments.
+    # The ranking filters by the code of each action. The yearly totals sort them in
+    # another way, which client.TWO_SORTINGS explains, so compare the same codes.
     for kind in WORDS:
         ranked = await tools.usaspending_rank_awards("agency", 2025, award_type=kind)
-        expect(f"  {kind} by agency", ranked.total, getattr(everything, kind), 0.1)
+        request = resolve_spending(
+            None, None, None, "recipient", "fiscal_year", 2025, 2025
+        )
+        request.body["filters"]["award_type_codes"] = list(KINDS[kind].codes)
+        [row] = (await post_json(request.url, request.body, TIMEOUT))["results"]
+        # What the codes of the ranking bring, by the fields of the yearly totals.
+        split = {k: row[KINDS[k].field] for k in KINDS if row[KINDS[k].field]}
+        print(f"  the codes of {kind}: {split}")
+        expect(f"  {kind} by agency", ranked.total, row["aggregated_amount"], 1e-6)
+        print(f"    in the yearly totals: {getattr(everything, kind):,.2f}")
     for by in ("agency", "state", "country"):
         ranked = await tools.usaspending_rank_awards(by, 2025)
         print(f"  by {by}: {ranked.count}, first {ranked.rows[0]}")

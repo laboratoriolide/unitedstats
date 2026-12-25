@@ -347,3 +347,13 @@ def test_scripts_match_the_tools(tool, arguments, language, server, tmp_path):
             else:
                 # R writes 15 digits.
                 assert float(text) == pytest.approx(value, rel=1e-14)
+
+
+def test_a_type_warns_that_the_two_tools_sort_awards_differently():
+    def warnings(award_type):
+        return client.rank_warnings(
+            "agency", 2025, None, None, None, "recipient", award_type
+        )
+
+    assert client.TWO_SORTINGS in warnings("loans")
+    assert client.TWO_SORTINGS not in warnings(None)
