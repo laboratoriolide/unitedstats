@@ -5,12 +5,12 @@ or NSA for whether it is seasonally adjusted. MARTS/44X72/SM/US/SA is advance re
 sales. An adjusted series and its unadjusted version are always two series.
 """
 
-import asyncio
 import csv
 import re
 import zipfile
 from collections.abc import Iterable, Iterator
 from datetime import UTC, date, datetime
+from functools import partial
 from io import BytesIO
 from typing import NamedTuple
 
@@ -23,8 +23,10 @@ from unitedstats.census.indicator_schemas import (
     IndicatorSearchResult,
     IndicatorSeries,
 )
+from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound
 from unitedstats.core.models import Provenance
+from unitedstats.core.shared import together
 
 
 class Program(NamedTuple):
@@ -236,7 +238,9 @@ def parse_csv(content: bytes, program: str) -> IndicatorFile:
 
 async def load(program: str) -> Loaded[IndicatorFile]:
     return await files.load(
-        URL + program, lambda content: parse_csv(unzip(content), program)
+        URL + program,
+        lambda content: parse_csv(unzip(content), program),
+        keep_seconds=cache.until_release(*constants.INDICATOR_RELEASES),
     )
 
 
@@ -282,6 +286,10 @@ def adjusted_twin(name: str, series: Iterable[str]) -> str | None:
     return None
 
 
+def newest_warning(program: str, period: str) -> str:
+    return f"{period} is {PROGRAMS[program].newest}. Census revises it in its next release."
+
+
 def _info(name: str, series: Series) -> IndicatorInfo:
     periods = list(series.published() or series.values)
     return IndicatorInfo(
@@ -303,7 +311,7 @@ def _words(text: str) -> set[str]:
 
 
 async def search(query: str) -> IndicatorSearchResult:
-    loaded = await asyncio.gather(*map(load, PROGRAMS))
+    loaded = await together([partial(load, program) for program in PROGRAMS])
     every = {n: s for file in loaded for n, s in file.value.series.items()}
     words = _words(query)
     rank = {name: position for position, name in enumerate(HEADLINES)}
@@ -359,9 +367,8 @@ async def get_indicators(
     names = read_names(names)
     start, end = read_years(start_year, end_year)
     programs = list(dict.fromkeys(name.split("/")[0] for name in names))
-    loaded = dict(
-        zip(programs, await asyncio.gather(*map(load, programs)), strict=True)
-    )
+    downloads = await together([partial(load, program) for program in programs])
+    loaded = dict(zip(programs, downloads, strict=True))
 
     result, warnings = [], []
     for name in names:
@@ -392,10 +399,7 @@ async def get_indicators(
                 "for; they are left out."
             )
         if about.newest and observations[0].period == max(series.values):
-            warnings.append(
-                f"{name}: {observations[0].period} is {about.newest}. Census revises it "
-                "in its next release."
-            )
+            warnings.append(f"{name}: {newest_warning(code, observations[0].period)}")
         adjusted = "" if series.seasonally_adjusted else "not "
         result.append(
             IndicatorSeries(

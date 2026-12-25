@@ -1,10 +1,14 @@
 """How search_tools reads a question. Which tool it finds is in test_server.py."""
 
+import asyncio
+import json
+
 import pytest
 
 from tests.test_server import ask
+from unitedstats.core.describe import describe_tools
 from unitedstats.core.search import SPANISH, Index, _plain, query_words, words
-from unitedstats.server import names
+from unitedstats.server import mcp, names
 
 
 @pytest.mark.parametrize(
@@ -66,3 +70,36 @@ def test_a_tool_name_finds_that_tool_first(name):
 )
 def test_search_in_spanish(query, expected):
     assert f"### {expected}" in ask("search_tools", query=query).content[0].text
+
+
+def collect(schema, key):
+    """What every part of a schema has under `key`, at any depth."""
+    if isinstance(schema, list):
+        return [found for item in schema for found in collect(item, key)]
+    if not isinstance(schema, dict):
+        return []
+    below = [found for part in schema.values() for found in collect(part, key)]
+    return [schema[key], *below] if key in schema else below
+
+
+@pytest.mark.parametrize("name", names)
+def test_every_allowed_value_and_input_is_in_the_text(name):
+    tool = asyncio.run(mcp.get_tool(name))
+    inputs = describe_tools([tool]).partition("**Parameters**")[2]
+    inputs = inputs.partition("**Returns**")[0]
+    values = [v for enum in collect(tool.parameters, "enum") for v in enum]
+    for value in [*values, *collect(tool.parameters, "const")]:
+        assert json.dumps(value) in inputs
+    for properties in collect(tool.parameters, "properties"):
+        for field, schema in properties.items():
+            assert f"`{field}`" in inputs and schema.get("description", "") in inputs
+
+
+def test_a_search_shows_how_to_write_a_figure_to_check():
+    text = ask("search_tools", query="check_answer").content[0].text
+    assert "'2026-Q3'" in text and "'acs1/B19013_001/Texas'" in text
+
+
+def test_provenance_fields_are_not_repeated():
+    text = ask("search_tools", query="irs_get_state_income").content[0].text
+    assert "provenance" in text and "queried_at" not in text

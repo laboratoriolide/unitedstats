@@ -96,12 +96,30 @@ def test_newest_value_with_target_notice_and_cache(fake):
     assert "© 20" in result.rates[0].citation
 
 
+@pytest.mark.parametrize(
+    "rate, path, title",
+    # The titles of newyorkfed.org/markets/reference-rates/bgcr and .../tgcr.
+    [
+        ("BGCR", "secured/bgcr", "Broad General Collateral Rate"),
+        ("TGCR", "secured/tgcr", "Tri-Party General Collateral Rate"),
+    ],
+)
+def test_each_repo_rate_asks_for_its_own(fake, rate, path, title):
+    row = {"effectiveDate": "2026-12-23", "type": rate, "percentRate": 4.17}
+    calls = fake({path: [row]})
+    (series,) = get([rate]).rates
+    assert (series.title, series.observations[0].value) == (title, 4.17)
+    assert calls == [(f"{path}/last/1.json", {})]
+
+
 def test_averages_and_index_share_one_call(fake):
     calls = fake({"secured/sofrai": [AVERAGES]})
-    result = get(["SOFR30", "SOFRINDEX"])
+    result = get(["SOFR30", "SOFR90", "SOFR180", "SOFRINDEX"])
     values = {r.rate: (r.observations[0].value, r.units) for r in result.rates}
     assert values == {
         "SOFR30": (4.04772, "Percent"),
+        "SOFR90": (3.96756, "Percent"),
+        "SOFR180": (3.83423, "Percent"),
         "SOFRINDEX": (1.27253723, "Index 2018-04-02=1"),
     }
     assert len(calls) == 1

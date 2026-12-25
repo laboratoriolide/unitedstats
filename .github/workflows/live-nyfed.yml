@@ -1,10 +1,11 @@
 name: Live New York Fed check
 
-# Runs when the New York Fed code changes, and by hand.
+# Runs when the New York Fed code or the shared code changes, and by hand.
 on:
   workflow_dispatch:
   pull_request:
     paths:
+      - "unitedstats/core/**"
       - "unitedstats/nyfed/**"
       - "scripts/live_check_nyfed.py"
       - ".github/workflows/live-nyfed.yml"

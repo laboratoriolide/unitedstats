@@ -8,6 +8,7 @@ regions, states and counties come first in them, so reading stops after the coun
 import asyncio
 import re
 from datetime import UTC, datetime
+from functools import partial
 from itertools import pairwise
 from typing import NamedTuple
 
@@ -21,6 +22,7 @@ from unitedstats.census.schemas import (
 )
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, NotPublic
+from unitedstats.core.shared import together
 
 MAX_OBSERVATIONS = 600
 MAX_MATCHES = 20
@@ -367,18 +369,11 @@ async def get_acs(
         _check_year(year)
     asked = sorted(set(years or [await latest_year(dataset)]), reverse=True)
 
-    observations: list[AcsObservation] = []
-    described: dict[str, Line] = {}
-    citations, provenance, warnings = [], [], []
-    for year in asked:
-        try:
-            shells = (await _lines(dataset, year)).value
-        except (NotFound, NotPublic) as exc:
-            newest = await latest_year(dataset)
-            raise NotFound(
-                f"No {dataset} ACS estimates for {year}. The latest are for {newest}."
-            ) from exc
-        places = _find(selection, await _geographies(dataset, year), dataset)
+    documents = await together([partial(_documents, dataset, year) for year in asked])
+    chosen = []  # year, table, and the lines and places to read in it
+    count = 0
+    for year, (shells, known) in zip(asked, documents, strict=True):
+        places = _find(selection, known, dataset)
         for table, number in wanted:
             lines = [
                 line
@@ -390,48 +385,57 @@ async def get_acs(
                     f"The {year} {dataset} ACS has no {table}"
                     f"{'_' + number if number else ''}. Try census_search_acs."
                 )
-            if len(observations) + len(lines) * len(places) > MAX_OBSERVATIONS:
+            count += len(lines) * len(places)
+            if count > MAX_OBSERVATIONS:
                 raise InvalidInput(
                     f"That is more than {MAX_OBSERVATIONS} figures. Ask for fewer "
                     "variables, places or years."
                 )
-            data = await _table(dataset, year, table)
-            heading = data.value["GEO_ID"]
-            for line in lines:
-                newer = described.setdefault(line.variable, line)
-                # The dollar year in a label changes every year; the rest should not.
-                if re.sub(r"\d", "", newer.label) != re.sub(r"\d", "", line.label):
-                    warnings.append(
-                        f"{line.variable} was '{line.label}' in {year} and is "
-                        f"'{newer.label}' later. Do not compare them."
+            chosen.append((year, table, lines, places))
+    tables = await together(
+        [partial(_table, dataset, year, table) for year, table, _, _ in chosen]
+    )
+
+    observations: list[AcsObservation] = []
+    described: dict[str, Line] = {}
+    citations, provenance, warnings = [], [], []
+    for (year, table, lines, places), data in zip(chosen, tables, strict=True):
+        heading = data.value["GEO_ID"]
+        for line in lines:
+            newer = described.setdefault(line.variable, line)
+            # The dollar year in a label changes every year; the rest should not.
+            if re.sub(r"\d", "", newer.label) != re.sub(r"\d", "", line.label):
+                warnings.append(
+                    f"{line.variable} was '{line.label}' in {year} and is "
+                    f"'{newer.label}' later. Do not compare them."
+                )
+            for place in places:
+                row = data.value.get(place.geo_id)
+                estimate, margin, note = (
+                    _cells(row, heading, line.variable)
+                    if row
+                    else (None, None, "Census does not publish this table here.")
+                )
+                observations.append(
+                    AcsObservation(
+                        variable=line.variable,
+                        geography=place.name,
+                        geo_id=place.geo_id,
+                        period=_period(dataset, year),
+                        estimate=estimate,
+                        margin_of_error=margin,
+                        note=note,
                     )
-                for place in places:
-                    row = data.value.get(place.geo_id)
-                    estimate, margin, note = (
-                        _cells(row, heading, line.variable)
-                        if row
-                        else (None, None, "Census does not publish this table here.")
-                    )
-                    observations.append(
-                        AcsObservation(
-                            variable=line.variable,
-                            geography=place.name,
-                            geo_id=place.geo_id,
-                            period=_period(dataset, year),
-                            estimate=estimate,
-                            margin_of_error=margin,
-                            note=note,
-                        )
-                    )
-            provenance.append(data.provenance("census-acs-summary-file"))
-            n = dataset[0]
-            citations.append(
-                f"U.S. Census Bureau, American Community Survey {n}-Year Estimates, "
-                f"{_period(dataset, year)}, Table {table}, "
-                f"https://data.census.gov/table/ACSDT{n}Y{year}.{table}, "
-                f"retrieved {data.retrieved_at:%Y-%m-%d}."
-            )
-    warnings += _comparisons(asked, list(described.values()), dataset)
+                )
+        provenance.append(data.provenance("census-acs-summary-file"))
+        n = dataset[0]
+        citations.append(
+            f"U.S. Census Bureau, American Community Survey {n}-Year Estimates, "
+            f"{_period(dataset, year)}, Table {table}, "
+            f"https://data.census.gov/table/ACSDT{n}Y{year}.{table}, "
+            f"retrieved {data.retrieved_at:%Y-%m-%d}."
+        )
+    warnings += comparisons(asked, list(described.values()), dataset)
     return AcsResult(
         dataset=dataset,
         variables=[AcsLine(**line._asdict()) for line in described.values()],
@@ -442,7 +446,21 @@ async def get_acs(
     )
 
 
-def _comparisons(years: list[int], lines: list[Line], dataset: Dataset) -> list[str]:
+async def _documents(
+    dataset: Dataset, year: int
+) -> tuple[dict[str, list[Line]], list[Geography]]:
+    """The lines and the places of a year's tables."""
+    try:
+        shells = (await _lines(dataset, year)).value
+    except (NotFound, NotPublic) as exc:
+        newest = await latest_year(dataset)
+        raise NotFound(
+            f"No {dataset} ACS estimates for {year}. The latest are for {newest}."
+        ) from exc
+    return shells, await _geographies(dataset, year)
+
+
+def comparisons(years: list[int], lines: list[Line], dataset: Dataset) -> list[str]:
     if len(years) < 2:
         return []
     warnings = [

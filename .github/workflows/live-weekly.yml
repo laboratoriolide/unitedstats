@@ -1,0 +1,74 @@
+name: Weekly live checks
+
+# Runs every scripts/live_check*.py once a week, because an agency can change a file or
+# an address while nothing changes here. When one fails, it opens an issue, or comments
+# on the one still open.
+#
+# live_check.py, live_check_answers.py and live_check_calc.py ask BLS, which allows 25
+# queries a day per address without a key. Each script has a machine of its own, and the
+# hour is far from the Archive workflow, which asks BLS too.
+# scripts/check_occupations.py alone needs 36 queries, so it stays in "Live check".
+on:
+  schedule:
+    - cron: "41 6 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      scripts: ${{ steps.find.outputs.scripts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: find
+        run: echo "scripts=$(ls scripts/live_check*.py | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: list
+    name: ${{ matrix.script }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        script: ${{ fromJSON(needs.list.outputs.scripts) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: >-
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          r-base-core r-cran-dplyr r-cran-httr2 r-cran-jsonlite r-cran-readxl
+          r-cran-xml2
+      - run: uv sync --locked
+      - run: uv run python "$SCRIPT"
+        env:
+          SCRIPT: ${{ matrix.script }}
+
+  report:
+    needs: check
+    # A job that ran out of time is a failure too. A run by hand on a branch opens none.
+    if: always() && needs.check.result != 'success' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: A weekly live check failed
+      BODY: >-
+        The run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        did not pass. Its red jobs name the scripts that failed.
+    steps:
+      - run: |
+          open=$(gh issue list --state open --limit 1000 --json number,title \
+            --jq '[.[] | select(.title == env.TITLE).number][0] // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi

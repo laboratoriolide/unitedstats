@@ -1,6 +1,7 @@
 """Calls to the New York Fed's Markets Data API. It needs no key."""
 
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from itertools import pairwise
 from typing import Any
 
@@ -8,6 +9,7 @@ from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
 from unitedstats.core.http import get_json
 from unitedstats.core.models import Provenance
+from unitedstats.core.shared import together
 from unitedstats.nyfed import constants
 from unitedstats.nyfed.constants import RATES, RateId
 from unitedstats.nyfed.schemas import (
@@ -123,9 +125,14 @@ async def get_rates(
 ) -> RatesResult:
     names, start, end = resolve_request(rates, start_date, end_date)
     # The averages and the index share one address, so it is called once.
-    replies: dict[str, Reply] = {}
-    for path in dict.fromkeys(RATES[name].path for name in names):
-        replies[path] = await _fetch(path, start, end)
+    paths = list(dict.fromkeys(RATES[name].path for name in names))
+    replies = dict(
+        zip(
+            paths,
+            await together([partial(_fetch, path, start, end) for path in paths]),
+            strict=True,
+        )
+    )
 
     series, warnings = [], []
     for name in names:

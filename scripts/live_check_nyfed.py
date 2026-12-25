@@ -13,6 +13,7 @@ from collections import Counter
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from unitedstats.core.http import get_json
 from unitedstats.nyfed import client
 from unitedstats.nyfed.constants import RATES
 from unitedstats.reproduce.tools import reproduce_code
@@ -22,6 +23,9 @@ SAVE = {
     "r": '\nwrite.csv(data, "out.csv", row.names = FALSE)\n',
 }
 RUNNER = {"python": sys.executable, "r": "Rscript"}
+# What the API calls each rate in the `type` field of its reply.
+TYPES = {name: name for name in ("EFFR", "OBFR", "SOFR", "BGCR", "TGCR")}
+TYPES |= dict.fromkeys(("SOFR30", "SOFR90", "SOFR180", "SOFRINDEX"), "SOFRAI")
 
 
 def script_values(arguments: dict, language: str) -> dict[tuple[str, str], float]:
@@ -52,6 +56,18 @@ async def main() -> None:
         print("    ", series.rate, day.date, day.value, day.target_low, day.target_high)
         age = (datetime.now(UTC).date() - date.fromisoformat(day.date)).days
         check(f"{series.rate} is at most a week old", age <= 7, True)
+
+    for name, rate in RATES.items():
+        reply = await get_json(client.request_url(rate.path, None, None), {})
+        check(f"type of {name}", reply["refRates"][0]["type"], TYPES[name])
+    # From FRED, fred.stlouisfed.org/series/SOFR90DAYAVG and SOFR180DAYAVG.
+    day = date(2026, 12, 18)
+    averages = await client.get_rates(["SOFR90", "SOFR180"], day, day)
+    check(
+        "averages of December 18, 2026",
+        [r.observations[0].value for r in averages.rates],
+        [3.94974, 3.81855],
+    )
 
     # The repo market spike of September 17, 2019.
     spike = date(2019, 9, 17)

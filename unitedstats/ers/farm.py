@@ -147,11 +147,11 @@ def release_date(name: str) -> datetime:
 async def _load() -> tuple[File, Catalogue]:
     links = await links_on(FARM_PAGE, FARM_FILES)
     file = await load(max(links, key=lambda link: release_date(link.name)))
-    key = f"catalogue {file.link.url}"
-    catalogue: Catalogue | None = cache.get(key)
-    if catalogue is None:
-        catalogue = await asyncio.to_thread(read_catalogue, file.content)
-        cache.put(key, catalogue, constants.CACHE_SECONDS)
+    catalogue, _ = await cache.load(
+        f"catalogue {file.link.url}",
+        lambda: asyncio.to_thread(read_catalogue, file.content),
+        constants.CACHE_SECONDS,
+    )
     return file, catalogue
 
 

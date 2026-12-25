@@ -37,6 +37,27 @@ from unitedstats.fdic.schemas import (
 # Without dates, periods given.
 DEFAULT_PERIODS: dict[Frequency, int] = {"quarter": 8, "year": 10}
 MAX_LISTED = 500
+NOMINAL = "Dollars of each date, not adjusted for inflation."
+FAILURES_WARNINGS = [
+    (
+        "Losses are estimates that FDIC revises until it has sold what the banks owned. "
+        "A null loss, asset or deposit figure means FDIC gives none, or not for every "
+        "bank of the year. It does not mean zero."
+    ),
+    (
+        "Counts are from FDIC's list as loaded on the day in the citation, which can "
+        "miss a failure of the last few weeks."
+    ),
+]
+DEPOSITS_UNITS = f"{constants.THOUSANDS}. Shares in percent"
+DEPOSITS_WARNINGS = [
+    (
+        "Banks choose the office where they book deposits. Large accounts, online banks "
+        "and card companies can put deposits from all over the country in one office, so "
+        "a total is not what local people have saved."
+    ),
+    "Credit unions are not included.",
+]
 HEAD_OFFICE = (
     "A bank counts, with all its business, in the state of its head office. For "
     "deposits held in a state, use fdic_get_local_deposits."
@@ -98,6 +119,22 @@ def _year(row: Row) -> IndustryRow:
     )
 
 
+def industry_warnings(frequency: Frequency, state: str | None) -> list[str]:
+    if frequency == "quarter":
+        first = (
+            "Added up from the banks' reports as FDIC has them now. A total can differ "
+            "slightly from the one its Quarterly Banking Profile printed, because banks "
+            "correct their reports."
+        )
+    else:
+        first = (
+            "Commercial banks only. For all insured institutions, use frequency quarter: "
+            "a Q4 row has the year's net income in net_income_year_to_date. Do not mix "
+            "the two in one comparison."
+        )
+    return [first, *([HEAD_OFFICE] if state else []), NOMINAL]
+
+
 async def get_industry(
     frequency: Frequency, state: str | None, start: str | None, end: str | None
 ) -> IndustryResult:
@@ -114,32 +151,16 @@ async def get_industry(
         raise NotFound(f"FDIC has no totals for that period. They start in {first}.")
     if frequency == "quarter":
         coverage = "All FDIC-insured commercial banks and savings institutions"
-        warnings = [
-            (
-                "Added up from the banks' reports as FDIC has them now. A total can "
-                "differ slightly from the one its Quarterly Banking Profile printed, "
-                "because banks correct their reports."
-            )
-        ]
     else:
         coverage = "FDIC-insured commercial banks, without savings institutions"
-        warnings = [
-            (
-                "Commercial banks only. For all insured institutions, use frequency "
-                "quarter: a Q4 row has the year's net income in "
-                "net_income_year_to_date. Do not mix the two in one comparison."
-            )
-        ]
     if code:
         coverage += f", with head office in {constants.STATES[code]}"
-        warnings.append(HEAD_OFFICE)
-    warnings.append("Dollars of each date, not adjusted for inflation.")
     return IndustryResult(
         coverage=coverage,
         rows=rows,
         units=constants.THOUSANDS,
         citation=cite(request.dataset, f"data through {rows[0].period}", reply),
-        warnings=warnings,
+        warnings=industry_warnings(frequency, code),
         provenance=reply.provenance,
     )
 
@@ -229,17 +250,7 @@ async def get_failures(
     for bank in banks:
         by_year[int(bank.date[:4])].append(bank)
 
-    warnings = [
-        (
-            "Losses are estimates that FDIC revises until it has sold what the banks "
-            "owned. A null loss, asset or deposit figure means FDIC gives none, or not "
-            "for every bank of the year. It does not mean zero."
-        ),
-        (
-            "Counts are from FDIC's list as loaded on the day in the citation, which "
-            "can miss a failure of the last few weeks."
-        ),
-    ]
+    warnings = list(FAILURES_WARNINGS)
     if any(b.kind == "assistance" for b in banks):
         warnings.append(
             "Includes banks that got assistance and stayed open. They are not failures."
@@ -322,14 +333,7 @@ async def get_local_deposits(
     }
     total = sum(held.values())
     order = sorted(held, key=lambda cert: (-held[cert], cert))
-    warnings = [
-        (
-            "Banks choose the office where they book deposits. Large accounts, online "
-            "banks and card companies can put deposits from all over the country in "
-            "one office, so a total is not what local people have saved."
-        ),
-        "Credit unions are not included.",
-    ]
+    warnings = list(DEPOSITS_WARNINGS)
     if len(order) > limit:
         warnings.append(f"`banks` lists {limit} of {len(order)}. Raise limit for more.")
     return LocalDepositsResult(
@@ -348,7 +352,7 @@ async def get_local_deposits(
             )
             for cert in order[:limit]
         ],
-        units=f"{constants.THOUSANDS}. Shares in percent",
+        units=DEPOSITS_UNITS,
         citation=cite(constants.DEPOSITS, f"deposits on June 30, {year}", reply),
         warnings=warnings,
         provenance=reply.provenance,

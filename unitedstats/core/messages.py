@@ -6,7 +6,7 @@ misspelled tool name only as unknown.
 
 import difflib
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from fastmcp.exceptions import ToolError
@@ -37,6 +37,19 @@ def _describe(problem: Any) -> str:
     return f"{where} {text}, not {_short(problem['input'])}"
 
 
+def _plain(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", name[:200].lower()).strip("_")
+
+
+def find_name(asked: str, names: Iterable[str]) -> str | None:
+    """The tool meant. Clients add prefixes, as in 'unitedstats.bls_get_series'."""
+    plain = _plain(asked)
+    for name in names:
+        if plain == name or re.fullmatch(rf"(mcp_)?unitedstats_{name}", plain):
+            return name
+    return None
+
+
 class ClearErrorsMiddleware(Middleware):
     """`names` are the tools that call_tool can run."""
 
@@ -44,15 +57,10 @@ class ClearErrorsMiddleware(Middleware):
         self.names = list(names)
 
     def _find(self, asked: str) -> str:
-        """The tool meant. Clients add prefixes, as in 'unitedstats.bls_get_series'."""
-        if asked in self.names:
-            return asked
-        plain = re.sub(r"[^a-z0-9]+", "_", asked[:200].lower()).strip("_")
-        for name in self.names:
-            if plain == name or re.fullmatch(rf"(mcp_)?unitedstats_{name}", plain):
-                return name
+        if found := find_name(asked, self.names):
+            return found
         # A name that is only close could be another tool, so it is not run.
-        close = difflib.get_close_matches(plain, self.names, n=3, cutoff=0.7)
+        close = difflib.get_close_matches(_plain(asked), self.names, n=3, cutoff=0.7)
         hint = f"Did you mean {', '.join(close)}?" if close else "Try search_tools."
         raise ToolError(f"There is no tool {_short(asked)}. {hint}")
 
