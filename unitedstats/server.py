@@ -30,6 +30,7 @@ from unitedstats.export.tools import export_excel
 from unitedstats.fdic import tools as fdic
 from unitedstats.fema import tools as fema
 from unitedstats.fhfa import tools as fhfa
+from unitedstats.fna import tools as fna
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
@@ -56,8 +57,9 @@ mcp = FastMCP(
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
         "contracts, grants and other awards), NOAA (temperature and "
-        "precipitation) and the USDA Economic Research Service (food prices, farm "
-        "income, food insecurity). Start with "
+        "precipitation), the USDA Economic Research Service (food prices, farm "
+        "income, food insecurity) and the USDA Food and Nutrition Administration "
+        "(SNAP, or food stamps). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -145,6 +147,8 @@ for function in (
     ers.ers_search_farm_series,
     ers.ers_get_farm_finances,
     ers.ers_get_food_security,
+    fna.fna_get_snap,
+    fna.fna_get_snap_costs,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
     phillyfed.phillyfed_get_payroll_revisions,

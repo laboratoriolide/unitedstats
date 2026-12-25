@@ -82,7 +82,10 @@ SERIES_IDS = (
     "very_low). Its figures are levels, even the percent changes. "
     "phillyfed: 'payrolls/2026-11', payroll jobs as the report published that month gave "
     "them, before later revisions; 'gdp-growth/2026-11', growth of real GDP at an annual "
-    "rate as it stood in the middle of that month, as a level."
+    "rate as it stood in the middle of that month, as a level. "
+    "fna: 'snap/persons/Texas' (or households, benefits, benefit_per_person, "
+    "benefit_per_household), by month or fiscal year; 'snap-costs/total_costs' (or "
+    "benefits, other_costs)."
 )
 
 
@@ -115,8 +118,8 @@ class CitedFigure(BaseModel):
     source: str = Field(
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
-        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers' or "
-        "'phillyfed'.",
+        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
+        "'phillyfed' or 'fna'.",
     )
     unit: str | None = Field(
         default=None,

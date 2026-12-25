@@ -242,6 +242,10 @@ NEWEST = [
     ("irs", "migration/arrived_agi/Texas/California"),
     ("usaspending", "contracts/agency/NASA"),
     ("usaspending", "total/country/Ecuador"),
+    ("fna", "snap/persons/Texas"),
+    ("fna", "snap/benefits/United States"),
+    ("fna", "snap/benefit_per_person/Guam"),
+    ("fna", "snap-costs/total_costs"),
 ]
 
 

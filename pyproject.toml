@@ -22,7 +22,7 @@ dependencies = [
     # Windows and some small images have no time zones of their own.
     "tzdata>=2025.2",
     "uvicorn>=0.40",
-    "xlrd>=2.0.1",
+    "xlrd>=2.0.2",
 ]
 
 [project.scripts]
