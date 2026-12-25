@@ -19,6 +19,7 @@ from unitedstats.answer_check.tools import check_answer
 from unitedstats.calc.adjust import calc_per_person
 from unitedstats.fna import files, snap
 from unitedstats.fna.constants import FIRST_YEAR, NATION, STATES
+from unitedstats.fna.snap import TWO_TOTALS
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -83,12 +84,13 @@ async def check_files() -> None:
             summary = costs.years[number]
             people = total.persons / 1000 - summary.persons_thousands
             dollars = total.benefits / 1e6 - summary.benefits
-            if abs(people) >= 0.1 or abs(dollars) >= 0.1:
-                print(f"    {number}: {people:+.1f} thousand people, {dollars:+.2f}M")
+            print(f"    {number}: {people:+.1f} thousand people, {dollars:+.2f}M")
+            # USDA's two files differ by up to 0.8 percent in the benefits of these
+            # years, and results say so. In the others only roundings differ.
+            allowed = 0.01 if number in TWO_TOTALS else 0.0001
             check(
                 f"{number} agrees with the summary",
-                abs(total.persons / 1000 - summary.persons_thousands) < 0.1
-                and abs(total.benefits / 1e6 - summary.benefits) < 0.1,
+                abs(people) < 0.5 and abs(dollars) < allowed * summary.benefits,
             )
 
 

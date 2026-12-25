@@ -166,6 +166,7 @@ def test_costs():
     old = run(snap.get_costs(1980, 1985))
     assert [r.period for r in old.rows] == ["FY1982"]
     assert says(old, "Puerto Rico")
+    assert not says(old, "annual summary")
     with pytest.raises(NotFound, match="1969 to 2025"):
         run(snap.get_costs(2027))
 

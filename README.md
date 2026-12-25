@@ -437,6 +437,7 @@ The `fna_` tools read the [SNAP data tables](https://www.fna.usda.gov/pd/supplem
 - A fiscal year's people are the average of its months. Its benefits are the total.
 - The monthly file leaves out Pandemic EBT. Another table on the same page includes more, and has 48.2 million people for fiscal 2023, not 42.2 million.
 - January and February 2019 are distorted by the government shutdown, and so is the average for fiscal 2019. Results say so.
+- For fiscal 2020 to 2022 the monthly file has 0.3 to 0.8 percent more in benefits than USDA's annual summary. Results say so.
 - Puerto Rico, American Samoa and the Northern Mariana Islands have a separate grant and are not in the file.
 - USDA revises the newest months. The archive below does not keep these files, so an earlier version of a figure is not available.
 

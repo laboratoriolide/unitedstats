@@ -50,6 +50,13 @@ EMERGENCY = (
     "Extra pandemic benefits (emergency allotments) raised the amounts from March 2020 "
     "to February 2023. Some states ended them earlier."
 )
+# Found by comparing the two files on 2026-12-25.
+TWO_TOTALS = frozenset({2020, 2021, 2022})
+DIFFERENCE = (
+    "USDA's monthly file (fna_get_snap) and annual summary (fna_get_snap_costs) differ "
+    "in the benefits of fiscal 2020 to 2022: the monthly file has 0.3 to 0.8 percent "
+    "more. Name the one you use."
+)
 NOMINAL = "Dollars of each period, not adjusted for inflation."
 
 
@@ -227,6 +234,8 @@ async def get_snap(
         frequency == "fiscal_year" and used & {2020, 2021, 2022, 2023}
     ):
         warnings.append(EMERGENCY)
+    if used & TWO_TOTALS:
+        warnings.append(DIFFERENCE)
     if len(names) > constants.FEW_PLACES:
         warnings.append(
             "States differ in population, so the ones with most people in SNAP are "
@@ -276,6 +285,8 @@ async def get_costs(
         warnings.append(SHUTDOWN)
     if set(years) & {2020, 2021, 2022, 2023}:
         warnings.append(EMERGENCY)
+    if TWO_TOTALS & set(years):
+        warnings.append(DIFFERENCE)
     if any(1975 <= year <= 1982 for year in years):
         warnings.append(
             "Figures for 1975 to June 1982 include Puerto Rico, which then left the "
