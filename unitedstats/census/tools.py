@@ -2,7 +2,7 @@ from typing import Literal
 
 from fastmcp.tools import tool
 
-from unitedstats.census import acs, population, report, trade
+from unitedstats.census import acs, population, report, trade, variables
 from unitedstats.census import indicators as economic
 from unitedstats.census.indicator_schemas import (
     IndicatorResult,
@@ -12,10 +12,12 @@ from unitedstats.census.schemas import (
     AcsResult,
     AcsSearchResult,
     Dataset,
+    DatasetSearchResult,
     PopulationResult,
     RankBy,
     ReportTable,
     TradeResult,
+    VariableSearchResult,
 )
 
 READ_ONLY = {"readOnlyHint": True}
@@ -162,3 +164,35 @@ async def census_get_indicators(
     permits, homeowners, rental vacancy rate, home ownership.
     """
     return await economic.get_indicators(indicators, start_year, end_year)
+
+
+@tool(annotations=READ_ONLY)
+async def census_search_datasets(
+    query: str, year: int | None = None
+) -> DatasetSearchResult:
+    """Find which Census Bureau survey or dataset covers a topic, and its years.
+
+    Searches every dataset of the Census data API: the decennial census, ACS, Current
+    Population Survey and its supplements (voting, food security, school enrollment),
+    economic census, county business patterns, trade by product, housing, business
+    formation and more. Then use census_search_variables with the dataset it names.
+    Keywords: which survey asks about, Census data source, what data exist, survey
+    catalogue, business patterns, voting supplement, economic census.
+    """
+    return await variables.search_datasets(query, year)
+
+
+@tool(annotations=READ_ONLY)
+async def census_search_variables(
+    query: str, dataset: str, year: int | None = None
+) -> VariableSearchResult:
+    """Find a variable in any Census dataset: what it measures and its answer codes.
+
+    `dataset` comes from census_search_datasets, such as "cps/asec/mar" or
+    "acs/acs1/subject". `query` takes a topic or a variable's exact name. `year`
+    defaults to the latest. It returns definitions, not figures. For the ACS tables
+    that census_get_acs reads, use census_search_acs.
+    Keywords: variable, codebook, data dictionary, question wording, answer codes,
+    survey weight, microdata, what does this variable mean.
+    """
+    return await variables.search_variables(query, dataset, year)

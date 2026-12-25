@@ -9,6 +9,9 @@ ACS_FILES = "https://www2.census.gov/programs-surveys/acs/summary_file"
 # Earlier years are published in another layout.
 ACS_FIRST_YEAR = 2021
 
+# Every dataset of the Census data API. This list and those of variables need no key.
+API_CATALOGUE = "https://api.census.gov/data.json"
+
 POPULATION_FILES = "https://www2.census.gov/programs-surveys/popest/datasets"
 
 # The yearly report "Income in the United States". A new one comes out each September
