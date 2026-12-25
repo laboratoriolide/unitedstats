@@ -50,6 +50,8 @@ SERIES_IDS = (
     "(table, column, row or section of the income report); the same for "
     "'poverty/1/Below poverty | Percent/Total' and 'health-insurance/6/All persons/"
     "All Persons'; "
+    "'saipe/poverty_rate/Harris County, Texas' (or another measure of "
+    "census_get_small_areas); "
     "'indicator/MARTS/44X72/SM/US/SA', the name census_get_indicators uses. "
     "nyfed: 'SOFR', 'EFFR' or another rate; 'EFFR/target_low', 'EFFR/target_high'. "
     "treasury: 'debt/total' (or held_by_public, intragovernmental); 'budget/deficit' "

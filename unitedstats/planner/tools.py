@@ -16,7 +16,10 @@ GUIDANCE = (
         "period, seasonal adjustment and citation."
     ),
     ("Before replying, pass every figure to check_answer and correct what it reports."),
-    "After giving figures, offer reproduce_code with the same tool and arguments.",
+    (
+        "After giving figures, offer reproduce_code with the same tool and arguments. "
+        "Its as_of keeps the figures of a paper the same after a revision."
+    ),
 )
 
 

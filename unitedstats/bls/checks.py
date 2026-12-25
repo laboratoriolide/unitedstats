@@ -13,7 +13,18 @@ from unitedstats.answer_check.schemas import (
     Wanted,
 )
 from unitedstats.bls import client, constants
-from unitedstats.bls.catalogue import PUERTO_RICO, REGIONS, STATES, TURNOVER, describe
+from unitedstats.bls.catalogue import (
+    COUNTY_JOBS_ID,
+    ESTABLISHMENTS,
+    JOBS,
+    PAYROLL,
+    PUERTO_RICO,
+    REGIONS,
+    STATES,
+    TURNOVER,
+    area_name,
+    describe,
+)
 from unitedstats.bls.series import BY_ID, SERIES
 from unitedstats.census.questions import states
 
@@ -29,6 +40,8 @@ def _adjusted_twin(series_id: str) -> str | None:
             if s.title == known.title and s.seasonally_adjusted
         )
         return next(same, None)
+    if series_id.startswith("EN"):
+        return None  # Jobs and wages by county are never adjusted.
     # In IDs built from codes, the third letter is the adjustment.
     return f"{series_id[:2]}S{series_id[3:]}"
 
@@ -86,6 +99,15 @@ def yearly(series_id: str) -> Literal["average", "sum", "unknown"]:
         if measure in ("HI", "TS", "QU", "LD", "OS") and unit == "L":
             return "sum"
         return "average" if measure in TURNOVER and unit in "LR" else "unknown"
+    if match := COUNTY_JOBS_ID.fullmatch(series_id):
+        # Compared with BLS's yearly file for Harris County, Texas, 2025. The weekly
+        # wage of a year is its wages by its jobs, not the average of the quarters.
+        ways: dict[str, Literal["average", "sum"]] = {
+            JOBS: "average",
+            ESTABLISHMENTS: "average",
+            PAYROLL: "sum",
+        }
+        return ways.get(match[2], "unknown")
     # Productivity and the Employment Cost Index are partly percent changes, and BLS
     # does not make their years by averaging.
     averaged = ("CE", "CU", "CW", "LA", "LN", "PC", "SM", "WP")
@@ -94,6 +116,8 @@ def yearly(series_id: str) -> Literal["average", "sum", "unknown"]:
 
 def place(series_id: str) -> str | None:
     known = describe(series_id)
+    if known and (match := COUNTY_JOBS_ID.fullmatch(series_id)):
+        return area_name(match[1])
     return _place(known.title) if known else _place_in_id(series_id)
 
 

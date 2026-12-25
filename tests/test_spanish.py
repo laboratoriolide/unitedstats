@@ -45,6 +45,7 @@ FIRST_TOPIC = {
         "¿Cuál es la tasa de pobreza en el condado de Harris?",
         "¿Cuál es la línea de pobreza?",
         "¿Cuántos niños viven en la pobreza?",
+        "¿Qué condados tienen la tasa de pobreza más alta?",
     ],
     "Health insurance": [
         "¿Cuánta gente no tiene seguro de salud?",
@@ -59,9 +60,17 @@ FIRST_TOPIC = {
         "¿CUÁL ES LA TASA DE DESEMPLEO?",
     ],
     "Rents over time": ["¿Cuánto subió el alquiler?", "¿Han subido los alquileres?"],
-    "Payroll jobs": ["¿Cuántos empleos se crearon en septiembre?"],
+    "Payroll jobs": [
+        "¿Cuántos empleos se crearon en septiembre?",
+        "¿Cuántas empresas hay en el condado de King, Washington?",
+        "¿Cuánta gente trabaja en el condado de Harris, Texas?",
+    ],
     "Past estimates of GDP growth": ["¿Cómo se revisó el PIB?"],
-    "Wages": ["¿Cuánto ganan los camioneros?", "¿Están subiendo los salarios?"],
+    "Wages": [
+        "¿Cuánto ganan los camioneros?",
+        "¿Están subiendo los salarios?",
+        "¿Cuál es el salario promedio en el condado de Miami-Dade, Florida?",
+    ],
     "Job openings": ["¿Cuántas vacantes hay?", "¿Cuánta gente renunció en Texas?"],
     "Federal funds": [
         "¿Cuál es la tasa de interés de la Fed?",

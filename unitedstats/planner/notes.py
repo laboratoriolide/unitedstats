@@ -8,7 +8,7 @@ import re
 from typing import Any, NamedTuple
 
 from unitedstats.bls import search
-from unitedstats.bls.catalogue import describe
+from unitedstats.bls.catalogue import COUNTY_JOBS_ID, describe
 from unitedstats.census import questions
 from unitedstats.planner.topics import PlanStep, Topic
 
@@ -51,6 +51,14 @@ def _texts(value: Any) -> set[str]:
     return {value} if isinstance(value, str) else set()
 
 
+def _series_ids(planned: Planned) -> set[str]:
+    return _texts([s.arguments.get("series_ids", []) for s in planned.steps])
+
+
+def _has_county_series(planned: Planned) -> bool:
+    return any(COUNTY_JOBS_ID.fullmatch(name) for name in _series_ids(planned))
+
+
 def _gives(planned: Planned, place: Place) -> bool:
     texts = _texts([step.arguments for step in planned.steps])
     if texts & set(place.forms):
@@ -68,6 +76,9 @@ def _gives(planned: Planned, place: Place) -> bool:
     if any(form in searches for form in place.forms):
         return True
     titles = [series.title for series in map(describe, texts) if series]
+    if place.kind == "city":
+        # "Baltimore city, Maryland" is also a county.
+        return any(form in title for form in place.forms for title in titles)
     return place.kind == "state" and any(
         place.name in questions.states(title) for title in titles
     )
@@ -105,6 +116,8 @@ def place_notes(question: str, plan: list[Planned]) -> list[str]:
     places = named_places(question)
     for planned in plan:
         for kind in ("state", "county", "city", "country"):
+            if kind == "county" and planned.topic.by_county:
+                continue  # `county_notes` says it.
             names = [
                 p.name for p in places if p.kind == kind and not _gives(planned, p)
             ]
@@ -124,6 +137,7 @@ def place_notes(question: str, plan: list[Planned]) -> list[str]:
         planned
         for planned in plan
         if any(step.tool in SURVEY_TOOLS for step in planned.steps)
+        and not any(step.tool == "census_get_small_areas" for step in planned.steps)
     ]
     if survey and not places and questions.names_level(question, "county"):
         labels = "; ".join(planned.topic.label for planned in survey)
@@ -139,6 +153,27 @@ def place_notes(question: str, plan: list[Planned]) -> list[str]:
             "'Harris County, Texas', and say which one you used."
         )
     return notes
+
+
+def county_notes(question: str, plan: list[Planned]) -> list[str]:
+    """Why a topic that has county series gives none, when the question is of counties."""
+    national = [p for p in plan if p.topic.by_county and not _has_county_series(p)]
+    if not national:
+        return []
+    labels = "; ".join(planned.topic.label for planned in national)
+    found = search.county_series(question)
+    if found.series:
+        return []
+    reasons = list(found.notes)
+    if not reasons and not questions.counties(question):
+        return []
+    return [
+        *reasons,
+        (
+            f"So the steps of {labels} are not for the counties of the question. Say so, "
+            "and do not give the figure of the state or of the country in their place."
+        ),
+    ]
 
 
 def year_notes(question: str, plan: list[Planned]) -> list[str]:
@@ -198,11 +233,9 @@ def overall_notes(question: str, plan: list[Planned]) -> list[str]:
     topics = [
         planned
         for planned in topics
-        if not any(
-            series_id.startswith("OEU")
-            for step in planned.steps
-            for series_id in step.arguments.get("series_ids", [])
-        )
+        if not any(series_id.startswith("OEU") for series_id in _series_ids(planned))
+        # Those of a county are already by industry.
+        and not _has_county_series(planned)
     ]
     if industry and topics:
         labels = "; ".join(planned.topic.label for planned in topics)
@@ -223,6 +256,7 @@ def notes(question: str, plan: list[Planned]) -> list[str]:
     return [
         *dict.fromkeys(of_steps),
         *place_notes(question, plan),
+        *county_notes(question, plan),
         *overall_notes(question, plan),
         *year_notes(question, plan),
     ]
