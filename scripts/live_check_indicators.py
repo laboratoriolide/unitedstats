@@ -25,12 +25,15 @@ async def main() -> None:
                 break
             except UnicodeDecodeError:
                 pass
-        head, _, data = text.partition("\nDATA")
+        text = text.replace("\r\n", "\n")
+        head, _, data = text.partition("\nDATA\n")
+        if code == "MARTS":
+            print(archive.read("/README").decode("utf-8", "replace"))
         print("\n".join(l for l in head.splitlines() if not l[:1].isdigit() or len(l) > 9)[:9000])
         rows = list(csv.reader(io.StringIO(data.strip())))
         print("data heading", rows[0], len(rows), "last row", rows[-1])
         periods = dict(
-            r[:2] for r in csv.reader(io.StringIO(head)) if len(r) == 2 and r[0].isdigit()
+            r[:2] for r in csv.reader(io.StringIO(head.partition("TIME PERIODS")[2])) if len(r) == 2 and r[0].isdigit()
         )
         print("period names", list(periods.items())[:2], list(periods.items())[-2:])
         seen = defaultdict(list)
