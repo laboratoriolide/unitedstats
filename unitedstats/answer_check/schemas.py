@@ -50,6 +50,8 @@ SERIES_IDS = (
     "(table, column, row or section of the income report); the same for "
     "'poverty/1/Below poverty | Percent/Total' and 'health-insurance/6/All persons/"
     "All Persons'; "
+    "'saipe/poverty_rate/Harris County, Texas' (or another measure of "
+    "census_get_small_areas); "
     "'indicator/MARTS/44X72/SM/US/SA', the name census_get_indicators uses. "
     "nyfed: 'SOFR', 'EFFR' or another rate; 'EFFR/target_low', 'EFFR/target_high'. "
     "treasury: 'debt/total' (or held_by_public, intragovernmental); 'budget/deficit' "
@@ -62,7 +64,7 @@ SERIES_IDS = (
     "noaa_get_climate); add -departure or -percent_of_normal to the measure. "
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
     "years'; 'infant-mortality/Infant mortality'; 'state-death-rate/Suicide/Texas'; "
-    "'births/Texas'; 'final-deaths/Cancer/Texas'. "
+    "'births/Texas'; 'final-deaths/Cancer/Texas'; 'life-expectancy/Texas' (add /Male or /Female). "
     "dhs: 'permanent_residents/Ecuador', 'naturalizations/Ecuador', "
     "'green-card-class/Refugees and asylees/Ecuador', 'encounters/southwest/Ecuador' "
     "(border all, southwest, northern or other). "
@@ -77,7 +79,13 @@ SERIES_IDS = (
     "'grants/recipient-state/Texas', 'total/all'. Its quarters are calendar ones. "
     "ers: 'food/consumer/Eggs' (yearly percent change, or its forecast midpoint; or "
     "food/producer), 'farm/FIANTFI--P/Texas', 'security/food_insecure/Texas' (or "
-    "very_low). Its figures are levels, even the percent changes."
+    "very_low). Its figures are levels, even the percent changes. "
+    "phillyfed: 'payrolls/2026-11', payroll jobs as the report published that month gave "
+    "them, before later revisions; 'gdp-growth/2026-11', growth of real GDP at an annual "
+    "rate as it stood in the middle of that month, as a level. "
+    "fna: 'snap/persons/Texas' (or households, benefits, benefit_per_person, "
+    "benefit_per_household), by month or fiscal year; 'snap-costs/total_costs' (or "
+    "benefits, other_costs)."
 )
 
 
@@ -110,7 +118,8 @@ class CitedFigure(BaseModel):
     source: str = Field(
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
-        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa' or 'ers'.",
+        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
+        "'phillyfed' or 'fna'.",
     )
     unit: str | None = Field(
         default=None,
@@ -217,6 +226,10 @@ class ReadSeries(NamedTuple):
     separate_samples: bool = False
     # What the answer must say about the measure, when others have a similar name.
     note: str | None = None
+    # Only for past versions: the report the figures are from, such as "2026-11", and the
+    # report that first had each period cited.
+    release: str | None = None
+    first_releases: dict[str, str] | None = None
 
 
 class Wanted(NamedTuple):

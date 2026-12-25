@@ -75,6 +75,35 @@ LEADING = Dataset(
     "bi63-dtpu",
     ("year", "state", "cause_name", "deaths", "aadr"),
 )
+# Life expectancy at birth. CDC names the columns differently each year; they are in the
+# order place, sex, figure, standard error. Read on 2026-12-25.
+LIFE_NATION = Dataset(
+    "Death Rates and Life Expectancy at Birth",
+    "w9j2-ggv5",
+    ("year", "sex", "average_life_expectancy"),
+)
+LIFE_STATES = {
+    2018: Dataset(
+        "U.S. State Life Expectancy by Sex, 2018",
+        "a5a8-jsrq",
+        ("state", "sex", "leb", "se"),
+    ),
+    2019: Dataset(
+        "U.S. State Life Expectancy by Sex, 2019",
+        "ncvk-7amm",
+        ("state", "sex", "leb", "se"),
+    ),
+    2020: Dataset(
+        "U.S. State Life Expectancy by Sex, 2020",
+        "ss2j-8ajj",
+        ("state", "sex", "le", "se"),
+    ),
+    2021: Dataset(
+        "U.S. State Life Expectancy by Sex, 2021",
+        "it4f-frdc",
+        ("area", "sex", "leb", "se"),
+    ),
+}
 
 NATION = "United States"
 NYC = "New York City"

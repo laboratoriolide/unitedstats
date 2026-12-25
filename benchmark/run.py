@@ -24,11 +24,15 @@ from unitedstats.census import files as census_files
 from unitedstats.core import cache
 from unitedstats.core.errors import NotFound
 from unitedstats.core.http import Download
+from unitedstats.phillyfed import client as phillyfed_client
+from unitedstats.phillyfed import gdp as phillyfed_gdp
 from unitedstats.server import mcp
 
 REPLIES = Path(__file__).parent / "replies"
 BLS_REPLIES = REPLIES / "bls.json"
 CENSUS_REPLIES = REPLIES / "census"
+PHILLYFED_REPLIES = REPLIES / "phillyfed"
+PAYROLL_REPLY = PHILLYFED_REPLIES / "employMvMd.xlsx"
 
 PLAN_LABEL = "Names the right tool"
 PLAN_CHECKS = (PLAN_LABEL, "Warns about the usual mistake", "Says it has no data")
@@ -66,7 +70,7 @@ def saved_replies() -> Iterator[None]:
             "Results": {"series": series},
         }
 
-    with _replaced_post(post), _saved_census_files():
+    with _replaced_post(post), _saved_census_files(), _saved_phillyfed():
         yield
 
 
@@ -81,17 +85,36 @@ def _saved_census_files() -> Iterator[None]:
     async def get_file(url: str) -> Download:
         return Download(content(url), datetime(2026, 12, 23, tzinfo=UTC), None)
 
-    async def first_lines(url: str, past_end: Any) -> bytes:
-        return content(url)
+    async def get_lines(url: str, past_end: Any) -> Download:
+        return await get_file(url)
 
-    original = census_files.get_file, census_files._first_lines
+    original = census_files.get_file, census_files.get_lines
     cache.clear()
-    census_files.get_file, census_files._first_lines = get_file, first_lines
+    census_files.get_file, census_files.get_lines = get_file, get_lines
     try:
         yield
     finally:
-        census_files.get_file, census_files._first_lines = original
+        census_files.get_file, census_files.get_lines = original
         cache.clear()
+
+
+@contextmanager
+def _saved_phillyfed() -> Iterator[None]:
+    """The figures and vintages since 2024, cut from the files of 2026-12-25."""
+
+    async def get_file(url: str) -> Download:
+        return Download(
+            (PHILLYFED_REPLIES / url.split("/")[-1]).read_bytes(),
+            datetime(2026, 12, 25, tzinfo=UTC),
+            None,
+        )
+
+    original = phillyfed_client.get_file
+    phillyfed_client.get_file = phillyfed_gdp.get_file = get_file
+    try:
+        yield
+    finally:
+        phillyfed_client.get_file = phillyfed_gdp.get_file = original
 
 
 @contextmanager
@@ -127,6 +150,19 @@ def _replaced_post(post: Any) -> Iterator[None]:
         cache.clear()
 
 
+def _may_be_revised(
+    check: Check | Figure, got: Any, today: date | None, wrong: float | None = None
+) -> bool:
+    """Whether a revision by the agency can explain a figure that differs."""
+    if not today or not check.revised_on or today < check.revised_on:
+        return False
+    if not isinstance(got, int | float) or not isinstance(check.expected, int | float):
+        return False
+    known_wrong = wrong is not None and math.isclose(got, wrong, abs_tol=1e-6)
+    size = abs(got - check.expected)
+    return size <= check.largest_revision + 1e-6 and not known_wrong
+
+
 def compare(check: Check, values: dict[Any, Any], today: date | None) -> tuple:
     """Status and detail of one check. `today` is None when replies are saved ones."""
     assert check.compute is not None
@@ -143,7 +179,7 @@ def compare(check: Check, values: dict[Any, Any], today: date | None) -> tuple:
         return "PASS", f"{shown}"
     wanted = "not published" if check.expected is None else check.expected
     detail = f"got {shown}, expected {wanted}"
-    if today and check.revised_on and today >= check.revised_on:
+    if _may_be_revised(check, got, today, check.wrong):
         return "REVISED", f"{detail}; the agency revised it on {check.revised_on}"
     return "FAIL", detail
 
@@ -189,7 +225,11 @@ async def ask(question: Question, session: Client, today: date | None) -> list[O
             "call_tool",
             {
                 "name": step["tool"],
-                "arguments": {**step["arguments"], **question.arguments},
+                "arguments": {
+                    **step["arguments"],
+                    # They are years for BLS, which other tools do not take.
+                    **(question.arguments if step["tool"].startswith("bls_") else {}),
+                },
             },
             raise_on_error=False,
         )
@@ -241,7 +281,7 @@ def judge(
     if same:
         return "PASS", f"{got}{allowed}"
     detail = f"got {got}, expected {figure.expected}{allowed}"
-    if today and figure.revised_on and today >= figure.revised_on:
+    if _may_be_revised(figure, got, today):
         return "REVISED", f"{detail}; the agency revised it on {figure.revised_on}"
     return "FAIL", detail
 
@@ -318,13 +358,9 @@ async def ask_wide(
         if direct is None:
             direct = await call(question.tool, question.arguments, DIRECT)
         result = judge(figure, direct, today)
-        if (
-            result is None
-            and today
-            and figure.revised_on
-            and today >= figure.revised_on
-        ):
-            result = "REVISED", f"replaced by a newer figure on {figure.revised_on}"
+        replaced = today and figure.replaced_on and today >= figure.replaced_on
+        if result is None and replaced:
+            result = "REVISED", f"replaced by a newer figure on {figure.replaced_on}"
         add(
             f"{figure.label}{DIRECT}",
             *(result or ("FAIL", f"{question.tool} did not return it")),

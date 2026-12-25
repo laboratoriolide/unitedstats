@@ -3,7 +3,7 @@
 The unit tests only prove the code handles the replies we expect. This compares what
 the tool, the Python script and the R script get from BLS, and exits with an error if
 they differ. It also asks for a sample of the series built from codes, and runs
-check_answer on figures whose verdict is known. It uses 5 of the 25 queries a day BLS
+check_answer on figures whose verdict is known. It uses 8 of the 25 queries a day BLS
 allows without a key.
 """
 
@@ -17,8 +17,17 @@ from pathlib import Path
 from unitedstats.answer_check.schemas import CitedFigure
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.bls import client
-from unitedstats.bls.catalogue import LOCAL, local_id, turnover_id, wages_id
+from unitedstats.bls.catalogue import (
+    LOCAL,
+    SECTORS,
+    county_jobs_id,
+    county_local_id,
+    local_id,
+    turnover_id,
+    wages_id,
+)
 from unitedstats.bls.series import BY_ID
+from unitedstats.calc.adjust import calc_per_person
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -48,6 +57,9 @@ BUILT = [
     *(local_id(measure, "48") for measure in LOCAL),
     local_id("03", "06"),
     local_id("03", "72"),
+    county_local_id("03", "48201"),
+    county_local_id("06", "09110"),
+    county_local_id("04", "72127"),
     wages_id("01", "00-0000"),
     *(wages_id(measure, "29-1141") for measure in ("01", "04", "08", "13", "15")),
     wages_id("13", "29-1141", "48"),
@@ -55,6 +67,58 @@ BUILT = [
     # No value, only a footnote: teachers are paid by the year.
     wages_id("08", "25-2021"),
 ]
+
+
+# Jobs and wages by county: each measure, owner and industry group, and the places whose
+# codes are special. Four more measures of Harris County, Texas, are in COUNTY_FIGURES.
+COUNTIES = [
+    *(county_jobs_id("1", "48201", s) for s in SECTORS),
+    county_jobs_id("4", "09110"),
+    county_jobs_id("1", "24510"),
+    county_jobs_id("1", "72127"),
+    county_jobs_id("1", "02063"),
+    county_jobs_id("1", "11000"),
+    county_jobs_id("4", "48000", "51013"),
+    county_jobs_id("4", "US000"),
+]
+# BLS's yearly file for Harris County, read 2026-12-25: series, value and unit of 2024,
+# except the yearly sum and averages, which are of 2025. BLS no longer revises them.
+COUNTY_FIGURES = [
+    (county_jobs_id("5", "48201"), "2024", "88,554", "dollars per year"),
+    (county_jobs_id("1", "48201"), "2025", "2,458,604", "jobs"),
+    (county_jobs_id("2", "48201"), "2025", "122,898", "establishments"),
+    (county_jobs_id("3", "48201"), "2025", "224.9", "billion dollars"),
+]
+
+
+async def county_problems() -> list[str]:
+    result = await client.get_series(COUNTIES)
+    for series in result.series:
+        newest = series.observations[0]
+        print(series.series_id, newest.period, newest.value, series.title)
+    returned = {series.series_id for series in result.series}
+    problems = [f"no data for {s}" for s in COUNTIES if s not in returned]
+    checked = await check_answer(
+        "Annual pay in Harris County, Texas in 2024, and its jobs in 2025?",
+        [
+            CitedFigure(
+                series_id=series_id,
+                period=period,
+                value=value,
+                unit=unit,
+                geography="Harris County, Texas",
+            )
+            for series_id, period, value, unit in COUNTY_FIGURES
+        ],
+    )
+    print(checked.model_dump_json(indent=2))
+    if len(checked.confirmed) != len(COUNTY_FIGURES):
+        problems.append("check_answer did not confirm the figures of Harris County")
+    per_person = await calc_per_person("bls", county_jobs_id("1", "48201"), ["2025-06"])
+    print(per_person.place, per_person.figures)
+    if per_person.place != "Harris County, Texas":
+        problems.append("the jobs per person are of another place")
+    return problems
 
 
 async def check_answer_problems() -> list[str]:
@@ -90,6 +154,25 @@ async def check_answer_problems() -> list[str]:
     return ["check_answer gave an unexpected verdict"]
 
 
+def title_problems(newest: dict[str, float]) -> list[str]:
+    """Titles on the wrong series, by what has to hold between their values."""
+    participation = newest["Labor force participation rate, 16 years and over"]
+    employed = newest["Employment-population ratio, 16 years and over"]
+    unemployed = newest["Unemployment rate, 16 years and over"]
+    problems = []
+    # 61.8, 59.3 and 4.0 in November 2026. Each is rounded to a tenth.
+    if abs(participation * (1 - unemployed / 100) - employed) > 0.15:
+        problems.append("participation, employment and unemployment do not agree")
+    # 5,365 and 1,567 thousand in October 2026. Only in the spring of 2020 did
+    # employers lay off more people than they hired.
+    if (
+        newest["Hires, total nonfarm"]
+        <= newest["Layoffs and discharges, total nonfarm"]
+    ):
+        problems.append("there are fewer hires than layoffs")
+    return problems
+
+
 async def main() -> None:
     ids = list(BY_ID)
     full = await client.get_series(ids)
@@ -101,6 +184,14 @@ async def main() -> None:
         values[series.series_id] = newest.value
         print(series.series_id, newest.period, newest.value, series.title)
     problems = [f"no data for {s}" for s in ids if s not in values]
+    problems += title_problems(
+        {
+            series.title: series.observations[0].value
+            for series in latest.series
+            # The CPI and the unemployment rate have the same title unadjusted.
+            if BY_ID[series.series_id].seasonally_adjusted
+        }
+    )
     built = await client.get_series(BUILT)
     print("Warnings:", built.warnings)
     for series in built.series:
@@ -116,6 +207,7 @@ async def main() -> None:
         if script_values(ids, language) != values
     ]
     problems += await check_answer_problems()
+    problems += await county_problems()
     if problems:
         sys.exit("FAILED: " + "; ".join(problems))
     print("OK")

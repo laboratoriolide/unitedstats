@@ -29,8 +29,12 @@ class Check:
     expected: float | str | None  # None: the agency publishes no such figure.
     compute: Callable[[Values], float | str | None] | None = None
     waiting_for: str = ""
-    # From this day the live figure may differ because the agency revised it.
+    # From this day the live figure may differ because the agency revised it, by at most
+    # `largest_revision`: our own generous guess, not a figure of the agency.
     revised_on: date | None = None
+    largest_revision: float = 0
+    # The usual wrong answer, which no revision excuses.
+    wrong: float | None = None
 
 
 def bls_values(results: list[dict[str, Any]]) -> Values:
@@ -59,6 +63,27 @@ class Question:
     # A tool the plan's caveats name, whose arguments come from those values. Its
     # results are added as (tool name, field) -> value.
     follow_up: tuple[str, Callable[[Values], dict[str, Any]]] | None = None
+
+
+def payroll_values(results: list[dict[str, Any]]) -> Values:
+    """BLS's series, and 'jobs added, report of 2026-11' for each past report."""
+    values = bls_values([r for r in results if "series" in r])
+    for month in (m for r in results for m in r.get("months", [])):
+        for version in month["versions"]:
+            report = f"jobs added, report of {version['release']}"
+            values[report, month["month"]] = version["change"]
+    return values
+
+
+def growth_values(results: list[dict[str, Any]]) -> Values:
+    """'first estimate' and the others BEA makes of a quarter."""
+    return {
+        (f"{version['estimate']} estimate", quarter["quarter"]): version["growth"]
+        for result in results
+        for quarter in result.get("quarters", [])
+        for version in quarter["versions"]
+        if version["estimate"]
+    }
 
 
 def acs_values(results: list[dict[str, Any]]) -> Values:
@@ -153,6 +178,8 @@ QUESTIONS = (
                 4.0,
                 level("LNS14000000", "2026-11"),
                 revised_on=HOUSEHOLD_SURVEY_REVISION,
+                largest_revision=0.2,
+                wrong=3.8,
             ),
             Check("Not adjusted, percent", 3.8, level("LNU04000000", "2026-11")),
         ),
@@ -172,15 +199,18 @@ QUESTIONS = (
                 3,
                 change("CES0000000001", "2026-09", "2026-08"),
                 revised_on=PAYROLL_BENCHMARK,
+                largest_revision=100,
+                wrong=60,
             ),
             Check(
                 "Figure before the revision, thousands",
                 60,
-                waiting_for="the BLS file of earlier payroll estimates",
+                level("jobs added, report of 2026-11", "2026-09"),
             ),
         ),
         warning="BLS revises recent months",
         arguments=YEARS_2025_2026,
+        read=payroll_values,
     ),
     Question(
         3,
@@ -195,6 +225,8 @@ QUESTIONS = (
                 -0.1,
                 percent_change("CUSR0000SA0", "2026-11", "2026-10"),
                 revised_on=CPI_SEASONAL_REVISION,
+                largest_revision=0.3,
+                wrong=-0.4,
             ),
             Check(
                 "Over the year, not adjusted, percent",
@@ -233,14 +265,16 @@ QUESTIONS = (
             Check(
                 "First estimate, percent, annual rate",
                 3.4,
-                waiting_for="BEA's past GDP estimates",
+                level("first estimate", "2026-Q3"),
             ),
             Check(
                 "Second estimate, percent, annual rate",
                 4.3,
-                waiting_for="BEA's past GDP estimates",
+                level("second estimate", "2026-Q3"),
             ),
         ),
+        warning="Say which estimate each figure is",
+        read=growth_values,
     ),
     Question(
         6,

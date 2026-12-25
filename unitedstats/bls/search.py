@@ -1,7 +1,7 @@
 """Turns everyday words into BLS series IDs, without calling BLS.
 
 The API has no search. The headline series are matched by their words. For job turnover,
-state unemployment and wages by occupation, the measure, the place, the industry and the
+state unemployment, wages by occupation and jobs by county, the measure, the place, the industry and the
 occupation are read from the text and the IDs are built from them.
 """
 
@@ -9,6 +9,7 @@ import re
 from functools import cache
 from typing import NamedTuple
 
+from unitedstats.bls import county_search
 from unitedstats.bls.catalogue import (
     PUERTO_RICO,
     REGIONS,
@@ -313,6 +314,27 @@ def wage_series(text: str) -> Found:
     return Found(_described(_wage_ids(codes, text.lower())), [])
 
 
+def county_jobs_series(text: str) -> Found:
+    """Jobs, wages and establishments of the counties a text names."""
+    # The "Cook" in "Cook County" is no occupation.
+    occupation = bool(named_occupations(county_search.without_places(text)))
+    ids, notes = county_search.find_jobs(text, occupation=occupation)
+    return Found(_described(ids), notes)
+
+
+def county_unemployment_series(text: str) -> Found:
+    """Unemployment and the labor force of the counties a text names."""
+    ids, notes = county_search.find_unemployment(text)
+    return Found(_described(ids), notes)
+
+
+def county_series(text: str) -> Found:
+    """All that BLS has here on the counties a text names."""
+    people, jobs = county_unemployment_series(text), county_jobs_series(text)
+    notes = list(dict.fromkeys(people.notes + jobs.notes))
+    return Found(people.series + jobs.series, notes)
+
+
 # Live replies of 2026-12-23: regions reach 2026-10, states 2025-12.
 STATE_TURNOVER_NOTE = (
     "Job openings and turnover for a state come out once a year, in July, so they end "
@@ -322,6 +344,10 @@ STATE_TURNOVER_NOTE = (
 
 def find(query: str) -> Found:
     """Every series that fits the query, closest first."""
+    county = county_series(query)
+    if county.series:
+        # The figures of the state or the nation are not those of the county.
+        return county
     named = [city.name for city in questions.cities(query)]
     text = questions.only_states(query).lower()
     headline = _headline(text)
@@ -339,7 +365,7 @@ def find(query: str) -> Found:
         )
     if turnover.series and not asks_wages:
         codes = []
-    notes = turnover.notes + local.notes
+    notes = county.notes + turnover.notes + local.notes
     if named:
         notes.append(f"None of these is for {'; '.join(named)}: there are no cities.")
     if len(codes) > MAX_OCCUPATIONS:

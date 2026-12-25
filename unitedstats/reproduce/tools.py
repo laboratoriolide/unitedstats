@@ -1,26 +1,38 @@
+import asyncio
+import inspect
+import re
+import textwrap
 from collections.abc import Callable
 from typing import Any, Literal
 
 from fastmcp.tools import tool
 from pydantic import ValidationError
 
+from unitedstats.archive import store
+from unitedstats.archive.pins import Pins
 from unitedstats.bls import scripts as bls
 from unitedstats.calc import scripts as calc
+from unitedstats.cdc import life_scripts
 from unitedstats.cdc import scripts as cdc
 from unitedstats.census import scripts as census
 from unitedstats.census.indicator_scripts import indicator_scripts
 from unitedstats.census.population_scripts import population_scripts
+from unitedstats.census.small_area_scripts import small_area_scripts
 from unitedstats.core.errors import InvalidInput
+from unitedstats.core.messages import find_name
 from unitedstats.dhs import scripts as dhs
 from unitedstats.ers import scripts as ers
 from unitedstats.fdic import scripts as fdic
 from unitedstats.fema import scripts as fema
 from unitedstats.fhfa import scripts as fhfa
+from unitedstats.fna import scripts as fna
 from unitedstats.frb import scripts as frb
 from unitedstats.irs import scripts as irs
 from unitedstats.noaa import scripts as noaa
 from unitedstats.nyfed import scripts as nyfed
-from unitedstats.reproduce.schemas import Language, ReproductionCode
+from unitedstats.phillyfed import scripts as phillyfed
+from unitedstats.phillyfed.gdp_scripts import growth_scripts
+from unitedstats.reproduce.schemas import Language, ReproductionCode, Script
 from unitedstats.treasury import scripts as treasury
 from unitedstats.usaspending import scripts as usaspending
 
@@ -38,9 +50,12 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "cdc_get_deaths": cdc.deaths_scripts,
     "cdc_get_state_death_rates": cdc.state_rate_scripts,
     "cdc_get_leading_causes": cdc.leading_scripts,
+    "cdc_get_life_expectancy": life_scripts.nation_scripts,
+    "cdc_get_state_life_expectancy": life_scripts.state_scripts,
     "census_get_trade": census.trade_scripts,
     "census_get_acs": census.acs_scripts,
     "census_get_population": population_scripts,
+    "census_get_small_areas": small_area_scripts,
     "census_get_indicators": indicator_scripts,
     "nyfed_get_rates": nyfed.rates_scripts,
     "treasury_get_debt": treasury.debt_scripts,
@@ -69,39 +84,119 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "ers_get_food_price_forecasts": ers.forecasts_scripts,
     "ers_get_farm_finances": ers.farm_scripts,
     "ers_get_food_security": ers.security_scripts,
+    "fna_get_snap": fna.snap_scripts,
+    "fna_get_snap_costs": fna.cost_scripts,
     "noaa_get_climate": noaa.climate_scripts,
     "noaa_rank_places": noaa.ranking_scripts,
+    "phillyfed_get_payroll_revisions": phillyfed.revisions_scripts,
+    "phillyfed_get_gdp_revisions": growth_scripts,
 }
 
 
-@tool(annotations={"readOnlyHint": True, "openWorldHint": False})
+# Tools whose files the archive keeps, so their scripts can read a dated copy.
+WITH_COPIES = [
+    name
+    for name, builder in BUILDERS.items()
+    if "pins" in inspect.signature(builder).parameters
+]
+
+INSTALL = {"python": "pip install {}", "r": "install.packages(c({}))"}
+# The title and the source, which every script starts with.
+HEADER = re.compile(r"(?:#.*\n)+")
+
+
+def _complete(result: ReproductionCode, script: Script, folder: str) -> Script:
+    """Adds what a script needs to be used without this server: its packages, and the
+    units and warnings of the figures."""
+    names = script.packages
+    if script.language == "r":
+        packages = ", ".join(f'"{name}"' for name in names)
+    else:
+        packages = " ".join(names)
+    lines = [f"# Packages: {INSTALL[script.language].format(packages)}", "#"]
+    lines += ["# Before using the figures:"]
+    for note in result.notes:
+        # It also joins lines, so no text can leave the comment.
+        lines += textwrap.wrap(
+            note,
+            88,
+            initial_indent="# - ",
+            subsequent_indent="#   ",
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
+    header = HEADER.match(script.code)
+    assert header, "a script starts with its title"
+    code = header[0] + "\n".join([*lines, ""]) + script.code[header.end() :]
+    return script.model_copy(update={"code": code.replace("data/raw", folder)})
+
+
 def reproduce_code(
     tool_name: str,
     arguments: dict[str, Any],
     language: Language | Literal["all"] = "all",
+    pins: Pins | None = None,
 ) -> ReproductionCode:
-    """Get a Python or R script that fetches the same data from the agency.
-
-    Use it to move a result into an analysis script, replicate a figure or check it
-    without this server. Pass the name of the data tool and the arguments you called
-    it with. The scripts need no API key.
-    """
-    builder = BUILDERS.get(tool_name)
-    if builder is None:
+    """Writes the scripts. With `pins`, they read its dated copies."""
+    name = find_name(tool_name, BUILDERS)
+    if name is None:
         raise InvalidInput(
             f"No script for {tool_name!r}. Tools with scripts: {', '.join(BUILDERS)}. "
             "A census_get_report_table result links to its Excel file in provenance."
         )
+    if pins and name not in WITH_COPIES:
+        raise InvalidInput(
+            f"No dated copies are kept of the data of {name}. as_of works with "
+            f"{', '.join(WITH_COPIES)}. Without it, the script reads current figures."
+        )
+    more = {"pins": pins} if pins else {}
     try:
-        result = builder(**arguments)
+        result = BUILDERS[name](**arguments | more)
     except ValidationError as exc:
         problems = "; ".join(
             f"{'.'.join(str(part) for part in e['loc'])}: {e['msg']}"
             for e in exc.errors()
         )
-        raise InvalidInput(f"Wrong arguments for {tool_name}: {problems}") from exc
-    if language == "all":
-        return result
-    return result.model_copy(
-        update={"scripts": [s for s in result.scripts if s.language == language]}
-    )
+        raise InvalidInput(f"Wrong arguments for {name}: {problems}") from exc
+    # A folder for each tool and date, so that no script overwrites the raw files of
+    # another.
+    folder = f"data/raw/{result.tool}" + (f"/{pins.day}" if pins else "")
+    scripts = [
+        _complete(result, script, folder)
+        for script in result.scripts
+        if language in ("all", script.language)
+    ]
+    return result.model_copy(update={"scripts": scripts})
+
+
+@tool(name="reproduce_code", annotations={"readOnlyHint": True})
+async def reproduce_code_tool(
+    tool_name: str,
+    arguments: dict[str, Any],
+    language: Language | Literal["all"] = "all",
+    as_of: str | None = None,
+) -> ReproductionCode:
+    """Get a Python or R script that fetches the same data from the agency.
+
+    Use it to move a result into an analysis script, replicate a figure or check it
+    without this server. Pass the name of the data tool and the arguments you called
+    it with. The scripts need no API key. Their first lines say the packages, the units
+    and the warnings of the figures. There is none for census_get_report_table,
+    nyfed_get_target_changes and us_get_vintage.
+
+    Agencies revise their figures, so a script can return others later. For figures that
+    must stay the same, as in a paper, add as_of, a date such as 2026-12-23: the script
+    then reads the copy this project kept of the file as it was public that day. It
+    works for BLS headline series, Census trade and indicators, FHFA prices, Federal
+    Reserve G.17 and G.19, NOAA state climate, and calc_real_values with those.
+    us_list_archive says since when.
+    """
+    pins = None
+    if as_of is not None:
+        # The addresses in the script must work on the caller's computer.
+        if store.index_location() != store.INDEX_URL:
+            raise InvalidInput(
+                "as_of needs the public archive, and this server reads its own copies."
+            )
+        pins = Pins((await store.read_index()).copies, as_of)
+    return await asyncio.to_thread(reproduce_code, tool_name, arguments, language, pins)

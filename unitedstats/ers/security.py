@@ -35,6 +35,21 @@ DEFINITION = (
 )
 
 
+STATE_WARNINGS = [
+    (
+        "State figures are averages of three years. Two averages that share years cannot "
+        "be compared as if they were separate."
+    ),
+    (
+        "Margins of error are at the 90 percent level. Before ranking or comparing "
+        "states, run calc_difference_test."
+    ),
+]
+NO_MARGINS = (
+    "This table has no margins of error, so do not call a small change significant."
+)
+
+
 class Tables(NamedTuple):
     national: list[FoodSecurity]
     states: list[FoodSecurity]
@@ -145,11 +160,11 @@ def parse(content: bytes) -> Tables:
 
 async def _load() -> tuple[File, Tables]:
     file = await load((await links_on(SECURITY_PAGE, SECURITY_FILE))[0])
-    key = f"tables {file.link.url}"
-    tables: Tables | None = cache.get(key)
-    if tables is None:
-        tables = await asyncio.to_thread(parse, file.content)
-        cache.put(key, tables, constants.CACHE_SECONDS)
+    tables, _ = await cache.load(
+        f"tables {file.link.url}",
+        lambda: asyncio.to_thread(parse, file.content),
+        constants.CACHE_SECONDS,
+    )
     return file, tables
 
 
@@ -196,24 +211,12 @@ async def get_security(
         rows = [row for row in table if row.place in names]
         # One period of states, or all the years of the nation, unless asked.
         start_year = start_year or end_year or last
-        warnings += [
-            (
-                "State figures are averages of three years. Two averages that share "
-                "years cannot be compared as if they were separate."
-            ),
-            (
-                "Margins of error are at the 90 percent level. Before ranking or "
-                "comparing states, run calc_difference_test."
-            ),
-        ]
+        warnings += STATE_WARNINGS
     else:
         groups = list(dict.fromkeys(row.group for row in reversed(table)))
         chosen = match_group(group, groups) if group else [ALL]
         rows = [row for row in table if row.group in chosen]
-        warnings.append(
-            "This table has no margins of error, so do not call a small change "
-            "significant."
-        )
+        warnings.append(NO_MARGINS)
     rows = [
         row
         for row in rows

@@ -111,10 +111,22 @@ async def get_rates(
         units="; ".join(dict.fromkeys(r.unit for r in rows)),
         provisional=True,
         citation=cite(EARLY, rows[0].month, provenance),
-        warnings=[PROVISIONAL, *warnings],
+        warnings=warnings,
         provenance=provenance,
     )
 
 
-def span_warning(span: Span) -> str:
-    return ONE_MONTH if span == "1-month" else TWELVE_MONTHS
+def birth_warnings(span: Span) -> list[str]:
+    return [PROVISIONAL, ONE_MONTH if span == "1-month" else TWELVE_MONTHS]
+
+
+def death_warnings(causes: list[Cause] | None, span: Span) -> list[str]:
+    several = causes is not None and len(causes) > 1
+    return [*birth_warnings(span), AGE_ADJUSTED, *([OVERLAP] if several else [])]
+
+
+INFANT_MATERNAL_WARNINGS = [
+    PROVISIONAL,
+    TWELVE_MONTHS,
+    "The units differ between rows: per 1,000 or per 100,000 live births.",
+]

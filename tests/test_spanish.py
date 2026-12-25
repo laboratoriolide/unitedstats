@@ -45,6 +45,7 @@ FIRST_TOPIC = {
         "¿Cuál es la tasa de pobreza en el condado de Harris?",
         "¿Cuál es la línea de pobreza?",
         "¿Cuántos niños viven en la pobreza?",
+        "¿Qué condados tienen la tasa de pobreza más alta?",
     ],
     "Health insurance": [
         "¿Cuánta gente no tiene seguro de salud?",
@@ -57,9 +58,20 @@ FIRST_TOPIC = {
         "¿Cuál es la tasa de desempleo en Texas?",
         "desempleo Texas",
         "¿CUÁL ES LA TASA DE DESEMPLEO?",
+        "¿Cuál es la tasa de desempleo en el condado de Harris, Texas?",
     ],
-    "Payroll jobs": ["¿Cuántos empleos se crearon en septiembre?"],
-    "Wages": ["¿Cuánto ganan los camioneros?", "¿Están subiendo los salarios?"],
+    "Rents over time": ["¿Cuánto subió el alquiler?", "¿Han subido los alquileres?"],
+    "Payroll jobs": [
+        "¿Cuántos empleos se crearon en septiembre?",
+        "¿Cuántas empresas hay en el condado de King, Washington?",
+        "¿Cuánta gente trabaja en el condado de Harris, Texas?",
+    ],
+    "Past estimates of GDP growth": ["¿Cómo se revisó el PIB?"],
+    "Wages": [
+        "¿Cuánto ganan los camioneros?",
+        "¿Están subiendo los salarios?",
+        "¿Cuál es el salario promedio en el condado de Miami-Dade, Florida?",
+    ],
     "Job openings": ["¿Cuántas vacantes hay?", "¿Cuánta gente renunció en Texas?"],
     "Federal funds": [
         "¿Cuál es la tasa de interés de la Fed?",
@@ -110,6 +122,10 @@ FIRST_TOPIC = {
         "¿Cuáles son las principales causas de muerte?",
     ],
     "Infant and maternal": ["¿Cuál es la mortalidad infantil?"],
+    "Life expectancy": [
+        "¿Cuál es la esperanza de vida?",
+        "¿Cuántos años viven las mujeres en Texas?",
+    ],
     "Green cards": ["¿Cuántos ecuatorianos recibieron la tarjeta verde?"],
     "Border encounters": ["¿Cuántos encuentros hubo en la frontera sur en 2026?"],
     "Disasters": ["¿Cuánto pagó FEMA en Florida por huracanes en 2022?"],
@@ -120,6 +136,10 @@ FIRST_TOPIC = {
     "Food prices": ["¿Cuánto subieron los precios de los alimentos?"],
     "Farm income": ["¿Cuál fue el ingreso agrícola en Iowa?"],
     "Food insecurity": ["¿Cuántos hogares sufren inseguridad alimentaria?"],
+    "SNAP": [
+        "¿Cuánta gente recibe cupones de alimentos?",
+        "¿Cuánto cuesta la asistencia nutricional?",
+    ],
     "Amounts per person": ["¿Cuánta deuda pública hay por habitante?"],
     "Real values": ["¿Los sueldos reales son más altos que en 2019?"],
     "Sums and shares": ["¿Cuánta gente pobre suman Texas y Ohio?"],
@@ -128,13 +148,15 @@ FIRST_TOPIC = {
         "¿Cuál es la definición de alquiler bruto?",
         "¿Cómo se calcula la tasa de desempleo?",
     ],
-    "Education and rent": ["¿Cuántas personas tienen título universitario en Texas?"],
+    "Education, rent and age": [
+        "¿Cuántas personas tienen título universitario en Texas?"
+    ],
 }
 GAPS = {
     "Deaths in traffic crashes": "¿Cuántas muertes por accidentes de tránsito hubo?",
     "Weekly claims": "¿Cuántas personas solicitaron el seguro de desempleo?",
+    "Recessions": "¿Está la economía en recesión?",
     "Home sales": "¿Cuántas ventas de casas hubo el mes pasado?",
-    "Life expectancy": "¿Cuál es la esperanza de vida?",
     "Deportations": "¿Cuántas personas fueron deportadas?",
     "Minimum wage": "¿Cuál es el salario mínimo?",
     "GDP": "¿Cuánto creció el PIB?",
@@ -146,7 +168,6 @@ GAPS = {
     "Corporate bond yields": "¿Cuánto rinden los bonos corporativos?",
     "Weather forecasts": "¿Cuál es el pronóstico de nieve?",
     "Drought": "¿Dónde hay sequía?",
-    "People and spending in SNAP": "¿Cuánta gente recibe cupones de alimentos?",
     "Harvests": "¿De qué tamaño fue la cosecha de maíz?",
 }
 

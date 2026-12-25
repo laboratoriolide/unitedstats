@@ -1,5 +1,6 @@
 import asyncio
 from datetime import UTC, date, datetime, time
+from functools import partial
 from typing import NamedTuple
 
 from fastmcp.tools import tool
@@ -17,11 +18,14 @@ from unitedstats.archive.schemas import (
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound
 from unitedstats.core.models import Provenance
+from unitedstats.core.shared import together
 
 READ_ONLY = {"readOnlyHint": True}
 MAX_PERIODS = 24
 # Each copy is a download, so a full history stops at the most recent ones.
 MAX_COPIES = 24
+# Longer than any in the files kept.
+MAX_SERIES_CHARS = 200
 READING_CACHE_SECONDS = 24 * 60 * 60
 
 
@@ -30,7 +34,7 @@ class Vintage(NamedTuple):
     public_by: datetime
 
 
-def _vintages(copies: list[Copy], file_id: str) -> list[Vintage]:
+def vintages_of(copies: list[Copy], file_id: str) -> list[Vintage]:
     """The copies of one file, oldest first, with the moment each was public by."""
     result: list[Vintage] = []
     for copy in copies:
@@ -44,18 +48,22 @@ def _vintages(copies: list[Copy], file_id: str) -> list[Vintage]:
     return result
 
 
-async def _reading(file: ArchivedFile, copy: Copy, series_id: str) -> Reading | None:
-    key = f"archive|{copy.blob}|{series_id}"
-    hit: tuple[Reading | None] | None = cache.get(key)
-    if hit is None:
+async def _reading(
+    file: ArchivedFile, copy: Copy, series_id: str, parsing: asyncio.Lock
+) -> Reading | None:
+    async def read() -> tuple[Reading | None]:
         content = await store.read_copy(copy)
-        # Large files take a while to parse; keep the server free meanwhile.
-        hit = (await asyncio.to_thread(file.read, content, series_id),)
-        cache.put(key, hit, READING_CACHE_SECONDS)
-    return hit[0]
+        # One at a time: a large file takes much more memory once parsed.
+        async with parsing:
+            # Parsing can take a while; keep the server free meanwhile.
+            return (await asyncio.to_thread(file.read, content, series_id),)
+
+    key = f"archive|{copy.blob}|{series_id}"
+    (reading,), _ = await cache.load(key, read, READING_CACHE_SECONDS)
+    return reading
 
 
-def _choose(
+def choose_copies(
     vintages: list[Vintage], as_of: str | None
 ) -> tuple[list[Vintage], list[str]]:
     """The copies to read, and what the caller should know about the choice."""
@@ -114,7 +122,8 @@ async def us_get_vintage(
     public at the end of that day, UTC. Without it, it returns every value kept for
     each period, so a revision shows as two entries. Get file_id and the form of
     series_id from us_list_archive. Periods look like 2026-11, 2026-Q3 or 2026. To
-    compute a change, ask for both periods with the same as_of.
+    compute a change, ask for both periods with the same as_of. reproduce_code takes
+    as_of too, and writes a script that reads the same copy.
     Keywords: revision, revised, vintage, originally reported, first estimate,
     previous figure, before revision, real-time data.
     """
@@ -124,15 +133,23 @@ async def us_get_vintage(
     wanted = sorted(set(periods))
     if not 1 <= len(wanted) <= MAX_PERIODS:
         raise InvalidInput(f"Give 1 to {MAX_PERIODS} periods.")
-    vintages = _vintages((await store.read_index()).copies, file_id)
+    if len(series_id) > MAX_SERIES_CHARS:
+        raise InvalidInput(f"series_id is too long. {file.series_help}")
+    vintages = vintages_of((await store.read_index()).copies, file_id)
     if not vintages:
         raise NotFound(f"The archive has no copy of {file_id} yet.")
-    chosen, warnings = _choose(vintages, as_of)
+    try:
+        chosen, warnings = choose_copies(vintages, as_of)
+    except NotFound as exc:
+        raise NotFound(f"{exc} {file.earlier}".strip()) from exc
 
     found: dict[str, list[PublishedValue]] = {period: [] for period in wanted}
     reading = None
-    for copy, public_by in chosen:
-        in_copy = await _reading(file, copy, series_id)
+    parsing = asyncio.Lock()
+    readings = await together(
+        [partial(_reading, file, v.copy, series_id, parsing) for v in chosen]
+    )
+    for (copy, public_by), in_copy in zip(chosen, readings, strict=True):
         if in_copy is None:
             continue
         reading = in_copy
@@ -171,7 +188,7 @@ async def us_get_vintage(
     if as_of is None:
         warnings.append(
             "Revisions made before the first copy, "
-            f"{vintages[0].public_by:%Y-%m-%d}, are not included."
+            f"{vintages[0].public_by:%Y-%m-%d}, are not included. {file.earlier}".strip()
         )
 
     when = f"as published on {as_of}" if as_of else "all kept versions"
@@ -207,7 +224,7 @@ async def us_list_archive() -> ArchiveList:
     copies = (await store.read_index()).copies
     files = []
     for file in FILES:
-        kept = _vintages(copies, file.file_id)
+        kept = vintages_of(copies, file.file_id)
         files.append(
             ArchivedFileInfo(
                 file_id=file.file_id,

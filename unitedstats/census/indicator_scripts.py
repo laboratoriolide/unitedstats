@@ -9,10 +9,13 @@ from datetime import UTC, datetime
 
 from pydantic import ConfigDict, validate_call
 
+from unitedstats.archive.pins import Pins
 from unitedstats.census.indicators import (
     LICENCE,
     PROGRAMS,
+    UNITS,
     URL,
+    newest_warning,
     read_names,
     read_years,
 )
@@ -24,12 +27,11 @@ PYTHON = """\
 
 import csv
 import urllib.request
-import zipfile
-from pathlib import Path
+{python_zipfile}from pathlib import Path
 
 import polars as pl
 
-URL = "{url}"
+{python_url}
 # Program, category, data type, place, and SA or NSA (seasonally adjusted or not).
 INDICATORS = {names}
 START_YEAR = {start}
@@ -50,16 +52,13 @@ def section(lines, name):
 
 rows = []
 for program in sorted({{name.split("/")[0] for name in INDICATORS}}):
-    path = raw_dir / f"census_{{program}}.zip"
+    path = raw_dir / f"census_{{program}}.{kind}"
     request = urllib.request.Request(
-        URL + program, headers={{"User-Agent": "unitedstats-script"}}
+        {python_address}, headers={{"User-Agent": "unitedstats-script"}}
     )
     with urllib.request.urlopen(request, timeout=120) as response:
         path.write_bytes(response.read())
-    with zipfile.ZipFile(path) as archive:
-        member = next(n for n in archive.namelist() if n.endswith("-mf.csv"))
-        text = archive.read(member).decode()
-    lines = [line.rstrip() for line in text.splitlines()]
+{python_text}    lines = [line.rstrip() for line in text.splitlines()]
     categories = {{r["cat_idx"]: r for r in section(lines, "CATEGORIES")}}
     types = {{r["dt_idx"]: r for r in section(lines, "DATA TYPES")}}
     places = {{r["geo_idx"]: r for r in section(lines, "GEO LEVELS")}}
@@ -132,7 +131,7 @@ R = """\
 library(dplyr)
 library(httr2)
 
-url <- "{url}"
+{r_url}
 # Program, category, data type, place, and SA or NSA (seasonally adjusted or not).
 indicators <- c({r_names})
 start_year <- {start}
@@ -152,13 +151,11 @@ section <- function(lines, name) {{
 }}
 
 fetch <- function(program) {{
-  path <- file.path("data/raw", paste0("census_", program, ".zip"))
-  request(paste0(url, program)) |>
+  path <- file.path("data/raw", paste0("census_", program, ".{kind}"))
+  request({r_address}) |>
     req_user_agent("unitedstats-script") |>
     req_perform(path = path)
-  member <- grep("-mf[.]csv$", unzip(path, list = TRUE)$Name, value = TRUE)
-  file <- unzip(path, files = member, exdir = tempdir())
-  lines <- trimws(readLines(file, warn = FALSE, encoding = "UTF-8"), "right")
+{r_member}  lines <- trimws(readLines({r_file}, warn = FALSE, encoding = "UTF-8"), "right")
   section(lines, "DATA") |>
     # Rows with an error type hold sampling errors, not estimates.
     filter(et_idx == "0") |>
@@ -195,11 +192,64 @@ print(data)
 """
 
 
-@validate_call(config=ConfigDict(extra="forbid"))
+# Census publishes zips. The archive keeps the file inside, so there the scripts skip
+# this step.
+UNZIP_PYTHON = """\
+    with zipfile.ZipFile(path) as archive:
+        member = next(n for n in archive.namelist() if n.endswith("-mf.csv"))
+        text = archive.read(member).decode()
+"""
+UNZIP_R = """\
+  member <- grep("-mf[.]csv$", unzip(path, list = TRUE)$Name, value = TRUE)
+  file <- unzip(path, files = member, exdir = tempdir())
+"""
+# Pins is a class of our own, so a caller cannot send one.
+STRICT = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
+OVERWRITTEN = "Census overwrites the files, so a later run can give revised figures."
+
+
+def _access(programs: list[str], pins: Pins | None) -> dict[str, str]:
+    """The parts of the scripts that depend on where the files are."""
+    if pins is None:
+        return {
+            "kind": "zip",
+            "python_url": f'URL = "{URL}"',
+            "python_address": "URL + program",
+            "python_zipfile": "import zipfile\n",
+            "python_text": UNZIP_PYTHON,
+            "r_url": f'url <- "{URL}"',
+            "r_address": "paste0(url, program)",
+            "r_member": UNZIP_R,
+            "r_file": "file",
+        }
+    urls = {
+        p: pins.url(f"census-indicators-{p.lower()}", PROGRAMS[p].title)
+        for p in programs
+    }
+    pairs = ",\n".join(f"  {p} = {json.dumps(url)}" for p, url in urls.items())
+    return {
+        "kind": "csv",
+        "python_url": f"URLS = {json.dumps(urls, indent=4)}",
+        "python_address": "URLS[program]",
+        "python_zipfile": "",
+        "python_text": '    text = path.read_text(encoding="utf-8")\n',
+        "r_url": f"urls <- c(\n{pairs}\n)",
+        "r_address": "urls[[program]]",
+        "r_member": "",
+        "r_file": "path",
+    }
+
+
+@validate_call(config=STRICT)
 def indicator_scripts(
-    indicators: list[str], start_year: int | None = None, end_year: int | None = None
+    indicators: list[str],
+    start_year: int | None = None,
+    end_year: int | None = None,
+    pins: Pins | None = None,
 ) -> ReproductionCode:
     names = read_names(indicators)
+    if pins:
+        end_year = end_year or pins.day.year
     start, end = read_years(start_year, end_year)
     programs = list(dict.fromkeys(name.split("/")[0] for name in names))
     header = (
@@ -211,13 +261,13 @@ def indicator_scripts(
     )
     values = {
         "header": header,
-        "url": URL,
+        **_access(programs, pins),
         "names": json.dumps(names, indent=4),
         "r_names": ", ".join(map(json.dumps, names)),
         "start": start,
         "end": end,
     }
-    return ReproductionCode(
+    result = ReproductionCode(
         tool="census_get_indicators",
         source_url=" ".join(URL + program for program in programs),
         scripts=[
@@ -227,8 +277,19 @@ def indicator_scripts(
             Script(language="r", code=R.format(**values), packages=["dplyr", "httr2"]),
         ],
         notes=[
+            (
+                "Units: each row has its own in the column `unit`. "
+                + ". ".join(f"{code}: {unit.lower()}" for code, unit in UNITS.items())
+                + ". A category that starts with Annual Rate is at an annual rate."
+            ),
+            "An indicator that ends in SA is seasonally adjusted; NSA is not.",
+            *(
+                f"{program}: {newest_warning(program, 'the newest period')}"
+                for program in programs
+                if PROGRAMS[program].newest
+            ),
+            *([] if pins else [OVERWRITTEN]),
             LICENCE,
-            "MLN$ is millions of dollars and K is thousands of units.",
-            "Census overwrites the files, so a later run can give revised figures.",
         ],
     )
+    return pins.fix(result) if pins else result

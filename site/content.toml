@@ -6,14 +6,14 @@
 [[sources]]
 prefix = "bls_"
 name = "Bureau of Labor Statistics"
-en = "Prices, unemployment, jobs, wages, hours and job turnover, with state unemployment and wages by occupation."
-es = "Precios, desempleo, empleo, salarios, horas y rotación laboral, con desempleo por estado y salarios por ocupación."
+en = "Prices, unemployment, jobs, wages, hours and job turnover, down to counties for jobs, wages and unemployment."
+es = "Precios, desempleo, empleo, salarios, horas y rotación laboral, con empleo, salarios y desempleo hasta el nivel de condado."
 
 [[sources]]
 prefix = "census_"
 name = "Census Bureau"
-en = "Trade with any country, population, income, poverty, health insurance, retail sales, construction and homeownership."
-es = "Comercio con cualquier país, población, ingresos, pobreza, seguro de salud, ventas minoristas, construcción y vivienda propia."
+en = "Trade with any country, population, income and poverty down to counties, health insurance, retail sales, construction and homeownership."
+es = "Comercio con cualquier país, población, ingresos y pobreza hasta el nivel de condado, seguro de salud, ventas minoristas, construcción y vivienda propia."
 
 [[sources]]
 prefix = "treasury_"
@@ -42,8 +42,8 @@ es = "Índices de precios de vivienda del país, los estados y unas 400 áreas m
 [[sources]]
 prefix = "cdc_"
 name = "Centers for Disease Control and Prevention"
-en = "Births, deaths and their causes, and infant and maternal mortality. Most recent figures are provisional."
-es = "Nacimientos, muertes y sus causas, y mortalidad infantil y materna. La mayoría de las cifras recientes son provisionales."
+en = "Births, deaths and their causes, life expectancy, and infant and maternal mortality. Most recent figures are provisional."
+es = "Nacimientos, muertes y sus causas, esperanza de vida, y mortalidad infantil y materna. La mayoría de las cifras recientes son provisionales."
 
 [[sources]]
 prefix = "dhs_"
@@ -83,9 +83,21 @@ es = "Temperatura y precipitación desde 1895, por mes, estado y condado, compar
 
 [[sources]]
 prefix = "ers_"
-name = "Department of Agriculture"
+name = "USDA Economic Research Service"
 en = "Food prices and their forecast, farm income and finances, and food security."
 es = "Precios de los alimentos y su pronóstico, ingresos y finanzas agrícolas, y seguridad alimentaria."
+
+[[sources]]
+prefix = "fna_"
+name = "USDA Food and Nutrition Administration"
+en = "People and households that get SNAP (food stamps), their benefits, and what the program costs."
+es = "Personas y hogares que reciben SNAP (cupones de alimentos), sus beneficios y el costo del programa."
+
+[[sources]]
+prefix = "phillyfed_"
+name = "Federal Reserve Bank of Philadelphia"
+en = "Payroll jobs and GDP growth as first published, and every revision since the 1960s."
+es = "Empleo en nómina y crecimiento del PIB como se publicaron por primera vez, y cada revisión desde los años 60."
 
 # The benchmark questions in Spanish, by number. English comes from benchmark/questions.py.
 

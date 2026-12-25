@@ -21,6 +21,8 @@ estadounidense | American
 que estados | which states
 estado mas pobre | poorest state
 estado mas rico | richest state
+condado mas pobre | poorest county
+condado mas rico | richest county
 que (?:condado) | which county
 que condados | which counties
 que (?:pais) | which country
@@ -105,6 +107,8 @@ mas | most
 menos | least
 subir | rise
 subio | rose
+han? subido | rose
+este ano | this year
 subieron | rose
 aumento | increase
 aumentaron | increased
@@ -229,6 +233,11 @@ despid(?:io|ieron) | laid off
 despedid@ | laid off
 rotacion (?:laboral|de personal) | labor turnover
 trabajador(?:a|as|es)? | worker
+trabajan? | work
+negocios | businesses
+empresas | businesses
+establecimientos | establishments
+emplead(?:or|ores|ora|oras) | employers
 solicitud(?:es)? (?:de|por) (?:seguro|subsidio|beneficios?) (?:de|por) desempleo | unemployment insurance claims
 (?:solicit|pid)(?:an|aron|ieron) (?:el |la )?(?:seguro|subsidio|beneficios?|prestacion) (?:de|por) desempleo | filed for unemployment
 (?:seguro|subsidio|beneficios?|prestacion) (?:de|por) desempleo | unemployment benefits
@@ -557,8 +566,8 @@ pandemia | pandemic
 
 # Banks
 quiebras? (?:bancarias?|de (?:los )?bancos) | bank failures
-bancos? (?:que )?(?:quebraron|quebro|cerraron|cerro|han quebrado) | banks failed
-(?:quebraron|quebro|cerraron|cerro|ha quebrado) (?:algun |algunos |muchos )?bancos? | banks failed
+bancos? (?:que )?(?:quebraron|quebro|fallaron|fallo|cerraron|cerro|han quebrado) | banks failed
+(?:quebraron|quebro|fallaron|fallo|cerraron|cerro|ha quebrado|han quebrado) (?:algun |algunos |muchos )?bancos? | banks failed
 crisis bancaria | banking crisis
 bancos? en quiebra | failed banks
 cuantos bancos | how many banks
@@ -639,7 +648,9 @@ hambre | hunger
 (?:permitirse|pagar|comprar) (?:la )?(?:comida|alimentos) | afford food
 (?:comida|alimentos) suficientes? | enough food
 suficientes? (?:comida|alimentos) | enough food
-cupones? (?:de|para) alimentos | food stamps
+cupones? (?:de|para) (?:alimentos|comida) | food stamps
+estampillas? (?:de|para) (?:alimentos|comida) | food stamps
+asistencia (?:alimentaria|nutricional) | food assistance
 agricultura | agriculture
 agricola | farm
 agricultor(?:es)? | farmers

@@ -16,7 +16,9 @@ def ids(query):
     return [m.series_id for m in bls_search_series(query).matches]
 
 
-# The JOLTS and LAUS examples are the ones BLS gives in its own format pages.
+# The JOLTS and LAUS examples are the ones BLS gives in its own format pages. HI is
+# Hires and LD Layoffs and Discharges in bls.gov/help/one_screen/jt.htm, and FRED names
+# the source of CIVPART and EMRATIO: fred.stlouisfed.org/graph/?g=1WKc3.
 @pytest.mark.parametrize(
     "series_id, title, units, adjusted",
     [
@@ -27,6 +29,25 @@ def ids(query):
             False,
         ),
         ("JTS000000000000000JOR", "Job openings rate, total nonfarm", "Percent", True),
+        ("JTS000000000000000HIL", "Hires, total nonfarm", "Thousands", True),
+        (
+            "JTS000000000000000LDL",
+            "Layoffs and discharges, total nonfarm",
+            "Thousands",
+            True,
+        ),
+        (
+            "LNS11300000",
+            "Labor force participation rate, 16 years and over",
+            "Percent",
+            True,
+        ),
+        (
+            "LNS12300000",
+            "Employment-population ratio, 16 years and over",
+            "Percent",
+            True,
+        ),
         ("LAUST480000000000003", "Unemployment rate, Texas", "Percent", False),
         (
             "OEUS480000000000029114113",
@@ -51,7 +72,7 @@ def test_describe(series_id, title, units, adjusted):
 @pytest.mark.parametrize(
     "series_id",
     [
-        "LAUCN281070000000003",  # a county
+        "LAUMT482642000000003",  # a metropolitan area
         "JTS000000990000000JOL",  # no such state
         "OEUN000000000000099999901",  # no such occupation
         "OEUM000040000000000000001",  # a metropolitan area

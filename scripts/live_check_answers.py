@@ -190,6 +190,7 @@ NEWEST = [
     ("census", "acs5/B19013_001/Harris County, Texas"),
     ("census", "trade/exports/World"),
     ("census", "population/births/Harris County, Texas"),
+    ("census", "saipe/poverty_rate/Harris County, Texas"),
     ("census", "indicator/MARTS/44X72/SM/US/SA"),
     ("census", "indicator/RESCONST/ASTARTS/TOTAL/US/SA"),
     ("census", "indicator/VIP/XXXX/T/US/NSA"),
@@ -223,6 +224,8 @@ NEWEST = [
     ("cdc", "infant-mortality/Infant mortality"),
     ("cdc", "state-death-rate/Heart disease/Ohio"),
     ("cdc", "final-death-rate/Cancer/Texas"),
+    ("cdc", "life-expectancy/United States/Female"),
+    ("cdc", "life-expectancy/Texas"),
     ("dhs", "naturalizations/Ecuador"),
     ("dhs", "green-card-class/Diversity/Ecuador"),
     ("dhs", "encounters/southwest/Ecuador"),
@@ -239,6 +242,10 @@ NEWEST = [
     ("irs", "migration/arrived_agi/Texas/California"),
     ("usaspending", "contracts/agency/NASA"),
     ("usaspending", "total/country/Ecuador"),
+    ("fna", "snap/persons/Texas"),
+    ("fna", "snap/benefits/United States"),
+    ("fna", "snap/benefit_per_person/Guam"),
+    ("fna", "snap-costs/total_costs"),
 ]
 
 

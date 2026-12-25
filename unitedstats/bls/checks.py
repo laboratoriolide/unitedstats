@@ -13,25 +13,20 @@ from unitedstats.answer_check.schemas import (
     Wanted,
 )
 from unitedstats.bls import client, constants
-from unitedstats.bls.catalogue import PUERTO_RICO, REGIONS, STATES, TURNOVER, describe
+from unitedstats.bls.catalogue import (
+    COUNTY_JOBS_ID,
+    ESTABLISHMENTS,
+    JOBS,
+    PAYROLL,
+    PUERTO_RICO,
+    REGIONS,
+    STATES,
+    TURNOVER,
+    county_of,
+    describe,
+)
 from unitedstats.bls.series import BY_ID, SERIES
 from unitedstats.census.questions import states
-from unitedstats.core.errors import NotFound
-
-
-def windows(years: set[int], max_years: int) -> list[tuple[int, int]]:
-    """The fewest (first year, last year) requests that cover the years."""
-    this_year = datetime.now(UTC).year
-    if min(years) >= this_year - 2 and max(years) <= this_year:
-        # What bls_get_series asks for by default, so its cached reply can serve.
-        return [(this_year - 2, this_year)]
-    windows: list[tuple[int, int]] = []
-    for year in sorted(years):
-        if windows and year - windows[-1][0] < max_years:
-            windows[-1] = (windows[-1][0], year)
-        else:
-            windows.append((year, year))
-    return windows
 
 
 def _adjusted_twin(series_id: str) -> str | None:
@@ -45,6 +40,8 @@ def _adjusted_twin(series_id: str) -> str | None:
             if s.title == known.title and s.seasonally_adjusted
         )
         return next(same, None)
+    if county_of(series_id):
+        return None  # BLS adjusts none of the county series.
     # In IDs built from codes, the third letter is the adjustment.
     return f"{series_id[:2]}S{series_id[3:]}"
 
@@ -102,6 +99,15 @@ def yearly(series_id: str) -> Literal["average", "sum", "unknown"]:
         if measure in ("HI", "TS", "QU", "LD", "OS") and unit == "L":
             return "sum"
         return "average" if measure in TURNOVER and unit in "LR" else "unknown"
+    if match := COUNTY_JOBS_ID.fullmatch(series_id):
+        # Compared with BLS's yearly file for Harris County, Texas, 2025. The weekly
+        # wage of a year is its wages by its jobs, not the average of the quarters.
+        ways: dict[str, Literal["average", "sum"]] = {
+            JOBS: "average",
+            ESTABLISHMENTS: "average",
+            PAYROLL: "sum",
+        }
+        return ways.get(match[2], "unknown")
     # Productivity and the Employment Cost Index are partly percent changes, and BLS
     # does not make their years by averaging.
     averaged = ("CE", "CU", "CW", "LA", "LN", "PC", "SM", "WP")
@@ -110,6 +116,8 @@ def yearly(series_id: str) -> Literal["average", "sum", "unknown"]:
 
 def place(series_id: str) -> str | None:
     known = describe(series_id)
+    if known and (county := county_of(series_id)):
+        return county
     return _place(known.title) if known else _place_in_id(series_id)
 
 
@@ -134,15 +142,19 @@ async def read_series(wanted: dict[str, Wanted]) -> Reading:
     asked = {s: s.strip().upper() for s in wanted}
     valid = [s for s in asked.values() if client.SERIES_ID.fullmatch(s)]
     tier = constants.V2 if os.environ.get("BLS_API_KEY") else constants.V1
+    windows = {client.window(y, tier) for y in years if y >= constants.FIRST_YEAR}
     observations: dict[str, dict[str, ReadObservation]] = {}
     provenance = []
-    for start, end in windows(years, tier.max_years) if valid else []:
-        try:
-            result = await client.get_series(valid, start, end)
-        except NotFound:
-            continue
-        provenance.append(result.provenance)
-        for series in result.series:
+    old: dict[str, datetime] = {}
+    unread: set[str] = set()
+    for start, end in sorted(windows, reverse=True) if valid else []:
+        # The same years as bls_get_series keeps, so its answers serve here.
+        read = await client.read(valid, max(start, constants.FIRST_YEAR), end)
+        old |= read.old
+        unread |= set(read.unread)
+        if read.result.series:
+            provenance.append(read.result.provenance)
+        for series in read.result.series:
             observations.setdefault(series.series_id, {}).update(
                 {
                     o.period: ReadObservation(
@@ -153,6 +165,11 @@ async def read_series(wanted: dict[str, Wanted]) -> Reading:
             )
     reading = Reading({}, provenance, {}, {})
     for given, series_id in asked.items():
+        if series_id in unread:
+            reading.unavailable[given] = (
+                f"{given} could not be read, because {client.SPENT}."
+            )
+            continue
         if series_id not in observations:
             reading.errors[given] = (
                 f"BLS returned no data for {given!r} in the years needed."
@@ -168,5 +185,8 @@ async def read_series(wanted: dict[str, Wanted]) -> Reading:
             title=known.title if known else None,
             described=known is not None,
             yearly=yearly(series_id),
+            note=client.old_figure(series_id, old[series_id])
+            if series_id in old
+            else None,
         )
     return reading

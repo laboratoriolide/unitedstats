@@ -11,7 +11,7 @@ from unitedstats.answer_check.schemas import (
     ReadSeries,
     Wanted,
 )
-from unitedstats.cdc import counts, rates, state_rates
+from unitedstats.cdc import counts, life, rates, state_rates
 from unitedstats.cdc.constants import (
     NATION,
     NYC,
@@ -180,6 +180,20 @@ async def _final(field: str, units: str, rest: str, wanted: Wanted) -> Read:
     return series, [result.provenance]
 
 
+async def _life(rest: str, wanted: Wanted) -> Read:
+    name, *more = rest.split("/", 1)
+    place = pick(name, life.EVERYWHERE, "place")
+    sex = _option(more[0] if more else "Both sexes", life.SEXES, "sex")
+    if place == NATION:
+        start = max(life.FIRST_NATION, first_year(wanted, 2018))
+        plan = life.resolve_nation([sex], str(start), None)
+    else:
+        plan = life.resolve_states([place], [sex], str(life.FIRST_STATES), None)
+    result = await life.get_life(plan, place != NATION)
+    observations = {r.year: ReadObservation(r.life_expectancy) for r in result.rows}
+    return ReadSeries(observations, units="Years", place=place), result.provenance
+
+
 KINDS: dict[str, Callable[[str, Wanted], Awaitable[Read]]] = {
     "deaths": lambda rest, wanted: _deaths("deaths", rest, wanted),
     "covid-19-deaths": lambda rest, wanted: _deaths("covid_19", rest, wanted),
@@ -205,6 +219,7 @@ KINDS: dict[str, Callable[[str, Wanted], Awaitable[Read]]] = {
     "final-death-rate": lambda rest, w: _final(
         "age_adjusted_rate", "Deaths per 100,000 people, age-adjusted", rest, w
     ),
+    "life-expectancy": _life,
 }
 
 

@@ -126,21 +126,19 @@ def arrange(library: Library, retrieved_at: datetime) -> Shelf:
 
 async def load() -> tuple[Shelf, bool]:
     """The library, and whether it was already in memory."""
-    key = f"docs|{location()}"
-    kept: Shelf | None = cache.get(key)
-    if kept is not None:
-        return kept, True
-    own = os.environ.get("UNITEDSTATS_DOCS_FILE")
-    if own:
-        content, retrieved_at = Path(own).read_bytes(), datetime.now(UTC)
-    else:
-        try:
-            content, retrieved_at, _ = await get_file(LIBRARY_URL)
-        except NotFound as exc:
-            raise NotFound("The document library has not been built yet.") from exc
-    shelf = await asyncio.to_thread(lambda: arrange(unpack(content), retrieved_at))
-    cache.put(key, shelf, CACHE_SECONDS)
-    return shelf, False
+
+    async def read() -> Shelf:
+        own = os.environ.get("UNITEDSTATS_DOCS_FILE")
+        if own:
+            content, retrieved_at = Path(own).read_bytes(), datetime.now(UTC)
+        else:
+            try:
+                content, retrieved_at, _ = await get_file(LIBRARY_URL)
+            except NotFound as exc:
+                raise NotFound("The document library has not been built yet.") from exc
+        return await asyncio.to_thread(lambda: arrange(unpack(content), retrieved_at))
+
+    return await cache.load(f"docs|{location()}", read, CACHE_SECONDS)
 
 
 def search(shelf: Shelf, query: str, agency: Agency | None, top: int) -> list[Entry]:

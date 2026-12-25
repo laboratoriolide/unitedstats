@@ -11,10 +11,12 @@ from pydantic import ConfigDict, validate_call
 
 from unitedstats.core.errors import InvalidInput
 from unitedstats.fema.client import (
+    UNITS,
     OrderBy,
     check_limit,
     check_years,
     params,
+    static_warnings,
     storm_name,
     storm_pattern,
 )
@@ -80,9 +82,9 @@ data = (
     .select(
         disaster_number="disasterNumber",
         name=pl.col("disasterName").str.strip_chars(),
-        declaration_type=pl.col("declarationType").replace_strict(types),
+        declaration_type=pl.col("declarationType").str.strip_chars().replace_strict(types),
         declared=pl.col("declarationDate").str.head(10),
-        state_code="stateCode",
+        state_code=pl.col("stateCode").str.strip_chars(),
         state=pl.col("stateName").str.strip_chars(),
         incident_type=pl.col("incidentType").str.strip_chars(),
         people_approved=pl.col("totalNumberIaApproved").cast(pl.Int64),
@@ -142,9 +144,9 @@ data <- declarations |>
   transmute(
     disaster_number = disasterNumber,
     name = trimws(disasterName),
-    declaration_type = unname(types[declarationType]),
+    declaration_type = unname(types[trimws(declarationType)]),
     declared = substr(declarationDate, 1, 10),
-    state_code = stateCode,
+    state_code = trimws(stateCode),
     state = trimws(stateName),
     incident_type = trimws(incidentType),
     people_approved = as.numeric(totalNumberIaApproved),
@@ -189,7 +191,9 @@ def _address(dataset: Dataset) -> str:
     ).replace("$", "%24")
 
 
-def _code(tool: str, title: str, python: str, r: str) -> ReproductionCode:
+def _code(
+    tool: str, title: str, python: str, r: str, start_year: int | None
+) -> ReproductionCode:
     header = (
         f"# {title}\n"
         f"# Written by UnitedStats ({tool}) on {datetime.now(UTC):%Y-%m-%d}\n"
@@ -222,7 +226,12 @@ def _code(tool: str, title: str, python: str, r: str) -> ReproductionCode:
                 packages=["dplyr", "httr2", "jsonlite"],
             ),
         ],
-        notes=[NEWER, "FEMA requires the notice in the header with its data."],
+        notes=[
+            f"Units: {UNITS}.",
+            *static_warnings(start_year),
+            NEWER,
+            "FEMA requires the notice in the header with its data.",
+        ],
     )
 
 
@@ -301,7 +310,9 @@ def totals_scripts(
             else ""
         )
     )
-    return _code("fema_get_disaster_totals", "Disasters and FEMA aid", python, r)
+    return _code(
+        "fema_get_disaster_totals", "Disasters and FEMA aid", python, r, start_year
+    )
 
 
 @validate_call(config=STRICT)
@@ -358,4 +369,6 @@ def disasters_scripts(
     ]  # fmt: skip
     python += f".head({limit})\ndata = data.select(\n    {json.dumps(keep)}\n)"
     r += f" |>\n  head({limit}) |>\n  select(\n    {', '.join(keep)}\n  )"
-    return _code("fema_search_disasters", "Disasters declared by FEMA", python, r)
+    return _code(
+        "fema_search_disasters", "Disasters declared by FEMA", python, r, start_year
+    )

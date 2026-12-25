@@ -367,4 +367,3 @@ def test_farm_plan_uses_the_places_of_the_question():
     assert steps[0].arguments["places"] == ["Iowa"]
     ranking = plan_query("Which states have the most food insecurity?").topics[0]
     assert ranking.steps[0].arguments == {"places": ["all states"]}
-    assert plan_query("How many people get SNAP?").not_covered

@@ -23,6 +23,8 @@ class Settings:
     rate_limit: int = 120
     # Requests that may run at the same time.
     max_concurrent: int = 12
+    # Of those, the most that one caller may hold. 0 removes the limit.
+    max_per_caller: int = 4
     # Proxies in front that add the caller's address to X-Forwarded-For.
     proxy_hops: int = 0
     # Websites whose pages may call the server from a browser.
@@ -82,6 +84,9 @@ def read(env: Mapping[str, str] = os.environ) -> Settings:
         ),
         max_concurrent=_number(
             env, "UNITEDSTATS_MAX_CONCURRENT", Settings.max_concurrent, 1, 256
+        ),
+        max_per_caller=_number(
+            env, "UNITEDSTATS_MAX_PER_CALLER", Settings.max_per_caller, 0, 256
         ),
         proxy_hops=_number(env, "UNITEDSTATS_PROXY_HOPS", Settings.proxy_hops, 0, 10),
         allowed_origins=tuple(o.strip().rstrip("/") for o in origins if o.strip()),

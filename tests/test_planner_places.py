@@ -1,6 +1,7 @@
 """How a plan reads the places and years of a question."""
 
 import asyncio
+import contextlib
 
 import httpx
 import pytest
@@ -203,7 +204,7 @@ def test_planned_call(question, tool, arguments):
     [
         ("Disasters in Oklahoma City", "not for Oklahoma City"),
         ("Federal grants in Richmond, VA", "not for Richmond, Virginia"),
-        ("Unemployment in Cook County, Illinois", "not for Cook County, Illinois"),
+        ("House prices in Cook County, Illinois", "not for Cook County, Illinois"),
         ("What did Georgia export to China?", "names Georgia, but"),
         ("Green cards in Georgia in 2023", "names Georgia, but"),
         ("What is the unemployment rate in Canada?", "not for Canada"),
@@ -217,7 +218,8 @@ def test_planned_call(question, tool, arguments):
         ("Bank failures since 1930", "nothing for 1930 to 1933"),
         ("House prices in Austin since 2020", "Add Austin to the steps"),
         ("What was the Gini index in 1990?", "do not hold the years"),
-        ("Which county has the most poverty?", "counties one state at a time"),
+        ("Which county has the most uninsured?", "counties one state at a time"),
+        ("Show me poverty by county", "lists the first ten"),
         ("Which county in Texas has the most uninsured?", "figures per call"),
         ("Poverty in Harris County", "does not say the state of Harris County"),
         ("How many people died of an overdose?", "no count for Drug overdose"),
@@ -386,6 +388,10 @@ class Sent(BaseException):
     """The tool accepted its arguments and went on to the network."""
 
 
+# The newest years come from copies, so a planned call may download nothing.
+COPIED = {"cdc_get_life_expectancy", "cdc_get_state_life_expectancy"}
+
+
 def assert_accepted(asked, monkeypatch):
     async def send(*_, **__):
         raise Sent
@@ -403,6 +409,10 @@ def assert_accepted(asked, monkeypatch):
     async def run():
         for step in steps.values():
             tool = await mcp.get_tool(step.tool)
+            if step.tool in COPIED:
+                with contextlib.suppress(Sent):
+                    await tool.run(step.arguments)
+                continue
             with pytest.raises(BaseException) as caught:
                 await tool.run(step.arguments)
             assert "Sent" in repr(caught.value), (step, caught.value)

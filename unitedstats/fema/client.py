@@ -3,12 +3,14 @@
 import re
 from collections.abc import Iterable
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any, Literal, NamedTuple
 
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
 from unitedstats.core.http import get_json
 from unitedstats.core.models import Provenance
+from unitedstats.core.shared import together
 from unitedstats.fema.constants import (
     CACHE_SECONDS,
     COVID,
@@ -140,12 +142,16 @@ def _disaster(row: dict[str, Any], amounts: dict[str, Any]) -> Disaster:
 
 
 async def load() -> Data:
-    hit: Data | None = cache.get(DECLARATIONS.url)
-    if hit is not None:
-        provenance = hit.provenance.model_copy(update={"cached": True})
-        return hit._replace(provenance=provenance)
-    declarations = await _fetch(DECLARATIONS)
-    summaries = await _fetch(SUMMARIES)
+    data, cached = await cache.load(DECLARATIONS.url, _read, CACHE_SECONDS)
+    return data._replace(
+        provenance=data.provenance.model_copy(update={"cached": cached})
+    )
+
+
+async def _read() -> Data:
+    declarations, summaries = await together(
+        [partial(_fetch, DECLARATIONS), partial(_fetch, SUMMARIES)]
+    )
     try:
         amounts = {row["disasterNumber"]: row for row in summaries}
         disasters = [
@@ -155,7 +161,7 @@ async def load() -> Data:
         states = {r["stateCode"].strip(): r["stateName"].strip() for r in declarations}
     except (AttributeError, KeyError, TypeError, ValueError) as exc:
         raise UpstreamError(f"FEMA sent a row this server cannot read: {exc}") from exc
-    data = Data(
+    return Data(
         disasters,
         states,
         Provenance(
@@ -167,8 +173,6 @@ async def load() -> Data:
             notice=NOTICE,
         ),
     )
-    cache.put(DECLARATIONS.url, data, CACHE_SECONDS)
-    return data
 
 
 def _match(wanted: list[str], names: dict[str, str], what: str) -> list[str]:
@@ -235,15 +239,23 @@ def _select(data: Data, filters: Filters) -> list[Disaster]:
     return found
 
 
-def _warnings(disasters: list[Disaster], covid_shown: bool) -> list[str]:
-    warnings = list(WARNINGS)
-    if min(int(d.declared[:4]) for d in disasters) < FIRST_INDIVIDUAL_ASSISTANCE:
-        warnings.append(
+def static_warnings(first_year: int | None) -> list[str]:
+    """Those that do not depend on the disasters found, so the scripts give them too."""
+    if first_year is not None and first_year >= FIRST_INDIVIDUAL_ASSISTANCE:
+        return WARNINGS
+    return [
+        *WARNINGS,
+        (
             "FEMA gives Public Assistance and Hazard Mitigation in full only for "
             f"disasters declared from {FIRST_PUBLIC_ASSISTANCE} on, and Individual "
             f"Assistance from {FIRST_INDIVIDUAL_ASSISTANCE} on. Do not compare the "
             "amounts of earlier years with later ones."
-        )
+        ),
+    ]
+
+
+def _warnings(disasters: list[Disaster], covid_shown: bool) -> list[str]:
+    warnings = list(static_warnings(min(int(d.declared[:4]) for d in disasters)))
     missing = sum(d.total_assistance is None for d in disasters)
     if missing:
         warnings.append(

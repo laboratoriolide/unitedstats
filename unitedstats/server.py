@@ -9,7 +9,6 @@ from base64 import b64encode
 from pathlib import Path
 
 from fastmcp import FastMCP
-from fastmcp.server.transforms.search import serialize_tools_for_output_markdown
 from mcp.types import Icon
 
 from unitedstats.answer_check.tools import check_answer
@@ -22,6 +21,7 @@ from unitedstats.calendar import tools as calendar
 from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
 from unitedstats.core import cache
+from unitedstats.core.describe import describe_tools
 from unitedstats.core.messages import ClearErrorsMiddleware
 from unitedstats.core.search import ToolSearch
 from unitedstats.core.size import SizeLimitMiddleware
@@ -34,13 +34,15 @@ from unitedstats.export.tools import export_excel
 from unitedstats.fdic import tools as fdic
 from unitedstats.fema import tools as fema
 from unitedstats.fhfa import tools as fhfa
+from unitedstats.fna import tools as fna
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
 from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
+from unitedstats.phillyfed import tools as phillyfed
 from unitedstats.planner.tools import plan_query
-from unitedstats.reproduce.tools import reproduce_code
+from unitedstats.reproduce.tools import reproduce_code_tool
 from unitedstats.treasury import tools as treasury
 from unitedstats.usaspending import tools as usaspending
 
@@ -66,13 +68,14 @@ mcp = FastMCP(
         "Federal Reserve Board (industrial production, consumer credit, "
         "Treasury yields and other market interest rates), the Treasury "
         "(federal debt and budget), the Federal Housing Finance Agency (house "
-        "prices), the CDC (births and deaths), Homeland Security (green cards, "
+        "prices), the CDC (births, deaths and life expectancy), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
         "contracts, grants and other awards), NOAA (temperature and "
-        "precipitation) and the USDA Economic Research Service (food prices, farm "
-        "income, food insecurity). Start with "
+        "precipitation), the USDA Economic Research Service (food prices, farm "
+        "income, food insecurity) and the USDA Food and Nutrition Administration "
+        "(SNAP, or food stamps). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -82,9 +85,13 @@ mcp = FastMCP(
         "tools: real values, amounts per person, and sums or shares of ACS "
         "estimates. Before replying, run "
         "check_answer on every figure and correct what it reports. Then offer "
-        "reproduce_code, which writes a Python or R script for the same data, or "
+        "reproduce_code, which writes a Python or R script for the same data, with "
+        "as_of if later revisions must not change it, or "
         "export_excel, which puts it in a workbook. "
-        "us_get_vintage gives a figure as it stood on a past date. us_search_docs finds "
+        "us_get_vintage gives a figure as it stood on a past date, and "
+        "phillyfed_get_payroll_revisions and phillyfed_get_gdp_revisions how the number "
+        "of jobs and GDP growth were revised since the 1960s. "
+        "us_search_docs finds "
         "how an agency defines or measures something, in its own words. "
         "us_get_release_calendar says when the next figures come out."
     ),
@@ -93,7 +100,7 @@ names = []
 for function in (
     plan_query,
     check_answer,
-    reproduce_code,
+    reproduce_code_tool,
     docs.us_search_docs,
     docs.us_read_doc,
     calendar.us_get_release_calendar,
@@ -108,6 +115,8 @@ for function in (
     cdc.cdc_get_deaths,
     cdc.cdc_get_state_death_rates,
     cdc.cdc_get_leading_causes,
+    cdc.cdc_get_life_expectancy,
+    cdc.cdc_get_state_life_expectancy,
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,
@@ -115,6 +124,7 @@ for function in (
     census.census_search_variables,
     census.census_get_report_table,
     census.census_get_population,
+    census.census_get_small_areas,
     census.census_search_indicators,
     census.census_get_indicators,
     calc_difference_test,
@@ -153,8 +163,12 @@ for function in (
     ers.ers_search_farm_series,
     ers.ers_get_farm_finances,
     ers.ers_get_food_security,
+    fna.fna_get_snap,
+    fna.fna_get_snap_costs,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
+    phillyfed.phillyfed_get_payroll_revisions,
+    phillyfed.phillyfed_get_gdp_revisions,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
@@ -163,7 +177,7 @@ mcp.add_middleware(ClearErrorsMiddleware(names))
 mcp.add_transform(
     ToolSearch(
         always_visible=["plan_query"],
-        search_result_serializer=serialize_tools_for_output_markdown,
+        search_result_serializer=describe_tools,
     )
 )
 

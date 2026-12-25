@@ -713,15 +713,27 @@ def compare(
         same = True
     else:
         wrong_value = _mismatch(cited, figure, series, measure)
-        if wrong_value.check != "value" or not FIRST_RELEASE.search(question):
+        if (
+            wrong_value.check != "value"
+            or series.release
+            or not FIRST_RELEASE.search(question)
+        ):
             problem(*wrong_value)
     assert full is not None
-    if FIRST_RELEASE.search(question):
+    if series.release:
+        first = (series.first_releases or {}).get(period)
+        if first and first != series.release and FIRST_RELEASE.search(question):
+            note(
+                f"{period} was first published in {first}. This figure is from the later "
+                f"report of {series.release}."
+            )
+    elif FIRST_RELEASE.search(question):
         unsure = (
             "The question asks for the figure before revisions, and this check reads only "
             f"the current one, which {'agrees' if same else 'differs'}: "
             f"{_show_at(series, period, full, measure, cited.precision)}. Check the "
-            "first one with us_get_vintage."
+            "first one with us_get_vintage, or with phillyfed_get_payroll_revisions if "
+            "it is the national number of payroll jobs."
         )
     if same:
         unchecked = _unchecked(figure, series, show(full, measure))
@@ -783,6 +795,8 @@ def compare(
     newer = (
         latest
         if latest
+        # A past version is asked for by its date, not for being the newest.
+        and not series.release
         and period_end(period) == max(map(period_end, cited_periods))
         and period_end(latest) > period_end(period)
         else None

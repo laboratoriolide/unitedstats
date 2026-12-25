@@ -2,7 +2,7 @@ from typing import Literal
 
 from fastmcp.tools import tool
 
-from unitedstats.census import acs, population, trade, variables
+from unitedstats.census import acs, population, small_area, trade, variables
 from unitedstats.census import indicators as economic
 from unitedstats.census import report as reports
 from unitedstats.census.indicator_schemas import (
@@ -18,6 +18,8 @@ from unitedstats.census.schemas import (
     RankBy,
     Report,
     ReportTable,
+    SmallAreaMeasure,
+    SmallAreaResult,
     TradeResult,
     VariableSearchResult,
 )
@@ -146,6 +148,36 @@ async def census_get_population(
         lowest,
         min_population,
         vintage,
+    )
+
+
+@tool(annotations=READ_ONLY)
+async def census_get_small_areas(
+    geographies: list[str] | None = None,
+    years: list[int] | None = None,
+    measures: list[SmallAreaMeasure] | None = None,
+    rank_by: SmallAreaMeasure | None = None,
+    top: int | None = None,
+    lowest: bool = False,
+) -> SmallAreaResult:
+    """Get the poverty rate and median household income of any county, year by year.
+
+    These are Census's Small Area Income and Poverty Estimates (SAIPE), from a model.
+    They cover every county for single years since 2005, and Census recommends them for
+    counties. They are not the official poverty rate nor the ACS rate: name SAIPE.
+    `geographies` takes names ("Harris County, Texas", "Texas"), GEO_IDs, "all states",
+    "all counties" or "all counties in Texas"; the default is the United States. `years`
+    defaults to the latest. `measures` defaults to the poverty rate, the people in
+    poverty and median household income; there are also rates and numbers for those
+    under 18, school-age children (5 to 17, in families) and, for states only, those
+    under 5. `rank_by` orders the places in one year and keeps the first `top` (10);
+    `lowest` starts from the other end.
+    Keywords: county poverty rate, poorest county, richest county, highest poverty
+    counties, child poverty by county, income by county, small area estimates, SAIPE,
+    Title I school funding.
+    """
+    return await small_area.get_small_areas(
+        geographies or ["United States"], years, measures, rank_by, top, lowest
     )
 
 

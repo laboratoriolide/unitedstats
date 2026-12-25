@@ -1,7 +1,7 @@
 """The files Census overwrites with revisions: goods trade and the indicators.
 
-The ACS, income report and population files are not kept: each year has its own address, so a new
-year does not replace an old one.
+The ACS, income report, population and SAIPE files are not kept: each year has its own
+address, so a new year does not replace an old one.
 """
 
 from unitedstats.archive.model import ArchivedFile, Reading

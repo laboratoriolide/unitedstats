@@ -38,7 +38,8 @@ def _amount(text):
     return text and (float(text) if "." in text else int(text))
 
 
-# The declarations 4482 and 3355, and their amounts, are made up.
+# The declarations 4482 and 3355, and their amounts, are made up. The tool trims every
+# text, so some of 4482's end in a space.
 DISASTERS = [
     row
     | {
@@ -52,7 +53,7 @@ DISASTERS = [
 5000|2012-08-03|FREEDOM FIRE|Fire Management|OK|Oklahoma|Fire
 4827|2024-09-28|TROPICAL STORM HELENE|Major Disaster|NC|North Carolina|Tropical Storm
 4673|2022-09-29|HURRICANE IAN|Major Disaster|FL|Florida|Hurricane
-4482|2020-03-22|COVID-19 PANDEMIC|Major Disaster|CA|California|Biological
+4482|2020-03-22|COVID-19 PANDEMIC|Major Disaster |CA |California|Biological
 4339|2017-09-20|HURRICANE MARIA|Major Disaster|PR|Puerto Rico|Hurricane
 4337|2017-09-10|HURRICANE IRMA|Major Disaster|FL|Florida|Hurricane
 4332|2017-08-25|HURRICANE HARVEY|Major Disaster|TX|Texas|Hurricane
@@ -278,6 +279,7 @@ def script_rows(result, url, folder):
         ("fema_get_disaster_totals", {}),
         ("fema_get_disaster_totals", {"group_by": []}),
         ("fema_get_disaster_totals", {"group_by": ["state"], "states": ["pr", "TX"]}),
+        ("fema_get_disaster_totals", {"group_by": ["state"], "states": ["ca"]}),
         (
             "fema_get_disaster_totals",
             {"group_by": ["incident_type", "state", "year"], "start_year": 2000},
