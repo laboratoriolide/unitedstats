@@ -16,7 +16,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 
 | Tool | What it does |
 |---|---|
-| `plan_query` | Names the calls that answer a question, the mistakes to avoid, and what this server cannot answer yet. Takes English or Spanish |
+| `plan_query` | Names the calls that answer a question, the mistakes to avoid, and what this server cannot answer yet. Takes English or Spanish. When it recognizes nothing, it lists the tools whose descriptions come closest |
 | `search_tools` | Finds a tool from a plain description |
 | `call_tool` | Runs a tool |
 
@@ -236,7 +236,7 @@ The Census tools read public files and need no key.
 
 The official poverty rate, the Supplemental Poverty Measure and the ACS poverty rate are three measures. Every result of the poverty report says which one it is, and `check_answer` repeats it. The same goes for the uninsured: the report counts people without coverage for the whole year, the ACS those without it on the day of the interview.
 
-`census_get_small_areas` reads the [Small Area Income and Poverty Estimates (SAIPE)](https://www.census.gov/programs-surveys/saipe.html), a fourth measure. They come from a model that joins the ACS with tax returns, SNAP records and other data, so every county has a figure for a single year. [Census recommends](https://www.census.gov/topics/income-poverty/guidance/surveys-programs.html) them for counties, the ACS for states and the official rate for the nation. `plan_query` follows that, and uses SAIPE for states only in years before the ACS starts here.
+`census_get_small_areas` reads the [Small Area Income and Poverty Estimates (SAIPE)](https://www.census.gov/programs-surveys/saipe.html), a fourth measure. They come from a model that joins the ACS with tax returns, SNAP records and other data, so every county has a figure for a single year. [Census recommends](https://www.census.gov/topics/income-poverty/guidance/surveys-programs.html) them for counties, the ACS for states and the official rate for the nation. `plan_query` follows that, and uses SAIPE for states only for the poverty of children, or in years before the ACS starts here.
 
 - Each figure has a 90 percent confidence interval. Census gives [no general way](https://www.census.gov/programs-surveys/saipe/guidance/cautions.html) to test one county against another.
 - Years before 2005 use another survey, and Census advises against comparing 2004 with 2005, so they are left out.
@@ -562,7 +562,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
 3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/frb/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Say how its series are written in `SERIES_IDS`, and add one of each kind to `scripts/live_check_answers.py`. Until then `check_answer` lists the agency's figures as not checked.
-4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there. Add their Spanish words to `unitedstats/planner/spanish.py` and a question to `tests/test_spanish.py`, which fails until each topic has one.
+4. Add its topics to `unitedstats/planner/topics.py`, any everyday words for them to `wording.py`, and remove them from `NOT_COVERED` there. Add their Spanish words to `unitedstats/planner/spanish.py` and a question to `tests/test_spanish.py`, which fails until each topic has one.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`. Let its script builders take `pins`, as `unitedstats/fhfa/scripts.py` does, and add a case to `scripts/live_check_copies.py`; `tests/test_pins.py` fails until each file has one.
 6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
 7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
@@ -596,6 +596,8 @@ uv run python -m benchmark --wide live    # the figures too, from every agency n
 ```
 
 The `Live benchmark` workflow runs the second one and shows the table on its run page. It stops with an error if a figure is wrong or a tool does not answer. The plans known to fail are listed in `tests/test_benchmark.py`.
+
+`benchmark/fresh.py` holds 120 more questions that judge only the plan. They were written before any of them was run, because a question used to correct `plan_query` no longer says how it does with a new one. The first 60 scored 42 and were then corrected against. The other 60, never seen before those corrections, scored 37 after them and 33 on the code before them. So about four in ten new wordings were still missed, and `plan_query` now names the closest tools when it recognizes none. To measure it again, write new questions.
 
 CI runs the saved version of the first ten, and the plans of the rest, in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
 
