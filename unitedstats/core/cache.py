@@ -6,8 +6,18 @@ It holds everything the server keeps, so its size limit bounds the server's memo
 import sys
 import time
 from collections import OrderedDict
+from collections.abc import Callable, Coroutine
+from datetime import UTC, datetime, timedelta
+from datetime import time as Clock
 from typing import Any, NamedTuple
+from zoneinfo import ZoneInfo
 
+from unitedstats.core.shared import once
+
+KEEP_SECONDS = 6 * 60 * 60
+EASTERN = ZoneInfo("America/New_York")
+# Agencies put some files up a little after the hour they announce.
+LATE = timedelta(minutes=5)
 MAX_ENTRIES = 2_000
 # Items of a long container that are measured. The rest are assumed to be like them.
 SAMPLE = 30
@@ -80,7 +90,7 @@ def put(key: str, value: Any, ttl_seconds: float) -> None:
     global _total
     if key in _store:
         _drop(key)
-    size = approximate_size(value)
+    size = approximate_size(value) + sys.getsizeof(key)
     if size > _max_bytes:
         return
     now = time.monotonic()
@@ -91,6 +101,42 @@ def put(key: str, value: Any, ttl_seconds: float) -> None:
         _drop(next(iter(_store)))
     _store[key] = Entry(now + ttl_seconds, value, size)
     _total += size
+
+
+async def load[T](
+    key: str, make: Callable[[], Coroutine[Any, Any, T]], ttl_seconds: float
+) -> tuple[T, bool]:
+    """What is kept under `key`, made now if need be, and whether it was there.
+
+    Callers who ask while it is being made wait for it, so a large file is downloaded
+    and read once. If that fails, they all get the error and nothing is kept.
+    """
+    kept: T | None = get(key)
+    if kept is not None:
+        return kept, True
+
+    async def fill() -> T:
+        value = await make()
+        put(key, value, ttl_seconds)
+        return value
+
+    return await once(("cache", key), fill), False
+
+
+def until_release(*times: Clock) -> float:
+    """Seconds to keep a figure: 6 hours, or until its agency's next usual release.
+
+    `times` are the hours of release on working days, in US Eastern time.
+    """
+    now = datetime.now(UTC)
+    today = now.astimezone(EASTERN).date()
+    waits = [
+        datetime.combine(day, at, EASTERN) + LATE - now
+        for day in (today, today + timedelta(days=1))
+        if day.weekday() < 5
+        for at in times
+    ]
+    return min([KEEP_SECONDS, *(w.total_seconds() for w in waits if w > timedelta())])
 
 
 def clear() -> None:

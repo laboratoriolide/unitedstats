@@ -1,10 +1,11 @@
+from datetime import time
 from typing import Literal, NamedTuple
 
 # One file with every index and place. FHFA replaces it at each monthly release.
 FILE = "https://www.fhfa.gov/hpi/download/monthly/hpi_master.csv"
 PAGE = "https://www.fhfa.gov/data/hpi/datasets"
-# FHFA publishes once a month, at 9:00 a.m. ET.
-CACHE_SECONDS = 6 * 60 * 60
+# FHFA publishes once a month, at 9:00 a.m. Eastern (fhfa.gov/faqs/hpi, read 2026-12-25).
+RELEASE_TIME = time(9)
 
 IndexName = Literal["purchase-only", "all-transactions", "expanded-data"]
 Frequency = Literal["monthly", "quarterly"]

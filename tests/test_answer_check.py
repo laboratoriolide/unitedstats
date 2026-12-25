@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from unitedstats.answer_check.schemas import CitedFigure
 from unitedstats.answer_check.tools import check_answer
-from unitedstats.bls import checks, client
+from unitedstats.bls import client
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, UpstreamUnavailable
 from unitedstats.server import mcp
@@ -236,9 +236,10 @@ def test_calls_are_few(bls):
         {"series_id": "LNU04000000", **figure},
     )
     assert len(bls) == 1
-    # A request without a key may span ten years.
-    assert checks.windows({1994, 1995, 2025, 2026}, 10) == [(1994, 1995), (2025, 2026)]
-    assert checks.windows({2016, 2017, 2026}, 10) == [(2016, 2017), (2026, 2026)]
+    # What bls_get_series brought serves the check, for other periods too.
+    asyncio.run(client.get_series(["LNU04000000", "CES0000000001"]))
+    one("LNS14000000", "4.0", period="2021-01")
+    assert len(bls) == 1
 
 
 def test_bad_input():

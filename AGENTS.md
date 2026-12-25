@@ -16,10 +16,10 @@ For people and AI agents who change this repository. The [README](README.md) say
 
 ## Rules
 
-- **Download only with `core/http.py`.** It retries, sends equal requests once, pauses a site that keeps failing, and refuses a file too large for memory. A bare `httpx` call has none of this.
-- **Keep data only with `core/cache.py`.** Its limit bounds the server's memory. Do not change a value you got from it: other callers hold the same object.
+- **Download only with `core/http.py`.** It retries, sends equal requests once, pauses a site that keeps failing, and refuses a file too large for memory. A bare `httpx` call has none of this. Run downloads that do not depend on each other with `together` in `core/shared.py`, which keeps them to four at once.
+- **Keep data only with `core/cache.py`.** Its limit bounds the server's memory. `cache.load` downloads and parses once for everyone who asks meanwhile, and `cache.until_release` drops a figure when the agency publishes the next. Do not change a value you got from it: other callers hold the same object.
 - **Parse large files with `asyncio.to_thread`.** Otherwise everyone waits while one file is read.
-- **Return a typed model with `Provenance` and a citation.** Raise the errors in `core/errors.py`; never return an error as a result.
+- **Return a typed model, with `Provenance` and a citation when it has figures.** Raise the errors in `core/errors.py`; never return an error as a result.
 - **Never put a key or an address that holds one in an error or a log.**
 - **Every tool only reads.** Mark it `readOnlyHint`. The web server runs all tools for strangers, so none may write files there or run code. `export_excel` is the one exception: it saves a file, in local use only and only in the folder the user chose.
 - **Never loop over what a caller sent without a limit.** One long loop stops the server for everyone, and the time limit cannot end it. `core/arguments.py` limits text, lists and years for every tool. Loop over what the file has, not over the range asked for.

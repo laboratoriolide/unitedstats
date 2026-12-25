@@ -13,7 +13,7 @@ import pytest
 
 from unitedstats.bls import constants
 from unitedstats.core.errors import InvalidInput
-from unitedstats.reproduce.tools import reproduce_code
+from unitedstats.reproduce.tools import BUILDERS, reproduce_code
 
 IDS = ["LNS14000000", "CUSR0000SA0"]
 SAVE = {
@@ -105,7 +105,7 @@ def test_series_script_runs(language, fake_bls, tmp_path):
     ]
     assert rows[0]["preliminary"].lower() == "true"
     assert (rows[1]["value"], rows[1]["preliminary"].lower()) == ("NA", "false")
-    assert (tmp_path / "data/raw/bls_2.json").exists()
+    assert (tmp_path / "data/raw/bls_get_series/bls_2.json").exists()
 
 
 @pytest.mark.parametrize("language", ["python", "r"])
@@ -115,6 +115,130 @@ def test_latest_script_keeps_one_row(language, fake_bls, tmp_path):
     rows = run_script(result, language, url, tmp_path)
     assert received[0]["seriesid"] == IDS[:1]
     assert [r["period"] for r in rows] == ["M11"]
+
+
+REQUIRED = {
+    "bls_get_series": {"series_ids": ["CES0000000001", "XYZ123"]},
+    "bls_get_latest": {"series_ids": ["LNU04000000"]},
+    "census_get_trade": {"partners": ["Ecuador"]},
+    "census_get_acs": {"variables": ["B19013_001"], "years": [2023, 2024]},
+    "census_get_indicators": {"indicators": ["MARTS/44X72/SM/US/SA"]},
+    "census_get_population": {"years": [2020], "vintage": 2024},
+    "nyfed_get_rates": {"rates": ["SOFR", "SOFRINDEX"]},
+    "usaspending_rank_awards": {"by": "state"},
+    "fhfa_get_house_prices": {"places": ["TX"]},
+    "fdic_get_bank_financials": {"certs": [628]},
+    "fdic_get_local_deposits": {"state": "TX"},
+    "frb_get_series": {"series_names": ["IP.B50001.S"]},
+    "dhs_get_immigration": {"measure": "naturalizations"},
+    "irs_get_state_income": {"years": [2023]},
+    "irs_get_state_migration": {"years": [2024]},
+    "irs_get_migration_flows": {"state": "TX", "years": [2024]},
+    "ers_get_food_price_forecasts": {"item": "All food", "year": 2025},
+    "ers_get_farm_finances": {"series_ids": ["FIANTFI--P"]},
+    "noaa_get_climate": {"places": ["TX"]},
+    "calc_real_values": {
+        "source": "bls",
+        "series_id": "CES0500000003",
+        "periods": ["2025", "2026-11"],
+    },
+    "calc_per_person": {
+        "source": "treasury",
+        "series_id": "budget/deficit",
+        "periods": ["FY2026"],
+        "vintage": 2026,
+    },
+    "calc_acs_total": {
+        "variables": ["B19001_002", "B19001_003"],
+        "geographies": ["TX"],
+        "year": 2024,
+    },
+}
+
+
+def header(tool, language="python", **arguments):
+    """The comments before the code, joined into one line."""
+    code = reproduce_code(tool, arguments, language).scripts[0].code
+    lines = code.partition("\n\n")[0].splitlines()
+    assert all(line.startswith("#") for line in lines), lines
+    return " ".join(" ".join(line.lstrip("# ") for line in lines).split())
+
+
+@pytest.mark.parametrize("language", ["python", "r"])
+@pytest.mark.parametrize("tool", BUILDERS)
+def test_every_script_says_its_packages_and_units(tool, language):
+    arguments = REQUIRED.get(tool, {})
+    text = header(tool, language, **arguments)
+    script = reproduce_code(tool, arguments, language).scripts[0]
+    assert "- Units" in text
+    assert "install" in text and all(name in text for name in script.packages)
+    # Two tools never write the same raw file.
+    assert script.code.count("data/raw") == script.code.count(f"data/raw/{tool}") > 0
+
+
+@pytest.mark.parametrize(
+    "tool, arguments, warning",
+    [
+        ("cdc_get_birth_death_counts", {"states": ["New York"]}, "New York City"),
+        ("cdc_get_deaths", {"states": ["New York"]}, "leaves out New York City"),
+        ("usaspending_get_awards", {"end_year": 2012}, "flood insurance"),
+        ("usaspending_get_awards", {"state": "TX"}, "Medicare"),
+        ("usaspending_rank_awards", {"by": "state"}, "Medicare"),
+        (
+            "bls_get_series",
+            {"series_ids": ["CES0000000001"]},
+            "Thousands of persons, seasonally adjusted",
+        ),
+        (
+            "bls_get_latest",
+            {"series_ids": ["LNU04000000"]},
+            "Percent, not seasonally adjusted",
+        ),
+        ("bls_get_latest", {"series_ids": ["XYZ123"]}, "does not know them"),
+        (
+            "fhfa_get_house_prices",
+            {"places": ["TX"], "seasonally_adjusted": False},
+            "not seasonally adjusted",
+        ),
+        (
+            "census_get_indicators",
+            {"indicators": ["MARTS/44X72/SM/US/SA"]},
+            "MARTS: the newest period is advance. Census revises it",
+        ),
+        ("frb_get_series", {"series_names": ["DTCTL.M"]}, "months are preliminary"),
+    ],
+)
+def test_scripts_keep_the_warnings_of_the_tool(tool, arguments, warning):
+    assert warning in header(tool, **arguments)
+
+
+def test_warnings_that_do_not_apply_are_left_out():
+    assert "New York" not in header("cdc_get_birth_death_counts", states=["Texas"])
+    assert "flood" not in header("usaspending_get_awards", start_year=2020)
+    assert "preliminary" not in header("frb_get_series", series_names=["RIFSPFF_N.M"])
+    assert "revises" not in header(
+        "census_get_indicators", indicators=["HV/RATE/HOR/US/NSA"]
+    )
+
+
+def test_text_of_the_caller_stays_in_the_comment():
+    header("ers_get_food_price_forecasts", item="x\nimport os", year=2025)
+
+
+@pytest.mark.parametrize(
+    "name", ["mcp__unitedstats__bls_get_series", "UnitedStats:bls_get_series"]
+)
+def test_prefixes_that_call_tool_accepts(name):
+    assert reproduce_code(name, {"series_ids": IDS}).tool == "bls_get_series"
+
+
+def test_the_tools_without_a_script_are_named():
+    for tool in (
+        "census_get_report_table",
+        "nyfed_get_target_changes",
+        "us_get_vintage",
+    ):
+        assert tool not in BUILDERS and tool in reproduce_code.__doc__
 
 
 def test_bad_requests():

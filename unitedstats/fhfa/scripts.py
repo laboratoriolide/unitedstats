@@ -31,8 +31,9 @@ from unitedstats.fhfa.constants import (
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
 STRICT = ConfigDict(extra="forbid")
-# Letters and the punctuation of place names. No quotes, backslashes or line breaks.
-PLACE = re.compile(r"[\w .,()/&-]{1,100}")
+# Letters and the punctuation of place names, such as "Coeur d'Alene, ID". The code
+# writes them between double quotes, so none of these can end the text.
+PLACE = re.compile(r"[\w .,()/&'-]{1,100}")
 
 PYTHON = """\
 {header}
@@ -230,7 +231,12 @@ def _scripts(
             Script(language="python", code=python, packages=["polars"]),
             Script(language="r", code=r, packages=["dplyr", "httr2"]),
         ],
-        notes=[COMPUTED, constants.NOTICE],
+        notes=[
+            "Units: an index with a base period of 100, not a price. Changes in percent.",
+            *([] if adjusted else ["The figures are not seasonally adjusted."]),
+            COMPUTED,
+            constants.NOTICE,
+        ],
     )
 
 

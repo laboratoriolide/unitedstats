@@ -90,6 +90,25 @@ async def check_answer_problems() -> list[str]:
     return ["check_answer gave an unexpected verdict"]
 
 
+def title_problems(newest: dict[str, float]) -> list[str]:
+    """Titles on the wrong series, by what has to hold between their values."""
+    participation = newest["Labor force participation rate, 16 years and over"]
+    employed = newest["Employment-population ratio, 16 years and over"]
+    unemployed = newest["Unemployment rate, 16 years and over"]
+    problems = []
+    # 61.8, 59.3 and 4.0 in November 2026. Each is rounded to a tenth.
+    if abs(participation * (1 - unemployed / 100) - employed) > 0.15:
+        problems.append("participation, employment and unemployment do not agree")
+    # 5,365 and 1,567 thousand in October 2026. Only in the spring of 2020 did
+    # employers lay off more people than they hired.
+    if (
+        newest["Hires, total nonfarm"]
+        <= newest["Layoffs and discharges, total nonfarm"]
+    ):
+        problems.append("there are fewer hires than layoffs")
+    return problems
+
+
 async def main() -> None:
     ids = list(BY_ID)
     full = await client.get_series(ids)
@@ -101,6 +120,14 @@ async def main() -> None:
         values[series.series_id] = newest.value
         print(series.series_id, newest.period, newest.value, series.title)
     problems = [f"no data for {s}" for s in ids if s not in values]
+    problems += title_problems(
+        {
+            series.title: series.observations[0].value
+            for series in latest.series
+            # The CPI and the unemployment rate have the same title unadjusted.
+            if BY_ID[series.series_id].seasonally_adjusted
+        }
+    )
     built = await client.get_series(BUILT)
     print("Warnings:", built.warnings)
     for series in built.series:

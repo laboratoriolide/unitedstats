@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "unitedstats-mcp"
 version = "0.0.1.dev1"
-description = "US official statistics for MCP clients, cited. Early development: Bureau of Labor Statistics, Census Bureau and New York Fed rates."
+description = "US official statistics for MCP clients, cited: jobs, prices, population, trade, health, budget, banks, taxes, climate and more, read from federal agencies and the New York Fed. Early development."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
@@ -19,9 +19,9 @@ dependencies = [
     "openpyxl>=3.1",
     "pydantic>=2.12",
     "starlette>=1.0",
+    # Windows and some small images have no time zones of their own.
+    "tzdata>=2025.2",
     "uvicorn>=0.40",
-    # Windows has no time zones of its own.
-    "tzdata; sys_platform == 'win32'",
 ]
 
 [project.scripts]

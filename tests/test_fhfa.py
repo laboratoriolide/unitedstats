@@ -62,6 +62,7 @@ CONTENT = (
     + quarters(200, 3, "purchase-only", STATE, "Texas", "TX", "distress-free")
     + quarters(100, 4, "purchase-only", METRO, "Austin-Round Rock, TX", "12420")
     + quarters(100, 1, "all-transactions", METRO, "Abilene, TX", "10180")
+    + quarters(150, 2, "all-transactions", METRO, "Coeur d'Alene, ID", "17660")
     + "traditional,all-transactions,quarterly,MSA,"
     + '"Abilene, TX",10180,1975,1,-,,-,\n'
     # FHFA warns about single quarters, not about a whole series.
@@ -226,6 +227,10 @@ CASES = [
     (
         "fhfa_get_house_prices",
         {"places": ["10540"], "index": "all-transactions", "start": "1980"},
+    ),
+    (
+        "fhfa_get_house_prices",
+        {"places": ["Coeur d'Alene, ID"], "index": "all-transactions"},
     ),
     ("fhfa_rank_house_prices", {}),
     (

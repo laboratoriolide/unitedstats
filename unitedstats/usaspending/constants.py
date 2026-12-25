@@ -48,7 +48,8 @@ PAGE = "https://www.usaspending.gov/search"
 # The search endpoints refuse dates before 2007-10-01.
 FIRST_YEAR = 2008
 # A query over every year took 30 seconds on 2026-12-24.
-TIMEOUT = 120.0
+# Under the 120 seconds of a tool, so that the error can say what failed.
+TIMEOUT = 100.0
 # The site loads new records every night.
 CACHE_SECONDS = 6 * 60 * 60
 # The most rows spending_by_category sends in one page.

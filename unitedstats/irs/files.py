@@ -5,18 +5,17 @@ import csv
 import io
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 from typing import NamedTuple
 
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
 from unitedstats.core.http import get_file
 from unitedstats.core.models import Provenance
+from unitedstats.core.shared import together
 from unitedstats.irs import constants
 from unitedstats.irs.constants import FIPS_TO_POSTAL, STATES
 from unitedstats.irs.schemas import Flow
-
-# Downloads at the same time.
-PARALLEL = 4
 
 
 class Loaded[T](NamedTuple):
@@ -36,27 +35,20 @@ class Loaded[T](NamedTuple):
 
 
 async def load[T](url: str, parse: Callable[[bytes], T]) -> Loaded[T]:
-    hit = cache.get(url)
-    if hit is not None:
-        value, when = hit
-        return Loaded(value, url, when, True)
-    download = await get_file(url)
-    try:
-        value = parse(download.content)
-    except (LookupError, TypeError, ValueError) as exc:
-        raise UpstreamError(f"{url} is not laid out as expected: {exc}") from exc
-    cache.put(url, (value, download.retrieved_at), constants.CACHE_SECONDS)
-    return Loaded(value, url, download.retrieved_at, False)
+    async def read() -> tuple[T, datetime]:
+        download = await get_file(url)
+        try:
+            value = await asyncio.to_thread(parse, download.content)
+        except (LookupError, TypeError, ValueError) as exc:
+            raise UpstreamError(f"{url} is not laid out as expected: {exc}") from exc
+        return value, download.retrieved_at
+
+    (value, when), cached = await cache.load(url, read, constants.CACHE_SECONDS)
+    return Loaded(value, url, when, cached)
 
 
 async def load_all[T](urls: list[str], parse: Callable[[bytes], T]) -> list[Loaded[T]]:
-    gate = asyncio.Semaphore(PARALLEL)
-
-    async def one(url: str) -> Loaded[T]:
-        async with gate:
-            return await load(url, parse)
-
-    return list(await asyncio.gather(*map(one, urls)))
+    return await together([partial(load, url, parse) for url in urls])
 
 
 async def newest[T](

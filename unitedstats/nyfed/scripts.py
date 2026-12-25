@@ -173,6 +173,7 @@ def rates_scripts(
             ),
         ],
         notes=[
+            *(f"Units of {n}, {RATES[n].title}: {RATES[n].units}." for n in names),
             constants.NOTICE.format(names=", ".join(names)),
             (
                 "The scripts leave out percentiles, revision marks and footnotes. They "

@@ -156,6 +156,17 @@ def _bls_code(period: str) -> str:
     return f"{year}-{'S' if kind == 'H' else kind}{number:02d}"
 
 
+def windows(years: set[int], max_years: int) -> list[tuple[int, int]]:
+    """The fewest (first year, last year) requests that cover the years."""
+    found: list[tuple[int, int]] = []
+    for year in sorted(years):
+        if found and year - found[-1][0] < max_years:
+            found[-1] = (found[-1][0], year)
+        else:
+            found.append((year, year))
+    return found
+
+
 def _bls_parts(
     series_ids: list[str], periods: list[str], python: str = "", r: str = ""
 ) -> list[Part]:
@@ -168,7 +179,7 @@ def _bls_parts(
             BLS_PYTHON,
             BLS_R,
         )
-        for first, last in bls.windows(years, V2.max_years)
+        for first, last in windows(years, V2.max_years)
     ]
     last = found[-1]
     found[-1] = last._replace(python=last.python + python, r=last.r + r)
