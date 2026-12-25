@@ -237,12 +237,12 @@ def test_poverty_plans():
          ["Harris County, Texas", "Travis County, Texas"]),
         ("Is household income higher in Cook County, Illinois or Harris County, Texas?",
          ["Cook County, Illinois", "Harris County, Texas"]),
-        ("Which counties in Texas have the most poverty?", ["all counties in Texas"]),
-        ("¿Qué condado de Texas tiene más pobreza?", ["all counties in Texas"]),
     ],
 )  # fmt: skip
 def test_counties_are_compared_in_the_five_year_acs(question, places):
-    calls = arguments(question)
+    # SAIPE, which comes after, has no way to test one county against another.
+    calls = [call for call in arguments(question) if "dataset" in call]
+    assert calls[0] == arguments(question)[0]
     assert [p for call in calls for p in call["geographies"]] == places
     assert {call["dataset"] for call in calls} == {"5-year"}
 

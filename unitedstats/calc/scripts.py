@@ -20,11 +20,12 @@ from unitedstats.bls.constants import V2
 from unitedstats.bls.scripts import series_scripts
 from unitedstats.calc import prices, survey
 from unitedstats.calc.adjust import MAX_PERIODS, NATION, price_months, scale
-from unitedstats.census import acs, constants, population, trade
+from unitedstats.census import acs, constants, population, small_area, trade
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.census.questions import states
 from unitedstats.census.schemas import Dataset
 from unitedstats.census.scripts import acs_code, trade_scripts
+from unitedstats.census.small_area_scripts import small_area_scripts
 from unitedstats.core.errors import InvalidInput
 from unitedstats.fhfa.client import uses_adjusted
 from unitedstats.fhfa.constants import INDEXES, IndexName
@@ -36,7 +37,7 @@ from unitedstats.usaspending import places
 from unitedstats.usaspending.scripts import awards_scripts
 
 STRICT = ConfigDict(extra="forbid")
-SOURCES = "bls, census (acs1, acs5, trade, population), treasury (debt, budget, interest), fhfa and usaspending"
+SOURCES = "bls, census (acs1, acs5, trade, population, saipe), treasury (debt, budget, interest), fhfa and usaspending"
 ROW = "# " + "=" * 70
 
 
@@ -294,6 +295,15 @@ def _census(series_id: str, periods: list[str], vintage: int | None) -> Source:
         )
         names = {p: p for p in periods}
         return Source([_pick(title, code, names, "year", field)], "People", None, place)
+    if kind == "saipe":
+        field, place = split_id(rest, 2, "'saipe/median_household_income/Texas'")
+        measure = small_area.BY_NAME[pick(field, small_area.BY_NAME, "SAIPE measure")]
+        _by_kind(periods, "A", "SAIPE")
+        code = small_area_scripts([place], sorted(set(years)), [measure])
+        names = {p: p for p in periods}
+        units = small_area.MEASURES[measure].units
+        part = _pick(title, code, names, "year", "estimate")
+        return Source([part], units, None, place)
     raise InvalidInput(f"There is no script for {series_id!r}. There is for {SOURCES}.")
 
 

@@ -5,14 +5,22 @@ from collections.abc import Awaitable, Callable
 from typing import Literal
 
 from unitedstats.answer_check.periods import parts
-from unitedstats.answer_check.reading import read_each, split_id
+from unitedstats.answer_check.reading import pick, read_each, split_id
 from unitedstats.answer_check.schemas import (
     Reading,
     ReadObservation,
     ReadSeries,
     Wanted,
 )
-from unitedstats.census import acs, constants, indicators, population, report, trade
+from unitedstats.census import (
+    acs,
+    constants,
+    indicators,
+    population,
+    report,
+    small_area,
+    trade,
+)
 from unitedstats.census.questions import states
 from unitedstats.census.schemas import Dataset, Report, ReportRow
 from unitedstats.core.errors import InvalidInput, NotFound
@@ -120,6 +128,41 @@ async def _population(rest: str, wanted: Wanted) -> Read:
         },
         units="Percent" if field == "percent_change" else "People",
         place=found.geography,
+    )
+    return series, result.provenance
+
+
+async def _small_area(rest: str, wanted: Wanted) -> Read:
+    name, place = split_id(rest, 2, "'saipe/poverty_rate/Harris County, Texas'")
+    measure = small_area.BY_NAME[pick(name, small_area.BY_NAME, "SAIPE measure")]
+    newest = await small_area.latest_year()
+    years = {newest}
+    for period in wanted.periods:
+        year = parts(period).year
+        years |= {year, year - 1} if wanted.changes else {year}
+    covered = [y for y in years if small_area.FIRST_YEAR <= y <= newest]
+    result = await small_area.get_small_areas([place], covered, [measure])
+    if len(result.places) != 1:
+        raise InvalidInput(f"Name one place, not {place!r}.")
+    found = result.places[0]
+    note = (
+        small_area.NOT_THE_OTHER_MEDIANS
+        if measure == "median_household_income"
+        else small_area.NOT_THE_OFFICIAL_RATE
+    )
+    series = ReadSeries(
+        {
+            str(o.year): ReadObservation(
+                o.estimate,
+                margin_of_error=round(o.high - o.estimate, 1)
+                if o.high is not None and o.estimate is not None
+                else None,
+            )
+            for o in found.estimates
+        },
+        units=small_area.MEASURES[measure].units,
+        place=found.geography,
+        note=note,
     )
     return series, result.provenance
 
@@ -307,6 +350,7 @@ KINDS: dict[str, Callable[[str, Wanted], Awaitable[Read]]] = {
     "poverty": lambda rest, wanted: _report(rest, wanted, "poverty"),
     "health-insurance": lambda rest, wanted: _report(rest, wanted, "health_insurance"),
     "indicator": _indicator,
+    "saipe": _small_area,
 }
 
 

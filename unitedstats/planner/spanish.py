@@ -21,6 +21,8 @@ estadounidense | American
 que estados | which states
 estado mas pobre | poorest state
 estado mas rico | richest state
+condado mas pobre | poorest county
+condado mas rico | richest county
 que (?:condado) | which county
 que condados | which counties
 que (?:pais) | which country

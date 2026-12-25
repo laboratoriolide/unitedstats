@@ -452,6 +452,11 @@ def _check_total(found: Input) -> None:
             "For the ACS use calc_acs_total, with B01003_001 (total population) in "
             "of_variables. It divides by the same survey and keeps the margin of error."
         )
+    if series_id.lower().startswith("saipe/"):
+        raise InvalidInput(
+            "SAIPE publishes the poverty rate itself, over the people whose poverty "
+            "status is known. Take it from census_get_small_areas."
+        )
     if (
         (units and NOT_A_TOTAL.search(units))
         or "/average/" in series_id.lower()

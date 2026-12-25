@@ -21,6 +21,8 @@ from unitedstats.census.population import COUNTY_KNOWN_YEAR
 from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
 from unitedstats.census.population import KNOWN_YEAR as POPULATION_KNOWN_YEAR
 from unitedstats.census.questions import Unit
+from unitedstats.census.small_area import FIRST_YEAR as SMALL_AREA_FIRST_YEAR
+from unitedstats.census.small_area import KNOWN_YEAR as SMALL_AREA_KNOWN_YEAR
 from unitedstats.dhs.constants import DEMONYMS, EDITION
 from unitedstats.fdic.constants import FIRST_YEAR as BANKS_FIRST_YEAR
 from unitedstats.irs.constants import (
@@ -85,6 +87,9 @@ ACS = Source("census_get_acs", ACS_FIRST_YEAR, REPORT_YEAR)
 INCOME_REPORT = Source("census_get_report_table", 1967, REPORT_YEAR)
 POPULATION = Source(
     "census_get_population", POPULATION_FIRST_YEAR, POPULATION_KNOWN_YEAR
+)
+SMALL_AREAS = Source(
+    "census_get_small_areas", SMALL_AREA_FIRST_YEAR, SMALL_AREA_KNOWN_YEAR
 )
 DISASTERS = Source("The FEMA tools", 1953)
 TAX_RETURNS = Source("irs_get_state_income", INCOME_FIRST_YEAR, INCOME_KNOWN_YEAR)
@@ -326,6 +331,85 @@ def _acs_share(
     return (PlanStep("calc_acs_total", purpose, arguments, survey.note),)
 
 
+# "The lowest poverty rate" and "the poorest county" are at opposite ends.
+LOW = re.compile(r"\b(?:lowest|least|smallest|fewest)\b")
+POOR = re.compile(r"\b(?:poor|poorest)\b")
+RICH = re.compile(r"\b(?:rich|richest|wealthiest)\b")
+SUPERLATIVE = re.compile(
+    r"\b(?:(?:high|low|poor|rich|wealthi|larg|bigg|small|few)est|most|least)\b"
+)
+
+
+def _small_areas(measure: str, question: str) -> tuple[PlanStep, ...]:
+    """SAIPE, for counties in any year and for states before the ACS starts here."""
+    text = question.lower()
+    income = measure == "median_household_income"
+    counties, states = questions.counties(question), questions.states_alone(question)
+    purpose = (
+        "SAIPE, the estimate Census recommends for counties, from a model. Name it: it "
+        f"is not the {'ACS median' if income else 'official rate nor the ACS rate'}"
+    )
+    if counties:
+        when, note = SMALL_AREAS.years(question)
+        places = {"geographies": [*counties, *states], "measures": [measure]}
+        return (PlanStep("census_get_small_areas", purpose, places | when, note),)
+    if questions.cities(question):
+        return ()
+    if questions.names_level(question, "county"):
+        groups = [f"all counties in {state}" for state in states]
+        when, note = SMALL_AREAS.one_year(question)
+        arguments: dict[str, Any] = {"geographies": groups or ["all counties"]}
+        leads = questions.asks_which(question, "county") or SUPERLATIVE.search(text)
+        if len(groups) == 1 and not leads:
+            arguments["measures"] = [measure]
+        else:
+            arguments["rank_by"] = measure
+            if LOW.search(text) or (POOR if income else RICH).search(text):
+                arguments["lowest"] = True
+            if not leads:
+                note += (
+                    " There are over 3,000 counties, so the step lists the first ten. "
+                    "For all of them, ask for one state at a time."
+                )
+        step = PlanStep("census_get_small_areas", purpose, arguments | when)
+        return (step._replace(note=note.strip()),)
+    asked = questions.period(question)
+    each = questions.asks_which(question, "state") or questions.asks_each_state(
+        question
+    )
+    if not asked or not (states or each):
+        return ()
+    when, note = SMALL_AREAS.years(question)
+    if not when or when["years"][0] >= ACS_FIRST_YEAR:
+        return ()
+    return (
+        PlanStep(
+            "census_get_small_areas",
+            "SAIPE, from a model, for the years before the ACS starts here. Name it, "
+            "and do not join its figures with those of the ACS in one series",
+            {"geographies": ["all states"] if each else states, "measures": [measure]}
+            | when,
+            note,
+        ),
+    )
+
+
+def _with_small_areas(
+    small: tuple[PlanStep, ...], survey: tuple[PlanStep, ...]
+) -> tuple[PlanStep, ...]:
+    """Both sources, with the one that answers best first."""
+    if not small:
+        return survey
+    places = small[0].arguments["geographies"]
+    years = small[0].arguments.get("years")
+    if places[0].startswith("all counties") or years and years[-1] < ACS_FIRST_YEAR:
+        # The ACS has one state's counties at a time, and nothing for those years.
+        return small
+    several = len(places) > 1 and not (years and years[0] < ACS_FIRST_YEAR)
+    # Only the ACS has a way to test one county against another.
+    return (*survey, *small) if several else (*small, *survey)
+
+
 def _household_income(question: str) -> tuple[PlanStep, ...]:
     if re.search(r"\b(gini|inequality)\b", question.lower()):
         purpose = "The Gini index, income shares and percentiles since 1967"
@@ -335,8 +419,9 @@ def _household_income(question: str) -> tuple[PlanStep, ...]:
         ["B19013_001"],
         question,
     )
-    if survey.arguments["geographies"] != ["United States"]:
-        return (survey,)
+    small = _small_areas("median_household_income", question)
+    if small or survey.arguments["geographies"] != ["United States"]:
+        return _with_small_areas(small, (survey,))
     # Table 1 holds the last two years, table 2 every year since 1967.
     report = PlanStep(
         "census_get_report_table",
@@ -381,7 +466,16 @@ def _poverty(question: str) -> tuple[PlanStep, ...]:
         lines = POVERTY_REPORT._replace(first=REPORT_YEAR - 1)
         table = 11 if supplemental else 10
         return (_report_step(lines, f"{purpose}, in dollars", table, question),)
+    number = re.search(r"\b(?:how many|number of|most people|fewest people)\b", text)
+    measure = (
+        ("children_in_poverty" if number else "child_poverty_rate")
+        if children
+        else ("people_in_poverty" if number else "poverty_rate")
+    )
+    small = () if supplemental else _small_areas(measure, question)
     places = questions.survey_places(question)
+    if small and not places:
+        return small
     if places:
         rates = _acs_share(
             "ACS: people in poverty (B17001_002) among those whose poverty status is "
@@ -407,12 +501,12 @@ def _poverty(question: str) -> tuple[PlanStep, ...]:
             places[0] if len(places) == 1 and places != ["all states"] else None,
         )
         if not {*places} <= {*STATE_FIPS, "all states"}:
-            return rates
+            return _with_small_areas(small, rates)
         if supplemental:
             return (average, *rates)
         # An average of three years does not answer for one, nor compare states.
         one = len(places) == 1 and not questions.period(question)
-        return (*rates, average) if one else rates
+        return (*rates, average) if one else _with_small_areas(small, rates)
     history = _before_report(question)
     age = "Under 18" if children else None
     official = _report_step(
@@ -2000,6 +2094,11 @@ TOPICS = (
                 "Compare years within one table of the income report, whose dollars are "
                 "adjusted to one year. Each ACS year is in its own dollars."
             ),
+            (
+                "For counties, Census recommends its SAIPE estimates "
+                "(census_get_small_areas), which come from a model. They are a third "
+                "median, in the dollars of each year."
+            ),
         ),
         _household_income,
         asks=said(wording.RICHER_PLACE),
@@ -2010,7 +2109,7 @@ TOPICS = (
         (),
         (
             (
-                "There are three measures. The official rate and the Supplemental "
+                "There are several measures. The official rate and the Supplemental "
                 "Poverty Measure (SPM) come from the yearly poverty report, and the ACS "
                 "rate from a larger survey. Name the measure beside each figure, and "
                 "never compare one with another."
@@ -2021,10 +2120,10 @@ TOPICS = (
                 "with its margin of error."
             ),
             (
-                "For counties, the ACS covers five years at a time and one state per "
-                "call. Census recommends its SAIPE estimates for small counties, which "
-                "this server does not have: "
-                "https://www.census.gov/programs-surveys/saipe.html"
+                "For counties, Census recommends its SAIPE estimates "
+                "(census_get_small_areas): every county, for single years since 2005. "
+                "They come from a model and are a fourth measure. The ACS covers five "
+                "years at a time for most counties."
             ),
             (
                 "Compare rates, not numbers of poor people, unless the question asks for "
