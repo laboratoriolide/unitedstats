@@ -9,10 +9,10 @@ HEADER = (
     'xmlns:common="http://www.SDMX.org/resources/SDMXML/schemas/v1_0/common" '
     'xmlns:frb="http://www.federalreserve.gov/structure/compact/common">'
 )
-FREQUENCY = {"M": "129", "Q": "162", "A": "203"}
+FREQUENCY = {"M": "129", "Q": "162", "A": "203", "B": "9", "D": "8", "BW": "67"}
 
 
-def series(name, frequency, unit, multiplier, title, values, sa="SA"):
+def series(name, frequency, unit, multiplier, title, values, sa="SA", long=None):
     adjusted = f'SA="{sa}" ' if sa else ""
     rows = "".join(
         f'<frb:Obs OBS_STATUS="{"ND" if value == "-9999" else "A"}" '
@@ -24,6 +24,9 @@ def series(name, frequency, unit, multiplier, title, values, sa="SA"):
         f'UNIT="{unit}" UNIT_MULT="{multiplier}"><frb:Annotations><common:Annotation>'
         "<common:AnnotationType>Short Description</common:AnnotationType>"
         f"<common:AnnotationText>{title}</common:AnnotationText>"
+        "</common:Annotation><common:Annotation>"
+        "<common:AnnotationType>Long Description</common:AnnotationType>"
+        f"<common:AnnotationText>{long or title}</common:AnnotationText>"
         f"</common:Annotation></frb:Annotations>{rows}</kf:Series>"
     )
 
@@ -159,6 +162,52 @@ G19 = release(
                 },
                 None,
             )
+        ],
+    },
+)
+
+
+def rate(name, frequency, title, long, values):
+    return series(name, frequency, "Percent:_Per_Year", "1", title, values, None, long)
+
+
+TEN = "10-year Treasury constant maturity"
+TEN_LONG = (
+    "Market yield on U.S. Treasury securities at 10-year  constant maturity, quoted on "
+    "investment basis"
+)
+PRIME = "Average majority prime rate charged by banks  on short-term loans"
+H15 = release(
+    "H15",
+    {
+        "H15": [
+            rate(
+                "RIFLGFCY10_N.B",
+                "B",
+                TEN,
+                TEN_LONG,
+                {
+                    "2026-12-16": "4.90",
+                    "2026-12-17": "4.99",
+                    "2026-12-18": "4.98",
+                    "2026-12-21": "5.02",
+                    "2026-12-22": "5.02",
+                },
+            ),
+            rate("RIFLGFCY10_N.M", "M", TEN, TEN_LONG, {"2026-11-30": "4.97"}),
+            rate("RIFLGFCY10_N.A", "A", TEN, TEN_LONG, {"2025-12-31": "4.29"}),
+            rate(
+                "RIFSPBLP_N.B",
+                "B",
+                "Prime rate",
+                PRIME,
+                {"1955-08-04": "3.25", "2026-12-22": "-9999"},
+            ),
+            rate("RIFSPBLP_N.D", "D", "Prime rate", PRIME, {"2026-12-22": "7.25"}),
+            rate("RIFSPFF_N.BWAW", "BW", "Federal funds", "x", {"2026-12-09": "3.89"}),
+        ],
+        "discontinued": [
+            rate("RIFLGFOLD_N.M", "M", "Old", "Old", {"2016-09-30": "3.41"}),
         ],
     },
 )

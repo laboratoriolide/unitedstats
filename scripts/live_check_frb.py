@@ -14,7 +14,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from unitedstats.frb import client
-from unitedstats.frb.constants import HEADLINES
+from unitedstats.frb.constants import HEADLINES, RELEASES
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -45,19 +45,20 @@ async def main() -> None:
         if got != expected:
             problems.append(f"{label}: got {got}, expected {expected}")
 
-    for release in ("G17", "G19"):
+    for release in RELEASES:
         loaded, _ = await client._load(release)
         print(release, len(loaded.series), "series, file of", loaded.last_modified)
-        check(f"{release} has its series", len(loaded.series) > 100, True)
+        check(f"{release} has its series", len(loaded.series) > 90, True)
 
     headlines = await client.search("")
     check("headline series", [m.series_name for m in headlines.matches], [*HEADLINES])
     for found in headlines.matches:
-        year, month = map(int, found.last_period.split("-"))
-        age = (datetime.now(UTC).date() - date(year, month, 1)).days
+        day = found.last_period if len(found.last_period) == 10 else None
+        newest = date.fromisoformat(day or f"{found.last_period}-01")
+        age = (datetime.now(UTC).date() - newest).days
         print("    ", found.last_period, found.units, "|", found.title)
         # The quarterly ones come out up to five months after their month.
-        check(f"{found.series_name} is recent", age < 250, True)
+        check(f"{found.series_name} is recent", age < (12 if day else 250), True)
 
     names = ["IP.B50001.S", "CAP.B50001.S", "CAPUTL.B50001.S"]
     names += ["DTCTL.M", "DTCTLR.M", "DTCTLN.M", "DTCTL_@%A_BA.M"]
@@ -83,6 +84,28 @@ async def main() -> None:
     for language in RUNNER:
         same = script_values(arguments, language) == values
         check(f"the {language} script agrees with the tool", same, True)
+
+    # Published rates: the 10-year yield at its record low and the prime rate at its
+    # record high.
+    for name, period, expected in (
+        ("RIFLGFCY10_N.B", "2020-08-04", 0.52),
+        ("RIFLGFCY10_N.M", "1981-09", 15.32),
+        ("RIFSPBLP_N.D", "1980-12-19", 21.5),
+    ):
+        year = int(period[:4])
+        found = (await client.get_series([name], year, year)).series[0]
+        value = next(o.value for o in found.observations if o.period == period)
+        check(f"{name} in {period}", value, expected)
+    rates = ["RIFLGFCM03_N.B", "RIFLGFCY10_N.B", "RIFSPBLP_N.D"]
+    recent = await client.get_series(rates, latest=5)
+    expected = {
+        (s.series_name, o.period[:7]) for s in recent.series for o in s.observations
+    }
+    print("    ", [(s.series_name, s.observations[0]) for s in recent.series])
+    for language in RUNNER:
+        arguments = {"series_names": rates, "latest": 5}
+        same = set(script_values(arguments, language)) == expected
+        check(f"the {language} script has the same newest rates", same, True)
 
     if problems:
         sys.exit("FAILED: " + "; ".join(problems))
