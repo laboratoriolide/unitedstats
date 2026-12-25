@@ -260,12 +260,12 @@ async def ask_wide(
     def add(label: str, status: Status, detail: str) -> None:
         outcomes.append(Outcome(question, label, status, detail))
 
-    async def call(tool: str, arguments: dict[str, Any]) -> list[Row]:
+    async def call(tool: str, arguments: dict[str, Any], origin: str) -> list[Row]:
         reply = await session.call_tool(
             "call_tool", {"name": tool, "arguments": arguments}, raise_on_error=False
         )
         if reply.is_error:
-            add(f"Runs {tool}", "FAIL", reply.content[0].text)
+            add(f"Runs {tool}{origin}", "FAIL", reply.content[0].text)
             return []
         return rows(reply.structured_content)
 
@@ -307,7 +307,7 @@ async def ask_wide(
         done = all(judge(figure, found, today) for figure in question.figures)
         if step["tool"].startswith("bls_") and done:
             continue
-        found += await call(step["tool"], step["arguments"])
+        found += await call(step["tool"], step["arguments"], FROM_PLAN)
     direct: list[Row] | None = None
     for figure in question.figures:
         result = judge(figure, found, today)
@@ -316,7 +316,7 @@ async def ask_wide(
             continue
         add(f"{figure.label}{FROM_PLAN}", "FAIL", "the plan's calls do not return it")
         if direct is None:
-            direct = await call(question.tool, question.arguments)
+            direct = await call(question.tool, question.arguments, DIRECT)
         result = judge(figure, direct, today)
         add(
             f"{figure.label}{DIRECT}",

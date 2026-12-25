@@ -1,4 +1,4 @@
-"""Questions 11 to 63, over every agency the server reads.
+"""Questions 11 to 65, over every agency the server reads.
 
 The answers were read on the agencies' own pages on 2026-12-24, before the questions
 were run, and never taken from this server. The questions are worded as a person would
@@ -32,6 +32,7 @@ FEMA = "Federal Emergency Management Agency"
 IRS = "Internal Revenue Service"
 FDIC = "Federal Deposit Insurance Corporation"
 USASPENDING = "USAspending"
+NOAA = "National Oceanic and Atmospheric Administration"
 
 
 @dataclass(frozen=True)
@@ -139,13 +140,23 @@ def _value(found: list[Row], series: str, period: str) -> float:
 
 
 def most(
-    name: str, by: str, /, lowest: bool = False, leave_out: str = "", **where: Any
+    name: str,
+    by: str,
+    /,
+    lowest: bool = False,
+    leave_out: str = "",
+    among: str = "",
+    **where: Any,
 ) -> Find:
-    """The `name` of the row with the highest value of `by`."""
+    """The `name` of the row with the highest value of `by`.
+
+    `among` keeps the names that start with it, `leave_out` drops one.
+    """
 
     def find(found: list[Row]) -> Any:
         matching = [r for r in _matching(found, by, where) if r[by] is not None]
         matching = [row for row in matching if row.get(name) != leave_out]
+        matching = [row for row in matching if str(row.get(name)).startswith(among)]
         if len({row.get(name) for row in matching}) < 2:
             raise LookupError(f"nothing to rank by {by} for {where}")
         return (min if lowest else max)(matching, key=lambda row: row[by])[name]
@@ -320,7 +331,7 @@ QUESTIONS = (
             Figure(
                 "Highest: District of Columbia",
                 "LASST110000000000003",
-                most("series_id", "value", period="2026-11"),
+                most("series_id", "value", among="LASST", period="2026-11"),
                 revised_on=STATE_REVISION,
             ),
             Figure(
@@ -712,7 +723,8 @@ QUESTIONS = (
         36,
         "How big was the national debt at the end of June 2026?",
         TREASURY,
-        "Treasury Bulletin, September 2026, table FD-1",
+        "https://fiscaldata.treasury.gov/static-data/published-reports/"
+        "schedules-fed-debt-monthly/SchedulesFederalDebt_Monthly_202606.pdf",
         "treasury_get_debt",
         {"frequency": "month_end", "start": "2026-06", "end": "2026-06"},
         (
@@ -723,7 +735,7 @@ QUESTIONS = (
             ),
             Figure(
                 "Held by the public, June 30, 2026, $ million",
-                31_705_538,
+                31_681_308,
                 one("held_by_public", 1e6, 0, date="2026-06-30"),
             ),
         ),
@@ -741,8 +753,9 @@ QUESTIONS = (
                 "Deficit, $ million",
                 1_992_473,
                 one("deficit", 1e6, 0, period="FY2026"),
-                1,
-                "rounding",
+                4_500,
+                "the November statement took $4 billion off for the Department of "
+                "Education",
             ),
             Figure(
                 "Receipts, $ million",
@@ -1074,16 +1087,19 @@ QUESTIONS = (
         53,
         "How much income did Americans report on their taxes for 2023?",
         IRS,
-        "https://www.irs.gov/pub/irs-pdf/p4801.pdf",
+        # IRS table by income percentile, as quoted there. Publication 4801 says 14,834,
+        # from a sample, which its own text says not to take for the actual amount.
+        "https://taxfoundation.org/data/all/federal/"
+        "who-pays-federal-income-taxes-tax-year-2023/",
         "irs_get_state_income",
         {"states": ["US"], "years": [2023], "items": ["agi"]},
         (
             Figure(
                 "Adjusted gross income, 2023, $ billion",
-                14_834,
+                15_197,
                 one("amount", 1e6, 0, state="US", year=2023, item="agi"),
-                300,
-                "the IRS publication is a sample, the state files count all returns",
+                100,
+                "that table leaves out dependents who filed and negative incomes",
             ),
         ),
         "many people do not file",
@@ -1193,5 +1209,42 @@ QUESTIONS = (
         "How many people were deported last year?",
         DHS,
         "https://ohss.dhs.gov/topics/immigration/yearbook",
+    ),
+    WideQuestion(
+        64,
+        "What was the hottest year on record in the United States?",
+        NOAA,
+        "https://www.noaa.gov/news/2024-was-nations-warmest-year-on-record",
+        "noaa_get_climate",
+        {"places": ["US"], "span": "year", "start_year": 1895, "end_year": 2025},
+        (
+            Figure(
+                "Warmest year",
+                "2024",
+                one("period", place_id="US", span="year", rank_highest=1),
+            ),
+        ),
+        "covers the 48 contiguous states",
+    ),
+    WideQuestion(
+        65,
+        "How hot was 2024 in the United States?",
+        NOAA,
+        "https://www.noaa.gov/news/2024-was-nations-warmest-year-on-record",
+        "noaa_get_climate",
+        {"places": ["US"], "span": "year", "start_year": 2024, "end_year": 2024},
+        (
+            Figure(
+                "Average temperature, 2024, °F",
+                55.5,
+                one("value", 1, 1, place_id="US", span="year", period="2024"),
+            ),
+            Figure(
+                "Above the average of 1901 to 2000, °F",
+                3.5,
+                one("departure", 1, 1, place_id="US", span="year", period="2024"),
+            ),
+        ),
+        "covers the 48 contiguous states",
     ),
 )

@@ -1,4 +1,4 @@
-"""Run the benchmark questions: the first ten, or the fifty-three that came later."""
+"""Run the benchmark questions: the first ten, or those that came later."""
 
 import argparse
 import asyncio
