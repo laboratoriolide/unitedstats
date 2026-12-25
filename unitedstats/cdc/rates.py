@@ -125,8 +125,10 @@ def death_warnings(causes: list[Cause] | None, span: Span) -> list[str]:
     return [*birth_warnings(span), AGE_ADJUSTED, *([OVERLAP] if several else [])]
 
 
-INFANT_MATERNAL_WARNINGS = [
-    PROVISIONAL,
-    TWELVE_MONTHS,
-    "The units differ between rows: per 1,000 or per 100,000 live births.",
-]
+def infant_maternal_warnings(kind: Kind) -> list[str]:
+    warnings = [PROVISIONAL, TWELVE_MONTHS]
+    if kind == "infant":
+        warnings.append(
+            "The units differ between rows: per 1,000 or per 100,000 live births."
+        )
+    return warnings

@@ -27,7 +27,7 @@ class IndicatorObservation(BaseModel):
     period: str = Field(description="'2026-11' or '2026-Q3'.")
     value: float
     sampling_error: float | None = Field(
-        description="What the series' sampling_error_is says. Null if not published."
+        description="What the series' sampling_error_is says. Null if Census's file has none, not because the value is exact."
     )
 
 

@@ -316,3 +316,12 @@ def test_scripts_match_the_tools(tool, arguments, language, server, tmp_path):
             else:
                 # R writes 15 digits.
                 assert float(text) == pytest.approx(value, rel=1e-14)
+
+
+def test_scripts_of_totals_say_that_covid_is_in_them():
+    def said(**arguments):
+        notes = reproduce_code("fema_get_disaster_totals", arguments).notes
+        return any("COVID-19" in note for note in notes)
+
+    assert said() and said(group_by=["state"])
+    assert not said(group_by=["incident_type"]) and not said(incident_types=["Fire"])

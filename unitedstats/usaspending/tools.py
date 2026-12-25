@@ -49,7 +49,7 @@ async def usaspending_rank_awards(
     state or country and give the agency. `award_type` keeps one kind, such as
     'contracts' or 'grants'.
     Keywords: which agency awards the most contracts, which states get the most
-    federal money, which countries receive the most foreign aid, top recipients.
+    federal money, which countries receive the most foreign aid.
     """
     return await client.rank(
         by, fiscal_year, agency, state, country, location, award_type, limit

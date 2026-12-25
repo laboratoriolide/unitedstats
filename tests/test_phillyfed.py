@@ -9,12 +9,14 @@ import shutil
 import subprocess
 import sys
 import threading
+from array import array
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
 from benchmark.run import PAYROLL_REPLY, saved_replies
-from unitedstats.answer_check.schemas import CitedFigure
+from unitedstats.answer_check import compare
+from unitedstats.answer_check.schemas import CitedFigure, ReadObservation, ReadSeries
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive.files import BY_ID
 from unitedstats.census.questions import months
@@ -183,6 +185,24 @@ def test_every_version_of_gdp_changes_the_growth():
     found = [g for _, _, g in estimates(growth(["2024-Q1"], None, True), "2024-Q1")]
     assert len(found) > 3
     assert all(a != b for a, b in itertools.pairwise(found))
+
+
+def test_growth_next_to_a_rounding_boundary():
+    # The levels of the second estimate of 2024-Q1. BEA published 1.3.
+    column = array("d", [22679.3, 22749.8])
+    assert (gdp.growth(column, 1), gdp.or_rounded(column, 1)) == (1.2, 1.3)
+    assert gdp.or_rounded(array("d", [22679.3, 22751.0]), 1) is None
+    series = ReadSeries({"2024-Q1": ReadObservation(1.2, or_rounded=1.3)}, "Percent")
+
+    def checked(value):
+        figure = CitedFigure(
+            value=value, period="2024-Q1", source="phillyfed", unit="percent"
+        )
+        found = compare._find_match(compare.read_cited(figure), figure, series, "level")
+        return found and (found.full, bool(found.note))
+
+    assert checked("1.2") == (1.2, False) and checked("1.3") == (1.3, True)
+    assert checked("1.1") is None and checked("1.4") is None
 
 
 def test_gdp_was_gnp():

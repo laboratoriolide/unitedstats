@@ -43,7 +43,8 @@ class FinancialsRow(BaseModel):
     deposits: float | None
     domestic_deposits: float | None
     uninsured_deposits: float | None = Field(
-        description="The bank's own estimate, for its domestic offices."
+        description="The bank's own estimate, for its domestic offices. Null if it "
+        "reports none."
     )
     net_loans: float | None = Field(description="Loans and leases, after allowances.")
     equity: float | None

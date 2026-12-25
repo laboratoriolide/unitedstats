@@ -76,6 +76,9 @@ def test_infant_and_maternal_mortality():
     assert infant.units == "per 100,000 live births; per 1,000 live births"
     maternal = run("cdc_get_infant_maternal_mortality", kind="maternal")
     assert maternal.rows[0].rate == 16.4
+    # Every maternal rate is per 100,000.
+    assert any("units differ" in w for w in infant.warnings)
+    assert not any("units differ" in w for w in maternal.warnings)
 
 
 def test_counts_by_state():

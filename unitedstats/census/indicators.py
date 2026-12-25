@@ -287,7 +287,34 @@ def adjusted_twin(name: str, series: Iterable[str]) -> str | None:
 
 
 def newest_warning(program: str, period: str) -> str:
-    return f"{period} is {PROGRAMS[program].newest}. Census revises it in its next release."
+    warning = f"{period} is {PROGRAMS[program].newest}. Census revises it in its next "
+    if program == "RESCONST":
+        return f"{warning}release, and building permits some days before it."
+    return f"{warning}release."
+
+
+# census.gov/housing/hvs/files/qtr220/source_20q2.pdf, qtr421/source_21q4.pdf and
+# qtr425/source_25q4.pdf, read 2026-12-25.
+PANDEMIC = (
+    "HV: visits to homes stopped on March 20, 2020 and came back in steps, and fewer "
+    "households answered: 67 percent in 2020-Q2, against about 83 percent in 2019. "
+    "Census could not say how much this moved the rates, so do not read the jump of "
+    "homeownership in 2020-Q2, or its fall afterwards, as a change in the market."
+)
+SHUTDOWN = (
+    "HV: 2025-Q4 covers November and December only. The survey was not taken in October "
+    "2025, during the lapse in federal funding."
+)
+
+
+def survey_warnings(programs: Iterable[str], start: int, end: int) -> list[str]:
+    """What Census says about quarters of the housing survey in these years."""
+    if "HV" not in programs:
+        return []
+    return [
+        *([PANDEMIC] if start <= 2021 and end >= 2020 else []),
+        *([SHUTDOWN] if start <= 2025 <= end else []),
+    ]
 
 
 def _info(name: str, series: Series) -> IndicatorInfo:
@@ -416,6 +443,7 @@ async def get_indicators(
         )
     if not result:
         raise NotFound(" ".join(warnings) + " Find it with census_search_indicators.")
+    warnings += survey_warnings({s.indicator[:2] for s in result}, start, end)
     total = sum(len(s.observations) for s in result)
     if total > MAX_OBSERVATIONS:
         raise InvalidInput(

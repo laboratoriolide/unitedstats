@@ -104,6 +104,24 @@ def test_newest_month_is_marked_and_withheld_ones_reported():
     assert "withholds" in get(["MRTS/454/SM/US/NSA"], 2025, 2026).warnings[0]
 
 
+def test_quarters_of_the_housing_survey_that_do_not_compare():
+    def said(start, end):
+        return " ".join(indicators.survey_warnings(["HV"], start, end))
+
+    assert "67 percent in 2020-Q2" in said(2019, 2020) and "October" in said(2025, 2026)
+    assert not said(2015, 2019) and not said(2022, 2024) and not said(2026, 2026)
+    assert not indicators.survey_warnings(["MARTS"], 2020, 2025)
+    home = "HV/RATE/HOR/US/NSA"
+    assert "November and December only" in get([home], 2025).warnings[-1]
+    arguments = {"indicators": [home], "start_year": 2020, "end_year": 2021}
+    notes = reproduce_code("census_get_indicators", arguments).notes
+    assert any("visits to homes stopped" in note for note in notes)
+
+
+def test_permits_are_revised_before_the_next_release():
+    assert "permits some days before" in get([STARTS], 2026).warnings[0]
+
+
 def test_provenance_and_cache(downloads):
     result = get([SALES, STARTS], 2026)
     assert "name the U.S. Census Bureau and the program" in result.provenance.licence

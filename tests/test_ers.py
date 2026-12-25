@@ -316,6 +316,14 @@ SCRIPTS = [
         13,
     ),
     (
+        # The words in another order, as the tool takes them.
+        "ers_get_food_prices",
+        {"items": ["sweets, sugar"]},
+        ("item", "measure", "percent"),
+        [("Sugar and sweets", "Annual 2025", "5.1")],
+        13,
+    ),
+    (
         "ers_get_food_price_forecasts",
         {"item": "Other foods", "year": 2027},
         ("year_made", "month_made", "bound", "percent"),
@@ -331,6 +339,21 @@ SCRIPTS = [
             ("FIANTFI--P", "US", "2024", "128059279", "$1,000"),
         ],
         4,
+    ),
+    (
+        "ers_get_farm_finances",
+        {"series_ids": ["FIANTFI--P"], "constant_dollars": True},
+        ("year", "forecast", "constant_dollars"),
+        # 162,767,630 at a price index of 96.621.
+        [("2026", "TRUE", "143577781"), ("2025", "FALSE", "168459889.7")],
+        3,
+    ),
+    (
+        "ers_get_farm_finances",
+        {"series_ids": ["FIANTFI--P"], "places": ["all states"]},
+        ("state", "year", "forecast"),
+        [("CA", "2025", "FALSE")],
+        1,
     ),
     (
         "ers_get_food_security",
@@ -373,7 +396,7 @@ def test_script_runs(
         try:
             return f"{float(text):g}" if float(text) < 1e5 else f"{float(text):.0f}"
         except ValueError:
-            return text
+            return text.upper()
 
     with open(tmp_path / "out.csv") as file:
         rows = [tuple(plain(row[c]) for c in columns) for row in csv.DictReader(file)]

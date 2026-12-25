@@ -240,6 +240,22 @@ def test_income_ranking_leaves_out_what_is_not_a_state():
     assert lowest.rows[0].state == "AL"
 
 
+def test_child_credit_of_2021_is_not_like_the_others():
+    item = "additional_child_tax_credit"
+    for years, items, said in [
+        ([2021], [item], True),
+        ([2020], [item], False),
+        ([2021], ["agi"], False),
+    ]:
+        warnings = constants.item_warnings(items, years)
+        assert any("refundable" in w for w in warnings) is said
+    arguments = {"years": [2021], "items": [item]}
+    assert any(
+        "several times" in note
+        for note in reproduce_code("irs_get_state_income", arguments).notes
+    )
+
+
 def test_what_a_year_does_not_have_is_said():
     early = income(states=["PR", "OA"], years=[2014], items=["agi"])
     assert [r.state for r in early.rows] == ["OA"] and "Puerto Rico" in early.warnings[

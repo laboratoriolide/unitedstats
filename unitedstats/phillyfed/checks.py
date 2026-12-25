@@ -53,7 +53,7 @@ async def _growth(as_of: str, periods: set[str]) -> tuple[ReadSeries, list[Prove
     }
     series = ReadSeries(
         {
-            quarter: ReadObservation(growth)
+            quarter: ReadObservation(growth, or_rounded=gdp.or_rounded(column, row))
             for row, quarter in enumerate(table.periods)
             if (growth := gdp.growth(column, row)) is not None
         },

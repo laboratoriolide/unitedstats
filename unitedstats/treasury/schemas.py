@@ -2,7 +2,10 @@ from pydantic import BaseModel, Field
 
 from unitedstats.core.models import Provenance
 
-PERIOD = "'2026-11' for a month, 'FY2026' for a fiscal year (October to September)."
+PERIOD = (
+    "'2026-11' for a month, 'FY2026' for a fiscal year (October to September; until "
+    "FY1976 it ended on June 30)."
+)
 
 
 class _Result(BaseModel):
