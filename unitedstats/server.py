@@ -30,6 +30,7 @@ from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
+from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -47,8 +48,9 @@ mcp = FastMCP(
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
-        "contracts, grants and other awards) and the USDA Economic Research Service "
-        "(food prices, farm income, food insecurity). Start with "
+        "contracts, grants and other awards), NOAA (temperature and "
+        "precipitation) and the USDA Economic Research Service (food prices, farm "
+        "income, food insecurity). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -118,6 +120,8 @@ for function in (
     ers.ers_search_farm_series,
     ers.ers_get_farm_finances,
     ers.ers_get_food_security,
+    noaa.noaa_get_climate,
+    noaa.noaa_rank_places,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
