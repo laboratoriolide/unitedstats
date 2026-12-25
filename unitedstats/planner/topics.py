@@ -11,6 +11,7 @@ from typing import Any, NamedTuple
 
 from unitedstats.bls import search
 from unitedstats.bls.series import BY_ID
+from unitedstats.calc.adjust import MAX_PERIODS
 from unitedstats.census import questions
 from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR
 from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
@@ -48,6 +49,17 @@ class Gap(NamedTuple):
 
 def _series(purpose: str, *series_ids: str) -> PlanStep:
     return PlanStep("bls_get_series", purpose, {"series_ids": list(series_ids)})
+
+
+def _calendar(question: str) -> tuple[PlanStep, ...]:
+    return (
+        PlanStep(
+            "us_get_release_calendar",
+            "The dates of the next releases. Shorten the query to the topic, or leave "
+            "it out to list them all",
+            {"query": " ".join(question.split())[:300]},
+        ),
+    )
 
 
 def _documentation(question: str) -> tuple[PlanStep, ...]:
@@ -179,6 +191,47 @@ def _population(question: str) -> tuple[PlanStep, ...]:
             {"query": " ".join(question.split())[:200]},
         ),
     )
+
+
+def _indicators(
+    *steps: tuple[str, list[str]],
+) -> Callable[[str], tuple[PlanStep, ...]]:
+    """Steps for Census's monthly and quarterly indicators, in the years asked for."""
+
+    def build(question: str) -> tuple[PlanStep, ...]:
+        years = questions.years(question)
+        # A change over 12 months needs the year before too.
+        when = {"start_year": years[0] - 1, "end_year": years[-1]} if years else {}
+        return tuple(
+            PlanStep("census_get_indicators", purpose, {"indicators": names, **when})
+            for purpose, names in steps
+        )
+
+    return build
+
+
+def _homeownership(question: str) -> tuple[PlanStep, ...]:
+    if questions.states(question):
+        purpose = (
+            "Households, and those that own their home. Their ratio is the rate in the "
+            "American Community Survey (ACS)"
+        )
+        return (_acs(purpose, ["B25003_001", "B25003_002"], question),)
+    return _indicators(
+        (
+            (
+                "The homeownership rate, not adjusted (the headline) and adjusted for "
+                "season, and the rental and homeowner vacancy rates. NE, MW, SO or WE in "
+                "place of US gives a region of the ones that are not adjusted"
+            ),
+            [
+                "HV/RATE/HOR/US/NSA",
+                "HV/RATE/SAHOR/US/SA",
+                "HV/RATE/RVR/US/NSA",
+                "HV/RATE/HVR/US/NSA",
+            ],
+        )
+    )(question)
 
 
 # Words of a question -> the names FEMA gives those incidents.
@@ -508,7 +561,154 @@ def _found(
     return build
 
 
+# Words of a question -> the series whose total they name, as calc_ tools write it.
+TOTALS = (
+    (r"\bdebt\b", "treasury", "debt/total"),
+    (r"\bdeficit\b", "treasury", "budget/deficit"),
+    (r"\b(spend\w*|spent|outlays?)\b", "treasury", "budget/outlays"),
+    (r"\b(receipts|revenue)\b", "treasury", "budget/receipts"),
+)
+CONSUMER_DEBT = re.compile(r"\b(consumer|household|credit card|student|loans?)\b")
+
+
+def _per_person(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    if re.search(r"\bincomes?\b", text):
+        return (_acs("Income per person, a survey estimate", ["B19301_001"], question),)
+    # Treasury's totals are national, and other debts are not the government's.
+    if questions.states(question) or CONSUMER_DEBT.search(text):
+        return ()
+    years = [y for y in questions.years(question) if y >= POPULATION_FIRST_YEAR]
+    # A total for the year, except the debt, which is an amount on a date.
+    periods = [f"FY{year}" for year in years]
+    for pattern, source, series_id in TOTALS:
+        if re.search(pattern, text):
+            arguments: dict[str, Any] = {"source": source, "series_id": series_id}
+            if periods or series_id != "debt/total":
+                arguments["periods"] = periods or ["latest"]
+            return (
+                PlanStep(
+                    "calc_per_person", "The total divided by the population", arguments
+                ),
+            )
+    return ()
+
+
+def _sum_of_places(question: str) -> tuple[PlanStep, ...]:
+    """Poor people in several counties or states, the usual sum of ACS estimates."""
+    states = questions.states(question)
+    places = states
+    if len(states) == 1:
+        names = re.findall(r"((?:[A-Z][\w.'-]+ ){1,3}(?:County|Parish))\b", question)
+        places = [f"{name}, {states[0]}" for name in dict.fromkeys(names)]
+    if len(places) < 2 or not re.search(r"\b(poor|poverty)\b", question.lower()):
+        return ()
+    arguments: dict[str, Any] = {
+        "variables": ["B17001_002"],
+        "geographies": places,
+        "of_variables": ["B17001_001"],
+        # The 1-year estimates leave out counties under 65,000 people.
+        "dataset": "1-year" if places == states else "5-year",
+    }
+    years = [y for y in questions.years(question) if y >= ACS_FIRST_YEAR]
+    if years:
+        arguments["year"] = years[-1]
+    purpose = "People below the poverty line in all of them, and their share"
+    return (PlanStep("calc_acs_total", purpose, arguments),)
+
+
+def _real_wages(question: str) -> tuple[PlanStep, ...]:
+    if questions.states(question) or not re.search(
+        r"\b(wages?|pay|earnings|salar(y|ies))\b", question.lower()
+    ):
+        return ()
+    years = [str(year) for year in questions.years(question)][: MAX_PERIODS - 1]
+    years = years or [str(REPORT_YEAR)]
+    if len(years) < 2:
+        years.append("latest")
+    return (
+        PlanStep(
+            "calc_real_values",
+            "Average hourly earnings before and after inflation",
+            {"source": "bls", "series_id": "CES0500000003", "periods": years},
+        ),
+    )
+
+
 TOPICS = (
+    Topic(
+        "Amounts per person",
+        ("per person", "per capita", "per head", "each american", "per resident"),
+        (),
+        (
+            (
+                "Divide with calc_per_person, not by hand: it uses the population of "
+                "the same year and cites both figures. For another total, give it that "
+                "series as check_answer writes it."
+            ),
+            (
+                "Do not divide median incomes or wages by people. The ACS publishes "
+                "income per person, in B19301_001."
+            ),
+        ),
+        _per_person,
+    ),
+    Topic(
+        "Sums and shares of survey estimates",
+        (
+            "combined",
+            "add up",
+            "adds up",
+            "added up",
+            "added together",
+            "put together",
+            "taken together",
+        ),
+        (),
+        (
+            (
+                "Add or divide ACS estimates with calc_acs_total, not by hand: it gives "
+                "the margin of error of the result. census_search_acs finds the lines."
+            ),
+        ),
+        _sum_of_places,
+    ),
+    Topic(
+        "Real values, adjusted for inflation",
+        (
+            "real wage",
+            "real pay",
+            "real earnings",
+            "real terms",
+            "real hourly",
+            "real average",
+            "real salary",
+            "real salaries",
+            "constant dollars",
+            "purchasing power",
+            "buying power",
+            "adjusted for inflation",
+            "adjusting for inflation",
+            "inflation-adjusted",
+            "after inflation",
+            "keep up with inflation",
+            "kept up with inflation",
+            "outpaced inflation",
+        ),
+        (),
+        (
+            (
+                "Adjust with calc_real_values, not by hand, and say which price index "
+                "and which dollars it used. For another series, give it that series as "
+                "check_answer writes it."
+            ),
+            (
+                "Average hourly earnings also move when the mix of jobs changes, as in "
+                "2020, when many low-wage jobs were lost."
+            ),
+        ),
+        _real_wages,
+    ),
     Topic(
         "Consumer prices and inflation",
         ("inflation", "cpi", "consumer price", "cost of living", "price index"),
@@ -782,6 +982,93 @@ TOPICS = (
         _found(
             "The rates, or the industry or state in the question",
             search.turnover_series,
+        ),
+    ),
+    Topic(
+        "Treasury yields and other market interest rates",
+        (
+            "treasury yield",
+            "treasury rate",
+            "treasury bill",
+            "treasury note",
+            "treasury bond",
+            "bond yield",
+            "bond rate",
+            "government bond",
+            "t-bill",
+            "yield curve",
+            "tips yield",
+            "real yield",
+            *(
+                f"{years}{mark}year {what}"
+                for years in (1, 2, 3, 5, 7, 10, 20, 30, "ten", "thirty")
+                for mark in "- "
+                for what in ("treasury", "yield", "note", "bond")
+            ),
+            "prime rate",
+            "discount rate",
+            "discount window",
+            "commercial paper",
+            "h.15",
+        ),
+        (
+            PlanStep(
+                "frb_get_series",
+                "The newest yields of 3-month, 2-year, 10-year and 30-year Treasury "
+                "securities, by day",
+                {
+                    "series_names": [
+                        "RIFLGFCM03_N.B",
+                        "RIFLGFCY02_N.B",
+                        "RIFLGFCY10_N.B",
+                        "RIFLGFCY30_N.B",
+                    ],
+                    "latest": 5,
+                },
+            ),
+            PlanStep(
+                "frb_get_series",
+                "The 10-year yield by month, for its history. Replace the years, or "
+                "write .A for .M to get years",
+                {"series_names": ["RIFLGFCY10_N.M"]},
+            ),
+            PlanStep(
+                "frb_get_series",
+                "The bank prime rate and the Fed's discount rate now",
+                {"series_names": ["RIFSPBLP_N.D", "RIFSRP_F02_N.D"], "latest": 1},
+            ),
+            PlanStep(
+                "frb_search_series",
+                "Other maturities, inflation-indexed yields, Treasury bills and "
+                "commercial paper. Replace the query",
+                {"query": "10-year inflation-indexed Treasury yield"},
+            ),
+            PlanStep(
+                "treasury_get_interest_rates",
+                "Only if the question is about the average rate the government pays on "
+                "its bonds, notes or bills",
+                {},
+            ),
+        ),
+        (
+            (
+                "These are market yields: what buyers earn at that day's price. The "
+                "average rate the government pays on its debt is another figure "
+                "(treasury_get_interest_rates)."
+            ),
+            (
+                "Say whether a rate is for one day or an average of a month or year, and "
+                "give its date. The newest one is not today's."
+            ),
+            (
+                "Give a change in percentage points, not in percent. The slope of the "
+                "yield curve is one yield minus another on the same day; say it is "
+                "computed."
+            ),
+            (
+                "The series named RIFSGFS are Treasury bills quoted on a discount basis, "
+                "which gives a lower number. Do not compare them with these yields."
+            ),
         ),
     ),
     Topic(
@@ -1143,6 +1430,143 @@ TOPICS = (
         (
             "Net and gross interest differ by hundreds of billions. Say which one it is.",
         ),
+    ),
+    Topic(
+        "Retail sales",
+        (
+            "retail sale",
+            "retail spending",
+            "retail and food services",
+            "store sale",
+            "restaurant sale",
+            "online sale",
+            "e-commerce",
+        ),
+        (),
+        (
+            (
+                "Sales are in millions of dollars and are not adjusted for prices, so "
+                "part of a rise is inflation. The newest month is an advance estimate."
+            ),
+            (
+                "Use the adjusted series (SA) to compare months. Never mix SA and NSA "
+                "in one change."
+            ),
+        ),
+        _indicators(
+            (
+                (
+                    "Total retail and food services sales and their monthly percent "
+                    "change, adjusted for season. census_search_indicators finds one kind "
+                    "of store"
+                ),
+                ["MARTS/44X72/SM/US/SA", "MARTS/44X72/MPCSM/US/SA"],
+            ),
+        ),
+    ),
+    Topic(
+        "Home building: permits, starts and completions",
+        (
+            "housing start",
+            "building permit",
+            "housing permit",
+            "housing completion",
+            "homebuilding",
+            "home building",
+            "home construction",
+            "housing construction",
+            "residential construction",
+            "homes built",
+            "houses built",
+            "housing units built",
+            "homes being built",
+            "houses being built",
+        ),
+        (),
+        (
+            (
+                "The adjusted figures are annual rates: the month's pace kept up for a "
+                "year. The homes started in the month itself are in the NSA series, "
+                "RESCONST/STARTS/TOTAL/US/NSA."
+            ),
+            (
+                "Census revises building permits a few days after the release, so they can "
+                "differ from the press release."
+            ),
+            (
+                "These have regions but no states. Monthly changes are often within the "
+                "sampling error, so give it with them."
+            ),
+        ),
+        _indicators(
+            (
+                (
+                    "Units started, authorized by permits and completed, in thousands, at "
+                    "annual rates. SINGLE in place of TOTAL gives single-family homes"
+                ),
+                [
+                    "RESCONST/ASTARTS/TOTAL/US/SA",
+                    "RESCONST/APERMITS/TOTAL/US/SA",
+                    "RESCONST/ACOMPLETIONS/TOTAL/US/SA",
+                ],
+            ),
+        ),
+    ),
+    Topic(
+        "Construction spending",
+        (
+            "construction spending",
+            "spending on construction",
+            "spent on construction",
+            "construction put in place",
+            "construction outlay",
+            "factory construction",
+            "highway construction",
+        ),
+        (),
+        (
+            (
+                "The adjusted dollar figures are annual rates, not the month's spending, "
+                "and are not adjusted for prices. The newest month is preliminary."
+            ),
+        ),
+        _indicators(
+            (
+                (
+                    "Total, residential and nonresidential, in millions of dollars at "
+                    "annual rates. V in place of T gives private and P public spending"
+                ),
+                ["VIP/AXXXX/T/US/SA", "VIP/A00XX/T/US/SA", "VIP/ANRXX/T/US/SA"],
+            ),
+            (
+                "The monthly percent change of the total",
+                ["VIP/XXXX/MPCT/US/SA"],
+            ),
+        ),
+    ),
+    Topic(
+        "Homeownership and vacant homes",
+        (
+            "homeownership",
+            "home ownership",
+            "homeowner",
+            "own their home",
+            "own a home",
+            "own their own home",
+            "vacancy rate",
+            "rental vacancy",
+            "vacant home",
+            "vacant house",
+            "vacant housing",
+        ),
+        (),
+        (
+            (
+                "The homeownership rate is the share of occupied homes whose owner lives in "
+                "them, not the share of people who own one."
+            ),
+        ),
+        _homeownership,
     ),
     Topic(
         "House prices",
@@ -1615,6 +2039,36 @@ TOPICS = (
         ),
     ),
     Topic(
+        "Dates of the next releases",
+        (
+            "when is the next",
+            "when is the release",
+            "when are the next",
+            "when does the next",
+            "when will the next",
+            "when do the next",
+            "next release",
+            "next report",
+            "next fed meeting",
+            "next fomc meeting",
+            "release date",
+            "release calendar",
+            "release schedule",
+            "economic calendar",
+            "upcoming release",
+            "come out",
+            "comes out",
+        ),
+        (),
+        (
+            (
+                "Agencies can move a release. Give the date with its link, and never "
+                "guess one that the calendar does not have."
+            ),
+        ),
+        _calendar,
+    ),
+    Topic(
         "Definitions and methods",
         (
             "definition",
@@ -1661,6 +2115,12 @@ NOT_COVERED = (
         ("drought",),
         "U.S. Drought Monitor",
         "https://droughtmonitor.unl.edu/",
+    ),
+    Gap(
+        "Home sales",
+        ("home sale", "house sale", "homes sold", "houses sold"),
+        "Census Bureau (new homes) and National Association of Realtors (existing)",
+        "https://www.census.gov/construction/nrs/",
     ),
     Gap(
         "Life expectancy",
@@ -1739,6 +2199,12 @@ NOT_COVERED = (
         "https://hts.usitc.gov/",
     ),
     Gap(
+        "Corporate bond yields",
+        ("corporate bond",),
+        "Department of the Treasury",
+        "https://home.treasury.gov/data/treasury-coupon-issues-and-corporate-bond-yield-curve/corporate-bond-yield-curve",
+    ),
+    Gap(
         "Mortgage rates",
         ("mortgage",),
         "Freddie Mac",
@@ -1749,11 +2215,5 @@ NOT_COVERED = (
         ("credit union",),
         "National Credit Union Administration",
         "https://ncua.gov/analysis",
-    ),
-    Gap(
-        "The bank prime rate and the discount rate",
-        ("prime rate", "discount rate"),
-        "Federal Reserve Board",
-        "https://www.federalreserve.gov/releases/h15/",
     ),
 )
