@@ -143,3 +143,40 @@ class PopulationResult(BaseModel):
     warnings: list[str]
     citations: list[str]
     provenance: list[Provenance] = Field(description="One for each file.")
+
+
+class DatasetMatch(BaseModel):
+    dataset: str = Field(description="Pass it to census_search_variables.")
+    title: str
+    description: str
+    years: list[int] = Field(description="Empty for a time series.")
+    microdata: bool = Field(
+        description="Whether it has one record per person or household, not totals."
+    )
+
+
+class DatasetSearchResult(BaseModel):
+    query: str
+    matches: list[DatasetMatch] = Field(description="Closest first.")
+    provenance: Provenance
+
+
+class VariableMatch(BaseModel):
+    name: str
+    label: str = Field(description="What it measures, with the headings above it.")
+    concept: str | None = Field(description="The table or subject it belongs to.")
+    group: str | None = Field(description="Table ID.")
+    weight: str | None = Field(description="The survey weight Census suggests.")
+    codes: dict[str, str] | None = Field(description="What each answer code means.")
+    codes_left_out: int
+
+
+class VariableSearchResult(BaseModel):
+    dataset: str
+    title: str
+    year: int | None
+    matches: list[VariableMatch] = Field(description="Closest first.")
+    api_url: str
+    citation: str
+    warnings: list[str]
+    provenance: Provenance
