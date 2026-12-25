@@ -16,6 +16,11 @@ from unitedstats.planner.topics import NOT_COVERED, TOPICS
 
 # The start of the label of the topic that must come first -> questions.
 FIRST_TOPIC = {
+    "Dates of the next releases": [
+        "¿Cuándo sale el próximo dato de inflación?",
+        "¿Cuándo es la próxima reunión de la Fed?",
+        "¿Cuál es el calendario de publicaciones?",
+    ],
     "Consumer prices": [
         "¿Cuánto subieron los precios al consumidor?",
         "¿Cuál es la inflación anual?",

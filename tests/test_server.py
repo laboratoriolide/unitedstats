@@ -29,6 +29,8 @@ def test_three_entry_tools():
     [
         ("which census survey asks about voting", "census_search_datasets"),
         ("codebook answer codes of a variable", "census_search_variables"),
+        ("when is the next CPI release", "us_get_release_calendar"),
+        ("economic calendar this week", "us_get_release_calendar"),
         ("definition of a household", "us_search_docs"),
         ("methodology documentation", "us_search_docs"),
         ("inflation", "bls_get_series"),
