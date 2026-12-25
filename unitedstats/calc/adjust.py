@@ -364,7 +364,11 @@ def _comparison_warnings(
             "The series is not seasonally adjusted and the periods are different times "
             "of the year. Compare the same month or quarter."
         )
-    if len({parts(f.period).kind for f in figures}) > 1:
+    is_total = not (
+        _is_stock(found.source, found.series_id)
+        or NOT_A_TOTAL.search(found.series.units or "")
+    )
+    if is_total and len({parts(f.period).kind for f in figures}) > 1:
         warnings.append(
             "The periods have different lengths. Do not compare a month's total with a "
             "year's."
@@ -467,6 +471,13 @@ def _place(found: Input, geography: str | None) -> str:
     known = found.series.place
     if known is None and found.source == "treasury":
         known = NATION
+    kind, _, area = found.series_id.partition("/")
+    if found.source == "fdic" and kind.lower() == "deposits" and "," in area:
+        # The reader names only the state. FDIC writes "Miami-Dade, Florida".
+        county = area.partition(",")[0].strip()
+        if not re.search(r" (county|parish|city)$", county, re.IGNORECASE):
+            county += " Parish" if known == "Louisiana" else " County"
+        known = f"{county}, {known}"
     if geography is None:
         if known is None:
             raise InvalidInput(
@@ -508,7 +519,7 @@ async def calc_per_person(
     It reads the total from its agency and the Census population of July 1 of the same
     year, from 2020 on, for the nation, a state or a county. `source` and `series_id`
     are written as in check_answer: 'treasury' and 'debt/total', 'usaspending' and
-    'total/state/Texas', 'cdc' and 'births/Texas'. The newest period is used if none is
+    'total/state/Texas', 'census' and 'population/births/Texas'. The newest period is used if none is
     given. `people` gives the result per 1,000 or per 100,000. For dollars, `dollars_of`
     also adjusts for inflation with the CPI-U: give a period such as '2026', or 'latest'.
     Keywords: per capita, per person, per head, each American, per resident, share of
@@ -540,6 +551,8 @@ async def calc_per_person(
         int(p): int(o.value) for p, o in population.observations.items() if o.value
     }
     scale, unit = _scale(found.series.units)
+    if "dollar" in unit.lower():
+        unit = "U.S. dollars"
     for figure in figures:
         year = parts(figure.period).year
         if year not in counts:

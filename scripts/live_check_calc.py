@@ -78,9 +78,11 @@ PER_PERSON = [
     ("treasury", "debt/total", None, {}),
     ("treasury", "budget/outlays", ["FY2020", "FY2026"], {"dollars_of": "latest"}),
     ("usaspending", "total/state/Texas", ["FY2025"], {}),
-    ("cdc", "births/Texas", ["2025"], {"people": 1000}),
+    ("census", "population/births/Texas", ["2026"], {"people": 1000}),
+    ("cdc", "births/Texas", ["2024-06"], {"people": 1000}),
     ("dhs", "permanent_residents/Ecuador", None, {"people": 100_000}),
     ("fdic", "deposits/Miami-Dade, Florida", ["2025"], {}),
+    ("fdic", "deposits/Florida", ["2025"], {}),
     ("bls", "CES0000000001", None, {}),
     ("frb", "DTCTL.M", None, {}),
 ]
@@ -103,6 +105,11 @@ async def every_kind() -> None:
                 "    ", result.change, result.formula, *result.warnings, sep="\n     "
             )
             print("    ", *result.citations, sep="\n     ")
+            print("     place:", result.place)
+            if "Miami" in series_id:
+                check("the county's own people", result.place[:10], "Miami-Dade")
+                people = result.figures[0].population
+                check("and not the state's", 2e6 < people < 4e6, True)
             if not all(f.real or f.per_person for f in result.figures):
                 problems.append(f"{name} has an empty result")
 

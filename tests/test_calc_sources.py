@@ -71,6 +71,7 @@ DATA = {
     "census": {
         "population/population/United States": series({"2020": 330e6, "2026": 340e6}),
         "population/population/Texas": series({"2025": 32e6}, place="Texas"),
+        "population/population/Harris County, Texas": series({"2025": 5e6}),
         "trade/balance/Ecuador": series(
             {"2020": -5.0, "2025": -10.0},
             units="Millions of U.S. dollars, nominal, not seasonally adjusted",
@@ -82,6 +83,11 @@ DATA = {
         ),
     },
     "cdc": {"births/Texas": series({"2025": 384_000}, units="Births", place="Texas")},
+    "fdic": {
+        "deposits/Harris, Texas": series(
+            {"2025": 4000}, units="Thousands of U.S. dollars", place="Texas"
+        ),
+    },
     "irs": {"migration/net_agi/Texas": series({"2023-2024": 1}, units="U.S. dollars")},
 }  # fmt: skip
 
@@ -235,6 +241,20 @@ def test_scales_and_rates_per_thousand():
     assert jobs.per_person_units == "persons, per person"
     trade = per_person("census", "trade/balance/Ecuador", ["2020"])
     assert trade.figures[0].per_person == pytest.approx(-5e6 / 330e6)
+
+
+def test_deposits_of_a_county_are_not_divided_by_its_state():
+    result = per_person("fdic", "deposits/Harris, Texas", ["2025"])
+    assert result.place == "Harris County, Texas"
+    assert result.figures[0].per_person == 0.8
+
+
+def test_an_average_can_be_compared_across_lengths():
+    trade = real("census", "trade/balance/Ecuador", ["2020", "2025"])
+    debt = real("treasury", "debt/total", ["FY2020", "2026-11"])
+    deficit = real("treasury", "budget/deficit", ["FY2026"], dollars_of="2026-11")
+    for result in (trade, debt, deficit):
+        assert not any("different lengths" in w for w in result.warnings)
 
 
 def test_unfinished_years_are_not_the_newest():
