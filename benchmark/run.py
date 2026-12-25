@@ -53,7 +53,7 @@ class Outcome:
 @contextmanager
 def saved_replies() -> Iterator[None]:
     """Answer from the saved replies, as the agencies did on the day of saving."""
-    rows = json.loads(BLS_REPLIES.read_text())["series"]
+    rows = json.loads(BLS_REPLIES.read_text(encoding="utf-8"))["series"]
 
     async def post(url: str, body: dict[str, Any]) -> dict[str, Any]:
         years = range(int(body["startyear"]), int(body["endyear"]) + 1)
@@ -135,7 +135,7 @@ def recording(path: Path) -> Iterator[None]:
         yield
     saved = {"saved_on": f"{datetime.now(UTC):%Y-%m-%d}", "series": rows}
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(saved, indent=1) + "\n")
+    path.write_text(json.dumps(saved, indent=1) + "\n", encoding="utf-8")
 
 
 @contextmanager

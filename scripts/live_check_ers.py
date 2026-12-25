@@ -38,9 +38,9 @@ def script_rows(tool: str, arguments: dict, language: str) -> list[dict[str, str
     result = reproduce_code(tool, arguments, language)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "script"
-        path.write_text(result.scripts[0].code + SAVE[language])
+        path.write_text(result.scripts[0].code + SAVE[language], encoding="utf-8")
         subprocess.run([RUNNER[language], str(path)], cwd=folder, check=True)
-        with open(Path(folder) / "out.csv") as file:
+        with open(Path(folder) / "out.csv", encoding="utf-8") as file:
             return list(csv.DictReader(file))
 
 
