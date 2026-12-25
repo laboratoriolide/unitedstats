@@ -218,8 +218,8 @@ ASKED = [
         ],
     ),
     (
-        "census_get_acs",
-        {"geographies": ["all counties in Texas"]},
+        "census_get_small_areas",
+        {"geographies": ["all counties in Texas"], "rank_by": "poverty_rate"},
         ["Which county in Texas has the highest poverty rate?"],
     ),
     (

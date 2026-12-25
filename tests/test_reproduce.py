@@ -13,7 +13,11 @@ import pytest
 
 from unitedstats.bls import constants
 from unitedstats.core.errors import InvalidInput
-from unitedstats.reproduce.tools import BUILDERS, reproduce_code
+from unitedstats.reproduce.tools import (
+    BUILDERS,
+    reproduce_code,
+    reproduce_code_tool,
+)
 
 IDS = ["LNS14000000", "CUSR0000SA0"]
 SAVE = {
@@ -124,6 +128,7 @@ REQUIRED = {
     "census_get_acs": {"variables": ["B19013_001"], "years": [2023, 2024]},
     "census_get_indicators": {"indicators": ["MARTS/44X72/SM/US/SA"]},
     "census_get_population": {"years": [2020], "vintage": 2024},
+    "census_get_small_areas": {"years": [2025]},
     "nyfed_get_rates": {"rates": ["SOFR", "SOFRINDEX"]},
     "usaspending_rank_awards": {"by": "state"},
     "fhfa_get_house_prices": {"places": ["TX"]},
@@ -238,7 +243,7 @@ def test_the_tools_without_a_script_are_named():
         "nyfed_get_target_changes",
         "us_get_vintage",
     ):
-        assert tool not in BUILDERS and tool in reproduce_code.__doc__
+        assert tool not in BUILDERS and tool in reproduce_code_tool.__doc__
 
 
 def test_bad_requests():

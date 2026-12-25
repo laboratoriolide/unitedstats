@@ -11,6 +11,13 @@ from datetime import date, timedelta
 from typing import Any, NamedTuple
 
 from unitedstats.bls import search
+from unitedstats.bls.catalogue import (
+    ANNUAL_PAY,
+    ESTABLISHMENTS,
+    JOBS,
+    PAYROLL,
+    WEEKLY_WAGE,
+)
 from unitedstats.bls.constants import V1
 from unitedstats.bls.series import BY_ID
 from unitedstats.calc.adjust import LATEST, MAX_PERIODS
@@ -22,6 +29,8 @@ from unitedstats.census.population import COUNTY_KNOWN_YEAR
 from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
 from unitedstats.census.population import KNOWN_YEAR as POPULATION_KNOWN_YEAR
 from unitedstats.census.questions import Unit
+from unitedstats.census.small_area import FIRST_YEAR as SMALL_AREA_FIRST_YEAR
+from unitedstats.census.small_area import KNOWN_YEAR as SMALL_AREA_KNOWN_YEAR
 from unitedstats.dhs.constants import DEMONYMS, EDITION
 from unitedstats.fdic.constants import FIRST_YEAR as BANKS_FIRST_YEAR
 from unitedstats.irs.constants import (
@@ -32,6 +41,7 @@ from unitedstats.irs.constants import (
     STATES,
 )
 from unitedstats.phillyfed.constants import MAX_MONTHS as MAX_REVISED_MONTHS
+from unitedstats.phillyfed.constants import MAX_QUARTERS as MAX_REVISED_QUARTERS
 from unitedstats.planner import wording
 from unitedstats.planner.dates import Source, write
 from unitedstats.planner.wording import said
@@ -55,6 +65,8 @@ class Topic(NamedTuple):
     caveats: tuple[str, ...] = ()
     # For steps whose arguments depend on the question. Added after `steps`.
     build: Callable[[str], tuple[PlanStep, ...]] | None = None
+    # Takes the place of `steps` and `build` when it gives any: the series of a county.
+    by_county: Callable[[str], tuple[PlanStep, ...]] | None = None
     # Finds a question that has none of the terms, and returns the words it went by.
     asks: Callable[[str], str] | None = None
     # A pattern of words that hold a term and mean something else here.
@@ -87,6 +99,9 @@ ACS = Source("census_get_acs", ACS_FIRST_YEAR, REPORT_YEAR)
 INCOME_REPORT = Source("census_get_report_table", 1967, REPORT_YEAR)
 POPULATION = Source(
     "census_get_population", POPULATION_FIRST_YEAR, POPULATION_KNOWN_YEAR
+)
+SMALL_AREAS = Source(
+    "census_get_small_areas", SMALL_AREA_FIRST_YEAR, SMALL_AREA_KNOWN_YEAR
 )
 DISASTERS = Source("The FEMA tools", 1953)
 TAX_RETURNS = Source("irs_get_state_income", INCOME_FIRST_YEAR, INCOME_KNOWN_YEAR)
@@ -330,6 +345,85 @@ def _acs_share(
     return (PlanStep("calc_acs_total", purpose, arguments, survey.note),)
 
 
+# "The lowest poverty rate" and "the poorest county" are at opposite ends.
+LOW = re.compile(r"\b(?:lowest|least|smallest|fewest)\b")
+POOR = re.compile(r"\b(?:poor|poorest)\b")
+RICH = re.compile(r"\b(?:rich|richest|wealthiest)\b")
+SUPERLATIVE = re.compile(
+    r"\b(?:(?:high|low|poor|rich|wealthi|larg|bigg|small|few)est|most|least)\b"
+)
+
+
+def _small_areas(measure: str, question: str) -> tuple[PlanStep, ...]:
+    """SAIPE, for counties in any year and for states before the ACS starts here."""
+    text = question.lower()
+    income = measure == "median_household_income"
+    counties, states = questions.counties(question), questions.states_alone(question)
+    purpose = (
+        "SAIPE, the estimate Census recommends for counties, from a model. Name it: it "
+        f"is not the {'ACS median' if income else 'official rate nor the ACS rate'}"
+    )
+    if counties:
+        when, note = SMALL_AREAS.years(question)
+        places = {"geographies": [*counties, *states], "measures": [measure]}
+        return (PlanStep("census_get_small_areas", purpose, places | when, note),)
+    if questions.cities(question):
+        return ()
+    if questions.names_level(question, "county"):
+        groups = [f"all counties in {state}" for state in states]
+        when, note = SMALL_AREAS.one_year(question)
+        arguments: dict[str, Any] = {"geographies": groups or ["all counties"]}
+        leads = questions.asks_which(question, "county") or SUPERLATIVE.search(text)
+        if len(groups) == 1 and not leads:
+            arguments["measures"] = [measure]
+        else:
+            arguments["rank_by"] = measure
+            if LOW.search(text) or (POOR if income else RICH).search(text):
+                arguments["lowest"] = True
+            if not leads:
+                note += (
+                    " There are over 3,000 counties, so the step lists the first ten. "
+                    "For all of them, ask for one state at a time."
+                )
+        step = PlanStep("census_get_small_areas", purpose, arguments | when)
+        return (step._replace(note=note.strip()),)
+    asked = questions.period(question)
+    each = questions.asks_which(question, "state") or questions.asks_each_state(
+        question
+    )
+    if not asked or not (states or each):
+        return ()
+    when, note = SMALL_AREAS.years(question)
+    if not when or when["years"][0] >= ACS_FIRST_YEAR:
+        return ()
+    return (
+        PlanStep(
+            "census_get_small_areas",
+            "SAIPE, from a model, for the years before the ACS starts here. Name it, "
+            "and do not join its figures with those of the ACS in one series",
+            {"geographies": ["all states"] if each else states, "measures": [measure]}
+            | when,
+            note,
+        ),
+    )
+
+
+def _with_small_areas(
+    small: tuple[PlanStep, ...], survey: tuple[PlanStep, ...]
+) -> tuple[PlanStep, ...]:
+    """Both sources, with the one that answers best first."""
+    if not small:
+        return survey
+    places = small[0].arguments["geographies"]
+    years = small[0].arguments.get("years")
+    if places[0].startswith("all counties") or years and years[-1] < ACS_FIRST_YEAR:
+        # The ACS has one state's counties at a time, and nothing for those years.
+        return small
+    several = len(places) > 1 and not (years and years[0] < ACS_FIRST_YEAR)
+    # Only the ACS has a way to test one county against another.
+    return (*survey, *small) if several else (*small, *survey)
+
+
 def _household_income(question: str) -> tuple[PlanStep, ...]:
     if re.search(r"\b(gini|inequality)\b", question.lower()):
         purpose = "The Gini index, income shares and percentiles since 1967"
@@ -339,8 +433,9 @@ def _household_income(question: str) -> tuple[PlanStep, ...]:
         ["B19013_001"],
         question,
     )
-    if survey.arguments["geographies"] != ["United States"]:
-        return (survey,)
+    small = _small_areas("median_household_income", question)
+    if small or survey.arguments["geographies"] != ["United States"]:
+        return _with_small_areas(small, (survey,))
     # Table 1 holds the last two years, table 2 every year since 1967.
     report = PlanStep(
         "census_get_report_table",
@@ -385,7 +480,16 @@ def _poverty(question: str) -> tuple[PlanStep, ...]:
         lines = POVERTY_REPORT._replace(first=REPORT_YEAR - 1)
         table = 11 if supplemental else 10
         return (_report_step(lines, f"{purpose}, in dollars", table, question),)
+    number = re.search(r"\b(?:how many|number of|most people|fewest people)\b", text)
+    measure = (
+        ("children_in_poverty" if number else "child_poverty_rate")
+        if children
+        else ("people_in_poverty" if number else "poverty_rate")
+    )
+    small = () if supplemental else _small_areas(measure, question)
     places = questions.survey_places(question)
+    if small and not places:
+        return small
     if places:
         rates = _acs_share(
             "ACS: people in poverty (B17001_002) among those whose poverty status is "
@@ -411,12 +515,12 @@ def _poverty(question: str) -> tuple[PlanStep, ...]:
             places[0] if len(places) == 1 and places != ["all states"] else None,
         )
         if not {*places} <= {*STATE_FIPS, "all states"}:
-            return rates
+            return _with_small_areas(small, rates)
         if supplemental:
             return (average, *rates)
         # An average of three years does not answer for one, nor compare states.
         one = len(places) == 1 and not questions.period(question)
-        return (*rates, average) if one else rates
+        return (*rates, average) if one else _with_small_areas(small, rates)
     history = _before_report(question)
     age = "Under 18" if children else None
     official = _report_step(
@@ -1065,6 +1169,30 @@ def _found(
     return build
 
 
+def _county(purpose: str, measures: str) -> Callable[[str], tuple[PlanStep, ...]]:
+    """Steps for the counties a question names, with the measures of one topic."""
+
+    def build(question: str) -> tuple[PlanStep, ...]:
+        found = search.county_series(question)
+        ids = [
+            series.series_id
+            for series in found.series
+            if series.series_id[8] in measures
+        ]
+        note = " ".join(found.notes)
+        return tuple(
+            PlanStep(
+                "bls_get_series",
+                purpose,
+                {"series_ids": ids[i : i + IDS_PER_CALL]},
+                note,
+            )
+            for i in range(0, len(ids), IDS_PER_CALL)
+        )
+
+    return build
+
+
 def _with_years(step: PlanStep, question: str) -> PlanStep:
     """The step with the years of the question, if its tool is one of SERIES_TOOLS."""
     source = SERIES_TOOLS.get(step.tool)
@@ -1084,14 +1212,16 @@ def _with_years(step: PlanStep, question: str) -> PlanStep:
         if step.tool == "bls_get_series" and when["start_year"] < earliest:
             when["start_year"] = earliest
             note += (
-                f" BLS gives {V1.max_years} years per call, so the steps start in "
+                f"BLS gives {V1.max_years} years per call, so the steps start in "
                 f"{earliest}. Repeat them for the years before."
             )
-    return step._replace(arguments=step.arguments | when, note=note.strip())
+    note = f"{step.note} {note}".strip()
+    return step._replace(arguments=step.arguments | when, note=note)
 
 
 def steps_for(topic: Topic, question: str) -> tuple[PlanStep, ...]:
-    steps = topic.steps + (topic.build(question) if topic.build else ())
+    steps = topic.by_county(question) if topic.by_county else ()
+    steps = steps or topic.steps + (topic.build(question) if topic.build else ())
     return tuple(_with_years(step, question) for step in steps)
 
 
@@ -1469,7 +1599,7 @@ def _rates_when(
 
 def _revised_jobs(question: str) -> tuple[PlanStep, ...]:
     """The number of jobs as earlier reports gave it, if the question asks for it."""
-    if not re.search(wording.REVISED_JOBS, question.lower()):
+    if not re.search(wording.REVISED, question.lower()):
         return ()
     asked, published = questions.months(question)
     past = [month for month in asked if month < f"{today():%Y-%m}"]
@@ -1493,6 +1623,37 @@ def _revised_jobs(question: str) -> tuple[PlanStep, ...]:
             note,
         ),
     )
+
+
+GDP_TERMS = ("gdp", "gross domestic product", "economic growth", "gnp")
+
+
+def _revised_gdp(question: str) -> tuple[PlanStep, ...]:
+    asked, _ = questions.months(question)
+    past = sorted({f"{m[:4]}-Q{(int(m[5:]) + 2) // 3}" for m in asked})
+    past = [q for q in past if q < f"{today().year}-Q{(today().month + 2) // 3}"]
+    fits = 0 < len(past) <= MAX_REVISED_QUARTERS
+    return (
+        PlanStep(
+            "phillyfed_get_gdp_revisions",
+            "Real GDP growth, as BEA first estimated it and as revised",
+            {"quarters": past} if fits else {},
+            ""
+            if fits or not past
+            else f"phillyfed_get_gdp_revisions takes {MAX_REVISED_QUARTERS} quarters at "
+            "a time. Without `quarters` it gives the last four: repeat the call for the "
+            "quarters you need.",
+        ),
+    )
+
+
+def _asks_for_revised_gdp(text: str) -> str:
+    """The words that name GDP, if the question asks for an earlier estimate of it."""
+    if not re.search(wording.REVISED, text):
+        return ""
+    named = rf"\b(?:{'|'.join(GDP_TERMS)})\b|{wording.THE_ECONOMY_GREW}"
+    match = re.search(named, text)
+    return match[0].strip() if match else ""
 
 
 def _market_rates(question: str) -> tuple[PlanStep, ...]:
@@ -1840,7 +2001,13 @@ TOPICS = (
             ),
         ),
         _revised_jobs,
+        by_county=_county(
+            "Jobs or establishments of the county, from the Quarterly Census of "
+            "Employment and Wages",
+            JOBS + ESTABLISHMENTS,
+        ),
         overall=True,
+        asks=said(wording.WORK_IN_A_COUNTY),
     ),
     Topic(
         "Wages and hours",
@@ -1884,9 +2051,16 @@ TOPICS = (
             ),
         ),
         _found("Wages of the occupation in the question", search.wage_series),
+        by_county=_county(
+            "Wages of the county, from the Quarterly Census of Employment and Wages. "
+            "They are averages of all jobs, full-time and part-time",
+            PAYROLL + WEEKLY_WAGE + ANNUAL_PAY,
+        ),
         overall=True,
         asks=lambda text: (
-            said(wording.LABOR_COSTS)(text) or wording.pay_of_an_occupation(text)
+            said(wording.LABOR_COSTS)(text)
+            or wording.pay_of_an_occupation(text)
+            or said(wording.PAY_IN_A_COUNTY)(text)
         ),
         unless=wording.NOT_WAGES,
     ),
@@ -2068,6 +2242,11 @@ TOPICS = (
                 "Compare years within one table of the income report, whose dollars are "
                 "adjusted to one year. Each ACS year is in its own dollars."
             ),
+            (
+                "For counties, Census recommends its SAIPE estimates "
+                "(census_get_small_areas), which come from a model. They are a third "
+                "median, in the dollars of each year."
+            ),
         ),
         _household_income,
         asks=said(wording.RICHER_PLACE),
@@ -2078,7 +2257,7 @@ TOPICS = (
         (),
         (
             (
-                "There are three measures. The official rate and the Supplemental "
+                "There are several measures. The official rate and the Supplemental "
                 "Poverty Measure (SPM) come from the yearly poverty report, and the ACS "
                 "rate from a larger survey. Name the measure beside each figure, and "
                 "never compare one with another."
@@ -2089,10 +2268,10 @@ TOPICS = (
                 "with its margin of error."
             ),
             (
-                "For counties, the ACS covers five years at a time and one state per "
-                "call. Census recommends its SAIPE estimates for small counties, which "
-                "this server does not have: "
-                "https://www.census.gov/programs-surveys/saipe.html"
+                "For counties, Census recommends its SAIPE estimates "
+                "(census_get_small_areas): every county, for single years since 2005. "
+                "They come from a model and are a fourth measure. The ACS covers five "
+                "years at a time for most counties."
             ),
             (
                 "Compare rates, not numbers of poor people, unless the question asks for "
@@ -2906,6 +3085,28 @@ TOPICS = (
         asks=said(wording.HOW_HOT),
     ),
     Topic(
+        "Past estimates of GDP growth",
+        (),
+        (),
+        (
+            (
+                "Say which estimate each figure is: the first (advance), second or "
+                "third, or the month in which it stood. None of them is the current one."
+            ),
+            (
+                "Growth is at an annual rate. It is not the growth over the quarter, "
+                "which is about a quarter of it, and there is none for a whole year."
+            ),
+            (
+                "The file is updated at the end of each month. If BEA has published a "
+                "newer estimate, say that this server does not have it."
+            ),
+        ),
+        _revised_gdp,
+        asks=_asks_for_revised_gdp,
+        overall=True,
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",
@@ -2928,8 +3129,8 @@ TOPICS = (
             (
                 "The archive only goes back to its first copy. For an earlier date, "
                 "say so instead of giving the current figure. The exception is the number "
-                "of payroll jobs: phillyfed_get_payroll_revisions has every report since "
-                "December 1964."
+                "of payroll jobs and GDP growth: phillyfed_get_payroll_revisions and "
+                "phillyfed_get_gdp_revisions go back to the 1960s."
             ),
         ),
         takes=("state", "city", "country"),
@@ -3067,7 +3268,7 @@ NOT_COVERED = (
         "https://www.dol.gov/agencies/whd/minimum-wage",
     ),
     Gap(
-        "GDP and national accounts",
+        "GDP and national accounts, as they stand now",
         (
             "gdp",
             "gross domestic product",
