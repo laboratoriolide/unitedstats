@@ -1,5 +1,6 @@
 import asyncio
 from datetime import UTC, date, datetime, time
+from functools import partial
 from typing import NamedTuple
 
 from fastmcp.tools import tool
@@ -17,11 +18,14 @@ from unitedstats.archive.schemas import (
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound
 from unitedstats.core.models import Provenance
+from unitedstats.core.shared import together
 
 READ_ONLY = {"readOnlyHint": True}
 MAX_PERIODS = 24
 # Each copy is a download, so a full history stops at the most recent ones.
 MAX_COPIES = 24
+# Longer than any in the files kept.
+MAX_SERIES_CHARS = 200
 READING_CACHE_SECONDS = 24 * 60 * 60
 
 
@@ -44,15 +48,19 @@ def _vintages(copies: list[Copy], file_id: str) -> list[Vintage]:
     return result
 
 
-async def _reading(file: ArchivedFile, copy: Copy, series_id: str) -> Reading | None:
-    key = f"archive|{copy.blob}|{series_id}"
-    hit: tuple[Reading | None] | None = cache.get(key)
-    if hit is None:
+async def _reading(
+    file: ArchivedFile, copy: Copy, series_id: str, parsing: asyncio.Lock
+) -> Reading | None:
+    async def read() -> tuple[Reading | None]:
         content = await store.read_copy(copy)
-        # Large files take a while to parse; keep the server free meanwhile.
-        hit = (await asyncio.to_thread(file.read, content, series_id),)
-        cache.put(key, hit, READING_CACHE_SECONDS)
-    return hit[0]
+        # One at a time: a large file takes much more memory once parsed.
+        async with parsing:
+            # Parsing can take a while; keep the server free meanwhile.
+            return (await asyncio.to_thread(file.read, content, series_id),)
+
+    key = f"archive|{copy.blob}|{series_id}"
+    (reading,), _ = await cache.load(key, read, READING_CACHE_SECONDS)
+    return reading
 
 
 def _choose(
@@ -124,6 +132,8 @@ async def us_get_vintage(
     wanted = sorted(set(periods))
     if not 1 <= len(wanted) <= MAX_PERIODS:
         raise InvalidInput(f"Give 1 to {MAX_PERIODS} periods.")
+    if len(series_id) > MAX_SERIES_CHARS:
+        raise InvalidInput(f"series_id is too long. {file.series_help}")
     vintages = _vintages((await store.read_index()).copies, file_id)
     if not vintages:
         raise NotFound(f"The archive has no copy of {file_id} yet.")
@@ -131,8 +141,11 @@ async def us_get_vintage(
 
     found: dict[str, list[PublishedValue]] = {period: [] for period in wanted}
     reading = None
-    for copy, public_by in chosen:
-        in_copy = await _reading(file, copy, series_id)
+    parsing = asyncio.Lock()
+    readings = await together(
+        [partial(_reading, file, v.copy, series_id, parsing) for v in chosen]
+    )
+    for (copy, public_by), in_copy in zip(chosen, readings, strict=True):
         if in_copy is None:
             continue
         reading = in_copy

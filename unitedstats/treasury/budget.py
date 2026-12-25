@@ -33,6 +33,19 @@ Frequency = Literal["month", "fiscal_year"]
 MONTHS = {name: i for i, name in enumerate(month_name) if name}
 MAX_MONTHS = 24
 NOMINAL = "Dollars of each period, not adjusted for inflation."
+NET_OUTLAYS = (
+    "Outlays are net: fees and other offsetting collections are already taken out, so a "
+    "category can be negative."
+)
+
+
+def statement_warning(statement: str | None) -> str:
+    if statement:
+        return f"Figures as printed in the {statement} statement. Later ones may revise them."
+    return (
+        "Later statements revise earlier months, so a total can differ from the one "
+        "announced at the time. Pass `statement` to see the figures of that time."
+    )
 
 
 def resolve_budget(
@@ -87,15 +100,7 @@ async def get_budget(
         for r in rows
         if frequency == "fiscal_year" and r.months < 12
     ]
-    if statement:
-        warnings.append(
-            f"Figures as printed in the {statement} statement. Later ones may revise them."
-        )
-    else:
-        warnings.append(
-            "Later statements revise earlier months, so a total can differ from the one "
-            "announced at the time. Pass `statement` to see the figures of that time."
-        )
+    warnings.append(statement_warning(statement))
     return BudgetResult(
         rows=rows,
         units="U.S. dollars",
@@ -165,10 +170,7 @@ async def get_breakdown(
         citation=cite(constants.BREAKDOWN, newest[:7], provenance),
         warnings=[
             NOMINAL,
-            (
-                "Outlays are net: fees and other offsetting collections are already "
-                "taken out, so a category can be negative."
-            ),
+            NET_OUTLAYS,
             *(f"No statement for {m}." for m in missing),
         ],
         provenance=provenance,

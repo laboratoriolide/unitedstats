@@ -54,6 +54,32 @@ def resolve(
     return request, window(start, end, "quarter", 1), names
 
 
+def units(rate_type: RateType) -> str:
+    return f"deaths per 100,000 people, {rate_type.lower()}"
+
+
+def rate_warnings(
+    causes: list[Cause] | None, rate_type: RateType, span: Span
+) -> list[str]:
+    warnings = [
+        PROVISIONAL,
+        # cdc.gov/nchs/nvss/vsrr/mortality-technical-notes.htm, read 2026-12-24.
+        (
+            "CDC archived this dataset on 2026-11-18 and no longer updates it. For newer "
+            "national rates use cdc_get_death_rates, and do not mix the two: they give "
+            "different rates for the same months. Compare a state with the United States "
+            "row here."
+        ),
+    ]
+    if rate_type == "Age-adjusted":
+        warnings.append(AGE_ADJUSTED)
+    if causes is not None and len(set(causes)) > 1:
+        warnings.append(OVERLAP)
+    if span == "3-month":
+        warnings.append("Three-month rates are yearly rates and move with the seasons.")
+    return warnings
+
+
 async def get_state_rates(
     states: list[str] | None,
     causes: list[Cause] | None,
@@ -76,27 +102,12 @@ async def get_state_rates(
     ]
     found.sort(key=lambda r: (r.cause, r.state))
     rows = keep([(r.quarter, r.cause, r) for r in found], chosen, STATE_RATES)
-    warnings = [
-        PROVISIONAL,
-        # cdc.gov/nchs/nvss/vsrr/mortality-technical-notes.htm, read 2026-12-24.
-        (
-            "CDC archived this dataset on 2026-11-18 and no longer updates it. For newer "
-            "national rates use cdc_get_death_rates, and do not mix the two: they give "
-            "different rates for the same months. Compare a state with the United States "
-            "row here."
-        ),
-    ]
-    if rate_type == "Age-adjusted":
-        warnings.append(AGE_ADJUSTED)
-    if len({r.cause for r in rows}) > 1:
-        warnings.append(OVERLAP)
-    if span == "3-month":
-        warnings.append("Three-month rates are yearly rates and move with the seasons.")
+    warnings = rate_warnings(causes, rate_type, span)
     if any(r.rate is None for r in rows):
         warnings.append("CDC published no rate where it is null.")
     return StateRateResult(
         rows=rows,
-        units=f"deaths per 100,000 people, {rate_type.lower()}",
+        units=units(rate_type),
         provisional=True,
         citation=cite(STATE_RATES, rows[0].quarter, provenance),
         warnings=warnings,

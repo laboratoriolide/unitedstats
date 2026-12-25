@@ -10,6 +10,7 @@ from openpyxl import load_workbook
 
 from unitedstats.census import constants, files
 from unitedstats.census.schemas import PartnerTrade, TradeObservation, TradeResult
+from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound
 
 MONTHS = [name[:3].upper() for name in month_name[1:]]
@@ -150,7 +151,11 @@ async def get_trade(
     end_year: int | None,
     frequency: Literal["annual", "monthly"],
 ) -> TradeResult:
-    loaded = await files.load(constants.TRADE_FILE, parse)
+    loaded = await files.load(
+        constants.TRADE_FILE,
+        parse,
+        keep_seconds=cache.until_release(constants.TRADE_RELEASE),
+    )
     data = loaded.value
     warnings: list[str] = []
     monthly = frequency == "monthly"

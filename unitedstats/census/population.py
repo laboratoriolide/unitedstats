@@ -34,7 +34,15 @@ MAX_OBSERVATIONS = 600
 LARGE_COUNTY = 20_000
 COUNTY = "050"
 PUERTO_RICO = "0400000US72"
+PUERTO_RICO_WARNING = (
+    "The U.S. total does not include Puerto Rico. Its moves to and from the states count "
+    "as international migration."
+)
 CONNECTICUT_COUNTY = "0500000US09"
+CONNECTICUT_WARNING = (
+    "Connecticut's county figures are for planning regions in recent vintages, not its "
+    "eight former counties. Do not compare the two."
+)
 # Result field -> start of the column name, which ends in the year.
 COLUMNS = {
     "population": "POPESTIMATE",
@@ -269,12 +277,7 @@ async def get_population(
             "or years, or use rank_by to get the first ones only."
         )
     warnings = await _warnings(results, asked, chosen, vintage, kinds)
-    if rank_by == "percent_change" and True in kinds and min_population < LARGE_COUNTY:
-        warnings.append(
-            "In very small counties a few people are a large percent, so they fill "
-            "both ends of this ranking. Census's own percent rankings leave out "
-            f"counties under {LARGE_COUNTY:,} people: use min_population={LARGE_COUNTY}."
-        )
+    warnings += ranking_warnings(rank_by, kinds, min_population)
     sources = ["state and national", "county"]
     return PopulationResult(
         vintage=chosen,
@@ -309,6 +312,33 @@ def _rank(
     return [place for _, _, place in ordered]
 
 
+def static_warnings(years: list[int]) -> list[str]:
+    if FIRST_YEAR not in years:
+        return []
+    return [
+        (
+            "Births, deaths, migration and change for 2020 cover April 1 to July 1, 2020 "
+            "only, not a full year."
+        )
+    ]
+
+
+def ranking_warnings(
+    rank_by: RankBy | None, kinds: set[bool], min_population: int
+) -> list[str]:
+    if rank_by != "percent_change" or True not in kinds:
+        return []
+    if min_population >= LARGE_COUNTY:
+        return []
+    return [
+        (
+            "In very small counties a few people are a large percent, so they fill both ends "
+            "of this ranking. Census's own percent rankings leave out counties under "
+            f"{LARGE_COUNTY:,} people: use min_population={LARGE_COUNTY}."
+        )
+    ]
+
+
 async def _warnings(
     places: list[PopulationPlace],
     years: list[int],
@@ -331,19 +361,9 @@ async def _warnings(
                 f"from it. States and the nation already have Vintage {states}: do not "
                 "mix the two in one comparison."
             )
-    if FIRST_YEAR in years:
-        warnings.append(
-            "Births, deaths, migration and change for 2020 cover April 1 to July 1, "
-            "2020 only, not a full year."
-        )
+    warnings += static_warnings(years)
     if any(place.geo_id == PUERTO_RICO for place in places):
-        warnings.append(
-            "The U.S. total does not include Puerto Rico. Its moves to and from the "
-            "states count as international migration."
-        )
+        warnings.append(PUERTO_RICO_WARNING)
     if any(place.geo_id.startswith(CONNECTICUT_COUNTY) for place in places):
-        warnings.append(
-            "Connecticut's county figures are for planning regions in recent vintages, "
-            "not its eight former counties. Do not compare the two."
-        )
+        warnings.append(CONNECTICUT_WARNING)
     return warnings

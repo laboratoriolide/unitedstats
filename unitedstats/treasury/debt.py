@@ -49,6 +49,17 @@ def resolve(
     return Request(constants.DEBT_DAILY, dates, "record_date"), start, end
 
 
+def debt_warnings(frequency: Frequency) -> list[str]:
+    warnings = [
+        "Dollars of each date, not adjusted for inflation or for the size of the economy."
+    ]
+    if frequency == "fiscal_year":
+        warnings.append(
+            "Only the total. For debt held by the public, use another frequency."
+        )
+    return warnings
+
+
 def yearly_period(day: str) -> str:
     """Until 1842 the fiscal year ended on December 31, and Treasury dated its debt
     the next day."""
@@ -91,14 +102,8 @@ async def get_debt(
         del periods[max(periods)]
 
     rows = select(periods, start, end, dataset)
-    warnings = [
-        "Dollars of each date, not adjusted for inflation or for the size of the economy."
-    ]
-    if frequency == "fiscal_year":
-        warnings.append(
-            "Only the total. For debt held by the public, use another frequency."
-        )
-    elif any(r.held_by_public is None for r in rows):
+    warnings = debt_warnings(frequency)
+    if frequency != "fiscal_year" and any(r.held_by_public is None for r in rows):
         warnings.append(
             "Treasury publishes the split between the public and government accounts "
             "for every business day only since April 2005."

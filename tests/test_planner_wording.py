@@ -13,9 +13,44 @@ CORE = ["CUSR0000SA0L1E", "CUUR0000SA0L1E"]
 ECI = ["CIS1010000000000I", "CIU1010000000000I"]
 CARD_RATES = "RIFSPBCICC_N.M"
 DC = "District of Columbia"
+BUDGET = "Federal budget: receipts, spending and the deficit"
 
 # A tool, arguments its call must have (None: must not have), and the ways to ask.
 ASKED = [
+    # The same facts, asked with a verb.
+    (
+        "fdic_get_failures",
+        {},
+        [
+            "Did any banks fail in 2025?",
+            "Have any US banks collapsed this year?",
+            "Which banks went under in 2023?",
+            "How many times has a bank failed since 2010?",
+            "¿Fallaron bancos en 2025?",
+        ],
+    ),
+    ("fdic_get_local_deposits", {}, ["Did any bank close branches in Texas?"]),
+    ("bls_get_series", {}, ["Did prices rise last month?"]),
+    (
+        "bls_get_series",
+        {"series_ids": ["CUSR0000SEHA", "CUUR0000SEHA"]},
+        ["How much have rents gone up this year?", "¿Cuánto subió el alquiler?"],
+    ),
+    ("treasury_get_budget", {}, ["How much money do import duties bring in?"]),
+    (
+        "dhs_get_border_encounters",
+        {"citizenships": ["Venezuela"]},
+        ["How many Venezuelans were encountered at the border in 2023?"],
+    ),
+    ("treasury_get_debt", {}, ["How much do we owe?"]),
+    ("frb_get_series", {}, ["Are factories producing more?"]),
+    ("census_get_trade", {}, ["Do we buy more from China than Vietnam?"]),
+    (
+        "census_get_indicators",
+        {},
+        ["Did shoppers spend more in November 2026?", "Are builders starting homes?"],
+    ),
+    ("census_get_report_table", {}, ["Are many children poor?"]),
     # Months, quarters and days reach the arguments.
     (
         "treasury_get_debt",
@@ -673,3 +708,37 @@ def test_no_search_uses_the_whole_question():
         for step in steps(question):
             if step.tool == "census_search_acs":
                 assert len(re.findall(r"\w+", step.arguments["query"])) <= 6
+
+
+@pytest.mark.parametrize(
+    "question, labels",
+    [
+        ("How much do we owe on student loans?", ["Consumer credit"]),
+        ("Did house prices rise in Texas?", ["House prices"]),
+        ("Did food prices rise?", ["Food prices"]),
+        ("What do factory workers make?", ["Wages and hours"]),
+        (
+            "How much did uninsured depositors lose when banks failed?",
+            ["Bank failures"],
+        ),
+        ("Do poor states get more aid?", []),
+        ("How much money do import duties bring in?", [BUDGET]),
+        ("How many Venezuelans were stopped at the border?", ["Border encounters"]),
+        ("How many Venezuelans live in Florida?", ["Population and origin"]),
+        ("How much do we import from China?", ["Trade in goods"]),
+        ("What is the median rent in Texas?", ["Education, rent and age"]),
+    ],
+)
+def test_verbs_do_not_bring_other_topics(question, labels):
+    assert [topic.label for topic in plan_query(question).topics] == labels
+
+
+@pytest.mark.parametrize(
+    "question, agency",
+    [
+        ("How old do Americans get on average?", "National Center for Health"),
+        ("Is the US economy in recession?", "National Bureau of Economic Research"),
+    ],
+)
+def test_an_agency_is_named_for_what_is_missing(question, agency):
+    assert any(agency in gap.agency for gap in plan_query(question).not_covered)

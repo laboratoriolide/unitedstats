@@ -115,15 +115,16 @@ def parse(content: bytes) -> Master:
 
 
 async def _load() -> tuple[Master, datetime, bool]:
-    hit = cache.get(constants.FILE)
-    if hit is not None:
-        master, when = hit
-        return master, when, True
-    download = await get_file(constants.FILE)
-    # The file is large; keep the server free while it is read.
-    master = await asyncio.to_thread(parse, download.content)
-    cache.put(constants.FILE, (master, download.retrieved_at), constants.CACHE_SECONDS)
-    return master, download.retrieved_at, False
+    async def read() -> tuple[Master, datetime]:
+        download = await get_file(constants.FILE)
+        # The file is large; keep the server free while it is read.
+        master = await asyncio.to_thread(parse, download.content)
+        return master, download.retrieved_at
+
+    (master, when), cached = await cache.load(
+        constants.FILE, read, cache.until_release(constants.RELEASE_TIME)
+    )
+    return master, when, cached
 
 
 def shift(period: str, steps: int) -> str:

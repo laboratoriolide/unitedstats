@@ -30,6 +30,14 @@ MAX_BANKS = 50
 MAX_CERTS = 10
 # Without dates, quarters given for each bank.
 DEFAULT_QUARTERS = 8
+FINANCIALS_UNITS = f"{constants.THOUSANDS}. Rates and ratios in percent"
+FINANCIALS_WARNINGS = [
+    (
+        "Figures are for the bank, not its holding company, whose published earnings are "
+        "different."
+    ),
+    "Banks can correct past reports, so a figure can differ from an older source.",
+]
 
 
 def _words(name: str) -> list[str]:
@@ -175,19 +183,13 @@ async def get_financials(
             f"{constants.FIRST_QUARTER}, and fdic_search_banks gives certificate "
             "numbers."
         )
-    warnings = [
-        (
-            "Figures are for the bank, not its holding company, whose published "
-            "earnings are different."
-        ),
-        "Banks can correct past reports, so a figure can differ from an older source.",
-    ]
+    warnings = list(FINANCIALS_WARNINGS)
     missing = [str(cert) for cert, found in by_bank.items() if not found]
     if missing:
         warnings.append(f"No reports in that period for {', '.join(missing)}.")
     return FinancialsResult(
         rows=rows,
-        units=f"{constants.THOUSANDS}. Rates and ratios in percent",
+        units=FINANCIALS_UNITS,
         citation=cite(
             constants.FINANCIALS,
             f"data through {max(r.quarter for r in rows)}",

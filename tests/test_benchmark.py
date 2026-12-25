@@ -41,6 +41,30 @@ def test_a_wrong_figure_fails_until_the_agency_revises_it():
     assert compare(check, values, date(2027, 1, 8))[0] == "REVISED"
 
 
+# 3.8 is the rate without seasonal adjustment, the usual mistake.
+@pytest.mark.parametrize("value", [3.8, 4.3, 0, None])
+def test_a_revision_does_not_excuse_any_figure(value):
+    check = QUESTIONS[0].checks[0]
+    values = {("LNS14000000", "2026-11"): value}
+    assert compare(check, values, date(2027, 1, 8))[0] == "FAIL"
+    assert compare(check, {}, date(2027, 1, 8))[0] == "FAIL"
+
+
+def test_a_revised_figure_of_the_later_questions_has_a_limit():
+    figure = Figure(
+        "", 7.7, one("value"), revised_on=date(2027, 1, 8), largest_revision=0.5
+    )
+    for value, status in ((7.9, "REVISED"), (3.3, "FAIL"), ("7.9", "FAIL")):
+        assert judge(figure, [{"value": value}], date(2027, 1, 8))[0] == status
+    assert judge(figure, [{"value": None}], date(2027, 1, 8)) is None
+
+
+def test_every_figure_that_can_be_revised_has_a_limit():
+    figures = [f for q in WIDE for f in q.figures]
+    for check in [*(c for q in QUESTIONS for c in q.checks), *figures]:
+        assert bool(check.revised_on) == (check.largest_revision > 0), check.label
+
+
 def test_a_series_that_never_arrived_is_not_an_unpublished_figure():
     check = QUESTIONS[3].checks[0]
     assert compare(check, {}, None)[0] == "FAIL"

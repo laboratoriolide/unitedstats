@@ -22,7 +22,7 @@ With `--min-replicas 0` it costs almost nothing when nobody calls. The first cal
 
 ## What to know first
 
-- **BLS allows 25 queries a day without a key, for the whole server.** All its users share them. Results are cached for six hours, which stretches them, but a public server can run out. A free key in `BLS_API_KEY` raises the limit to 500.
+- **BLS allows 25 queries a day without a key, for the whole server.** All its users share them. Each series is kept for up to six hours, which stretches them, but a public server can run out. A free key in `BLS_API_KEY` raises the limit to 500.
 - **The server is open to anyone.** Each caller may make 120 requests a minute. To close it, set `UNITEDSTATS_AUTH_TOKEN`.
 - **1 GB has not been tested under load.** The server takes about 100 MB at start, and keeps up to 256 MB of downloaded data. If Azure restarts it for lack of memory, double both numbers in `deploy.yml`. That doubles the cost.
 
