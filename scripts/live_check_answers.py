@@ -178,6 +178,8 @@ NEWEST = [
     ("frb", "IP.B50001.N"),
     ("frb", "DTCTL.M"),
     ("frb", "DTCTL_N.M"),
+    ("frb", "RIFLGFCY10_N.B"),
+    ("frb", "RIFSPBLP_N.D"),
     ("noaa", "average_temperature/month/US"),
     ("noaa", "precipitation/year/Texas"),
     ("noaa", "average_temperature/summer/Harris County, Texas"),

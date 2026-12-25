@@ -54,7 +54,7 @@ SERIES_IDS = (
     "'interest/total' (or public_issues, government_accounts). "
     "fhfa: 'purchase-only/TX', index and place; add -nsa to the index if it is not "
     "seasonally adjusted. "
-    "frb: the series name, such as IP.B50001.S. "
+    "frb: the series name, such as IP.B50001.S or RIFLGFCY10_N.B. "
     "noaa: 'average_temperature/month/Texas' (measure, span and place of "
     "noaa_get_climate); add -departure or -percent_of_normal to the measure. "
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "

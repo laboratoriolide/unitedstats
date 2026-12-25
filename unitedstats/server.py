@@ -11,7 +11,10 @@ from fastmcp.server.transforms.search import serialize_tools_for_output_markdown
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
+from unitedstats.calc.adjust import calc_per_person, calc_real_values
+from unitedstats.calc.survey import calc_acs_total
 from unitedstats.calc.tools import calc_difference_test
+from unitedstats.calendar import tools as calendar
 from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
 from unitedstats.core import cache
@@ -43,7 +46,8 @@ mcp = FastMCP(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
         "prices), the Census Bureau (population, income, trade, retail sales, "
         "construction, homeownership), the New York Fed (overnight interest rates), the "
-        "Federal Reserve Board (industrial production, consumer credit), the Treasury "
+        "Federal Reserve Board (industrial production, consumer credit, "
+        "Treasury yields and other market interest rates), the Treasury "
         "(federal debt and budget), the Federal Housing Finance Agency (house "
         "prices), the CDC (births and deaths), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
@@ -57,12 +61,15 @@ mcp = FastMCP(
         "their own name may fail. Cite each figure with its citation and "
         "reference period, and say when it is preliminary. Give survey estimates with "
         "their margin of error, and say one rose or fell only if "
-        "calc_difference_test finds it significant. Before replying, run "
+        "calc_difference_test finds it significant. Leave arithmetic to the calc_ "
+        "tools: real values, amounts per person, and sums or shares of ACS "
+        "estimates. Before replying, run "
         "check_answer on every figure and correct what it reports. Then offer "
         "reproduce_code, which writes a Python or R script for the same data, or "
         "export_excel, which puts it in a workbook. "
         "us_get_vintage gives a figure as it stood on a past date. us_search_docs finds "
-        "how an agency defines or measures something, in its own words."
+        "how an agency defines or measures something, in its own words. "
+        "us_get_release_calendar says when the next figures come out."
     ),
 )
 names = []
@@ -72,6 +79,7 @@ for function in (
     reproduce_code,
     docs.us_search_docs,
     docs.us_read_doc,
+    calendar.us_get_release_calendar,
     export_excel,
     bls.bls_search_series,
     bls.bls_get_series,
@@ -93,6 +101,9 @@ for function in (
     census.census_search_indicators,
     census.census_get_indicators,
     calc_difference_test,
+    calc_acs_total,
+    calc_real_values,
+    calc_per_person,
     nyfed.nyfed_get_rates,
     nyfed.nyfed_get_target_changes,
     treasury.treasury_get_debt,

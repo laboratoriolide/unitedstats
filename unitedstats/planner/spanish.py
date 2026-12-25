@@ -123,6 +123,7 @@ estatal | state
 gobierno | government
 persona | people
 por persona | per person
+por (?:habitante|cabeza) | per person
 principales | main
 creciendo | growing
 educacion | education
@@ -217,6 +218,15 @@ solicitud(?:es)? (?:de|por) (?:seguro|subsidio|beneficios?) (?:de|por) desempleo
 emplead@ | employed
 salario | wages
 sueldo | wages
+(?:salarios?|sueldos?) real(?:es)? | real wages
+ajustad@ (?:por|a) (?:la )?inflacion | adjusted for inflation
+descontad[oa]s? (?:de )?la inflacion | adjusted for inflation
+en terminos reales | in real terms
+poder (?:adquisitivo|de compra) | purchasing power
+ganar(?:on|le)? a la inflacion | outpaced inflation
+gan(?:o|an) a la inflacion | outpaced inflation
+(?:gente|personas?) pobres? sum(?:a|an) | people in poverty add up to
+en conjunto | combined
 remuneracion | earnings
 (?:salario|sueldo) minimo | minimum wage
 gana | earn
@@ -280,6 +290,12 @@ politica monetaria | monetary policy
 (?:sub|aument)(?:o|e|a|io|ieron|aron|ir|ar) (?:las tasas|los tipos|la tasa)(?! hipotec) | raised rates
 (?:alza|aumento|subida) (?:de|en) (?:las? )?tasas? | rate hike
 tasa preferencial | prime rate
+curva de rendimientos? | yield curve
+letras? del tesoro | Treasury bill
+notas? del tesoro | Treasury note
+bonos? corporativos? | corporate bond
+bonos? de empresas? | corporate bond
+papel comercial | commercial paper
 tasa de descuento | discount rate
 rendimientos? de(?:l| los) (?:bonos? del )?tesoro | Treasury yield
 bonos? del tesoro | Treasury bond
@@ -612,6 +628,8 @@ permisos? de construccion | building permits
 (?:viviendas? iniciadas?|inicios? de (?:viviendas?|construccion)) | housing starts
 gastos? (?:en|de) construccion | construction spending
 calendario | calendar
+calendario de publicaciones | release calendar
+reunion(?:es)? | meeting
 cuando (?:sale|salen|se publica|se publican|publican) | when is the release of
 proxim@ | next
 """

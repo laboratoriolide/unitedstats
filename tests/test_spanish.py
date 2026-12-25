@@ -16,6 +16,11 @@ from unitedstats.planner.topics import NOT_COVERED, TOPICS
 
 # The start of the label of the topic that must come first -> questions.
 FIRST_TOPIC = {
+    "Dates of the next releases": [
+        "¿Cuándo sale el próximo dato de inflación?",
+        "¿Cuándo es la próxima reunión de la Fed?",
+        "¿Cuál es el calendario de publicaciones?",
+    ],
     "Consumer prices": [
         "¿Cuánto subieron los precios al consumidor?",
         "¿Cuál es la inflación anual?",
@@ -71,6 +76,12 @@ FIRST_TOPIC = {
         "¿Cuánta ayuda exterior recibió Ecuador en 2024?",
         "¿Qué agencia otorga más contratos federales?",
     ],
+    "Treasury yields": [
+        "¿Cuál es el rendimiento del bono del Tesoro a 10 años?",
+        "¿Está invertida la curva de rendimientos?",
+        "¿Cuál es la tasa preferencial?",
+        "¿Cuánto pagan las letras del Tesoro a 3 meses?",
+    ],
     "Interest on the national debt": [
         "¿Cuánto paga el gobierno en intereses de la deuda?",
         "¿Cuál es la tasa de interés promedio de la deuda nacional?",
@@ -95,6 +106,9 @@ FIRST_TOPIC = {
     "Food prices": ["¿Cuánto subieron los precios de los alimentos?"],
     "Farm income": ["¿Cuál fue el ingreso agrícola en Iowa?"],
     "Food insecurity": ["¿Cuántos hogares sufren inseguridad alimentaria?"],
+    "Amounts per person": ["¿Cuánta deuda pública hay por habitante?"],
+    "Real values": ["¿Los sueldos reales son más altos que en 2019?"],
+    "Sums and shares": ["¿Cuánta gente pobre suman Texas y Ohio?"],
     "Revisions": ["¿Cómo se publicó originalmente la cifra?"],
     "Definitions": [
         "¿Cuál es la definición de alquiler bruto?",
@@ -113,7 +127,7 @@ GAPS = {
     "Tariff rates": "¿Qué arancel paga el acero?",
     "Mortgage rates": "¿Cuánto subió la tasa hipotecaria?",
     "Credit unions": "¿Cuántas cooperativas de crédito hay?",
-    "The bank prime rate": "¿Cuál es la tasa preferencial?",
+    "Corporate bond yields": "¿Cuánto rinden los bonos corporativos?",
     "Weather forecasts": "¿Cuál es el pronóstico de nieve?",
     "Drought": "¿Dónde hay sequía?",
     "People and spending in SNAP": "¿Cuánta gente recibe cupones de alimentos?",

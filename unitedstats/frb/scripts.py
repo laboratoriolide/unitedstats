@@ -29,6 +29,8 @@ URLS = {urls}
 SERIES = {names}
 START_YEAR = {start}
 END_YEAR = {end}
+# Newest values to keep of each series, or None for all.
+LATEST = {latest}
 
 # 1. Fetch, keeping each raw file ----
 
@@ -72,13 +74,15 @@ if missing:
 
 # 2. Prepare ----
 
-# `date` is the last day of the month, quarter or year.
+# `date` is the day itself, or the last day of the week, month, quarter or year.
 data = (
     pl.DataFrame(rows)
     .with_columns(pl.col("date").str.to_date())
     .filter(pl.col("date").dt.year().is_between(START_YEAR, END_YEAR))
     .sort(["series", "date"], descending=[False, True])
 )
+if LATEST:
+    data = data.group_by("series", maintain_order=True).head(LATEST)
 print(data)
 """
 
@@ -94,6 +98,8 @@ urls <- c({urls})
 series <- c({names})
 start_year <- {start}
 end_year <- {end}
+# Newest values to keep of each series, or Inf for all.
+latest <- {r_latest}
 
 # 1. Fetch, keeping each raw file ----
 
@@ -129,19 +135,23 @@ if (length(missing) > 0) stop("Not in the files: ", toString(missing))
 
 # 2. Prepare ----
 
-# `date` is the last day of the month, quarter or year.
+# `date` is the day itself, or the last day of the week, month, quarter or year.
 data <- raw |>
   filter(between(as.integer(format(date, "%Y")), start_year, end_year)) |>
-  arrange(series, desc(date))
+  arrange(series, desc(date)) |>
+  filter(row_number() <= latest, .by = series)
 print(data)
 """
 
 
 @validate_call(config=ConfigDict(extra="forbid"))
 def series_scripts(
-    series_names: list[str], start_year: int | None = None, end_year: int | None = None
+    series_names: list[str],
+    start_year: int | None = None,
+    end_year: int | None = None,
+    latest: int | None = None,
 ) -> ReproductionCode:
-    names, start, end = resolve_request(series_names, start_year, end_year)
+    names, start, end = resolve_request(series_names, start_year, end_year, latest)
     urls = [RELEASES[r].url for r in dict.fromkeys(release_of(n) for n in names)]
     header = (
         f"# {', '.join(names)}, {start} to {end}\n"
@@ -161,6 +171,7 @@ def series_scripts(
                     names=json.dumps(names, indent=4),
                     start=start,
                     end=end,
+                    latest=latest,
                 ),
                 packages=["polars"],
             ),
@@ -172,6 +183,7 @@ def series_scripts(
                     names=", ".join(map(json.dumps, names)),
                     start=start,
                     end=end,
+                    r_latest=latest or "Inf",
                 ),
                 packages=["dplyr", "httr2", "xml2"],
             ),

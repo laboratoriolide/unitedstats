@@ -30,6 +30,18 @@ from unitedstats.server import mcp
             "Federal funds and overnight interest rates",
         ),
         ("When was the last rate cut?", "Federal funds and overnight interest rates"),
+        (
+            "What is the 10-year Treasury yield?",
+            "Treasury yields and other market interest rates",
+        ),
+        (
+            "Is the yield curve inverted?",
+            "Treasury yields and other market interest rates",
+        ),
+        (
+            "What is the prime rate now?",
+            "Treasury yields and other market interest rates",
+        ),
         ("How big is the national debt?", "National debt"),
         (
             "What was the US deficit last year?",
@@ -68,6 +80,7 @@ from unitedstats.server import mcp
         ),
         ("How many households go hungry?", "Food insecurity and hunger"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
+        ("When is the next CPI report?", "Dates of the next releases"),
         ("What is the definition of gross rent?", "Definitions and methods"),
     ],
 )
