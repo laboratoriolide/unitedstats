@@ -64,7 +64,7 @@ SERIES_IDS = (
     "noaa_get_climate); add -departure or -percent_of_normal to the measure. "
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
     "years'; 'infant-mortality/Infant mortality'; 'state-death-rate/Suicide/Texas'; "
-    "'births/Texas'; 'final-deaths/Cancer/Texas'. "
+    "'births/Texas'; 'final-deaths/Cancer/Texas'; 'life-expectancy/Texas' (add /Male or /Female). "
     "dhs: 'permanent_residents/Ecuador', 'naturalizations/Ecuador', "
     "'green-card-class/Refugees and asylees/Ecuador', 'encounters/southwest/Ecuador' "
     "(border all, southwest, northern or other). "
@@ -81,7 +81,11 @@ SERIES_IDS = (
     "food/producer), 'farm/FIANTFI--P/Texas', 'security/food_insecure/Texas' (or "
     "very_low). Its figures are levels, even the percent changes. "
     "phillyfed: 'payrolls/2026-11', payroll jobs as the report published that month gave "
-    "them, before later revisions."
+    "them, before later revisions; 'gdp-growth/2026-11', growth of real GDP at an annual "
+    "rate as it stood in the middle of that month, as a level. "
+    "fna: 'snap/persons/Texas' (or households, benefits, benefit_per_person, "
+    "benefit_per_household), by month or fiscal year; 'snap-costs/total_costs' (or "
+    "benefits, other_costs)."
 )
 
 
@@ -114,8 +118,8 @@ class CitedFigure(BaseModel):
     source: str = Field(
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
-        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers' or "
-        "'phillyfed'.",
+        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
+        "'phillyfed' or 'fna'.",
     )
     unit: str | None = Field(
         default=None,

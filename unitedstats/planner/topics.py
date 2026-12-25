@@ -21,6 +21,7 @@ from unitedstats.bls.catalogue import (
 from unitedstats.bls.constants import V1
 from unitedstats.bls.series import BY_ID
 from unitedstats.calc.adjust import LATEST, MAX_PERIODS
+from unitedstats.cdc.life import FIRST_NATION, FIRST_STATES, LAST_NATION, LAST_STATES
 from unitedstats.census import questions
 from unitedstats.census.acs import MAX_OBSERVATIONS
 from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR, STATE_FIPS
@@ -40,6 +41,7 @@ from unitedstats.irs.constants import (
     STATES,
 )
 from unitedstats.phillyfed.constants import MAX_MONTHS as MAX_REVISED_MONTHS
+from unitedstats.phillyfed.constants import MAX_QUARTERS as MAX_REVISED_QUARTERS
 from unitedstats.planner import wording
 from unitedstats.planner.dates import Source, write
 from unitedstats.planner.wording import said
@@ -115,9 +117,13 @@ DEATH_RATES = Source("cdc_get_death_rates", 2019)
 STATE_DEATH_RATES = Source("cdc_get_state_death_rates", 2023, 2025)
 FARM_FINANCES = Source("ers_get_farm_finances", 1910)
 FOOD_SECURITY = Source("ers_get_food_security", 2001, 2024)
+LIFE = Source("cdc_get_life_expectancy", FIRST_NATION, LAST_NATION)
+STATE_LIFE = Source("cdc_get_state_life_expectancy", FIRST_STATES, LAST_STATES)
 LEADING_CAUSES = Source("cdc_get_leading_causes", 1999, 2017)
 INFANT_RATES = Source("cdc_get_infant_maternal_mortality", 2019)
 FOOD_PRICES = Source("ers_get_food_prices", 1974)
+SNAP = Source("fna_get_snap", 1989)
+SNAP_COSTS = Source("fna_get_snap_costs", 1969)
 HOUSE_PRICES = Source("fhfa_get_house_prices", 1991)
 DEBT = Source("treasury_get_debt", 1789)
 BUDGET = Source("treasury_get_budget", 2014)
@@ -1072,6 +1078,54 @@ def _food_security(question: str) -> tuple[PlanStep, ...]:
     )
 
 
+def _snap(question: str) -> tuple[PlanStep, ...]:
+    places = questions.states(question)
+    if not places and questions.asks_which(question, "state"):
+        places = ["all states"]
+    arguments: dict[str, Any] = {"places": places} if places else {}
+    asked = questions.dates(question)
+    # With no date, "now" is a month: the newest year can be half over.
+    now = r"\b(?:now|today|currently|current|latest|this month|last month|monthly)\b"
+    if _within_a_year(question) or (not asked and re.search(now, question.lower())):
+        when, note = SNAP.dates(question, "month")
+        arguments |= {"frequency": "month"} | when
+    else:
+        when, note = SNAP.dates(questions.in_fiscal_years(question), "year")
+        arguments |= when
+    people = PlanStep(
+        "fna_get_snap",
+        "People and households in SNAP, and the benefits paid, by fiscal year or month",
+        arguments,
+        note,
+    )
+    text = question.lower()
+    share = r"\b(?:share|percent\w*|proportion|rate|per capita|how common)\b"
+    if re.search(share, text) and places != ["all states"]:
+        divided = [
+            PlanStep(
+                "calc_per_person",
+                "The people in SNAP divided by the population: 0.12 is 12 percent",
+                {"source": "fna", "series_id": f"snap/persons/{place}"},
+            )
+            for place in places[:3] or ["United States"]
+        ]
+        return (people, *divided)
+    early = asked and asked.first and asked.first.year < SNAP.first
+    if places or not (
+        early or re.search(r"\b(?:cost|spen[dt]|budget|administ)\w*", text)
+    ):
+        return (people,)
+    when, note = SNAP_COSTS.span(questions.in_fiscal_years(question))
+    costs = PlanStep(
+        "fna_get_snap_costs",
+        "The cost of the program (benefits, administration and the total) and its "
+        "people, by fiscal year",
+        when,
+        note,
+    )
+    return (costs,) if early else (costs, people)
+
+
 def _climate(question: str) -> tuple[PlanStep, ...]:
     text = question.lower()
     wet = re.search(r"\b(rain\w*|precipitation|wet\w*|dr(y|ie)\w*)\b", text)
@@ -1413,6 +1467,41 @@ def _infant_maternal(question: str) -> tuple[PlanStep, ...]:
     )
 
 
+def _life_expectancy(question: str) -> tuple[PlanStep, ...]:
+    states = questions.states_alone(question)
+    words = r"\b(?:wom[ae]n|m[ae]n|males?|females?|sex|sexes|gender)\b"
+    sexes = ["Both sexes", "Male", "Female"]
+    by_sex = {"sexes": sexes} if re.search(words, question.lower()) else {}
+    when, note = LIFE.dates(question, "year")
+    nation = PlanStep(
+        "cdc_get_life_expectancy",
+        "Life expectancy at birth for the nation, by year: both sexes, men and women",
+        when,
+        note,
+    )
+    when, note = STATE_LIFE.dates(question, "year")
+    by_state = PlanStep(
+        "cdc_get_state_life_expectancy",
+        "Life expectancy at birth by state, from highest to lowest. `states` takes full "
+        "state names, and without it every state comes",
+        # Every state when it asks which one leads, so that all are compared.
+        ({"states": states} if states and not _asks_for_a_state(question) else {})
+        | by_sex
+        | when,
+        note,
+    )
+    if states or _asks_for_a_state(question):
+        return (by_state, nation)
+    return (nation, by_state)
+
+
+def _asks_for_a_state(question: str) -> bool:
+    by_state = r"\b(?:by|each|every|per|across|between|among) (?:the )?states?\b"
+    return questions.asks_which(question, "state") or bool(
+        re.search(by_state, question.lower())
+    )
+
+
 def _food_prices(question: str) -> tuple[PlanStep, ...]:
     when, note = FOOD_PRICES.span(question)
     return (
@@ -1441,7 +1530,7 @@ def _per_person(question: str) -> tuple[PlanStep, ...]:
     if re.search(r"\bincomes?\b", text):
         return (_acs("Income per person, a survey estimate", ["B19301_001"], question),)
     # Other debts are not the government's.
-    if CONSUMER_DEBT.search(text):
+    if CONSUMER_DEBT.search(text) or re.search(wording.FOOD_STAMPS, text):
         return ()
     source, series_id = next(
         ((source, name) for words, source, name in TOTALS if re.search(words, text)),
@@ -1562,7 +1651,7 @@ def _rates_when(
 
 def _revised_jobs(question: str) -> tuple[PlanStep, ...]:
     """The number of jobs as earlier reports gave it, if the question asks for it."""
-    if not re.search(wording.REVISED_JOBS, question.lower()):
+    if not re.search(wording.REVISED, question.lower()):
         return ()
     asked, published = questions.months(question)
     past = [month for month in asked if month < f"{today():%Y-%m}"]
@@ -1586,6 +1675,37 @@ def _revised_jobs(question: str) -> tuple[PlanStep, ...]:
             note,
         ),
     )
+
+
+GDP_TERMS = ("gdp", "gross domestic product", "economic growth", "gnp")
+
+
+def _revised_gdp(question: str) -> tuple[PlanStep, ...]:
+    asked, _ = questions.months(question)
+    past = sorted({f"{m[:4]}-Q{(int(m[5:]) + 2) // 3}" for m in asked})
+    past = [q for q in past if q < f"{today().year}-Q{(today().month + 2) // 3}"]
+    fits = 0 < len(past) <= MAX_REVISED_QUARTERS
+    return (
+        PlanStep(
+            "phillyfed_get_gdp_revisions",
+            "Real GDP growth, as BEA first estimated it and as revised",
+            {"quarters": past} if fits else {},
+            ""
+            if fits or not past
+            else f"phillyfed_get_gdp_revisions takes {MAX_REVISED_QUARTERS} quarters at "
+            "a time. Without `quarters` it gives the last four: repeat the call for the "
+            "quarters you need.",
+        ),
+    )
+
+
+def _asks_for_revised_gdp(text: str) -> str:
+    """The words that name GDP, if the question asks for an earlier estimate of it."""
+    if not re.search(wording.REVISED, text):
+        return ""
+    named = rf"\b(?:{'|'.join(GDP_TERMS)})\b|{wording.THE_ECONOMY_GREW}"
+    match = re.search(named, text)
+    return match[0].strip() if match else ""
 
 
 def _market_rates(question: str) -> tuple[PlanStep, ...]:
@@ -2442,6 +2562,7 @@ TOPICS = (
         ),
         _budget,
         asks=said(wording.TARIFFS_COLLECTED),
+        unless=wording.SPENT_ON_FOOD_STAMPS,
     ),
     Topic(
         "Income and tax on tax returns, by state",
@@ -2521,6 +2642,7 @@ TOPICS = (
         asks=lambda text: (
             said(wording.CONTRACTS_AWARDED)(text) or wording.aid_to_a_country(text)
         ),
+        unless=wording.SPENT_ON_FOOD_STAMPS,
     ),
     Topic(
         "Interest on the national debt",
@@ -2718,6 +2840,24 @@ TOPICS = (
         (),
         ("These are provisional figures. Say so.",),
         _infant_maternal,
+    ),
+    Topic(
+        "Life expectancy",
+        ("life expectancy",),
+        (),
+        (
+            (
+                "Life expectancy at birth describes the death rates of one year. Do not "
+                "present it as how long someone alive today will live."
+            ),
+            (
+                "This server has it at birth only, for the nation and the states, by "
+                "sex. If the question asks for another age, a race, a county or another "
+                "country, say that it is missing."
+            ),
+        ),
+        _life_expectancy,
+        asks=said(wording.HOW_LONG_WE_LIVE),
     ),
     Topic(
         "Green cards and naturalizations",
@@ -2968,6 +3108,32 @@ TOPICS = (
         asks=said(wording.CANNOT_AFFORD_FOOD),
     ),
     Topic(
+        "SNAP (food stamps): people, benefits and cost",
+        (
+            "snap",
+            "food stamp",
+            "ebt",
+            "food assistance",
+            "nutrition assistance",
+            "supplemental nutrition assistance program",
+        ),
+        (),
+        (
+            (
+                "Say whether the figure is for a month or a fiscal year, which starts "
+                "in October. A year's people are the average of its months."
+            ),
+            (
+                "Benefits are most of the cost, not all of it. The total also has "
+                "administration."
+            ),
+            "Puerto Rico has a program of its own, and SNAP figures leave it out.",
+        ),
+        build=_snap,
+        unless=wording.NOT_FOOD_STAMPS,
+        takes=("state",),
+    ),
+    Topic(
         "Temperature and precipitation",
         (
             "temperature",
@@ -3006,6 +3172,28 @@ TOPICS = (
         asks=said(wording.HOW_HOT),
     ),
     Topic(
+        "Past estimates of GDP growth",
+        (),
+        (),
+        (
+            (
+                "Say which estimate each figure is: the first (advance), second or "
+                "third, or the month in which it stood. None of them is the current one."
+            ),
+            (
+                "Growth is at an annual rate. It is not the growth over the quarter, "
+                "which is about a quarter of it, and there is none for a whole year."
+            ),
+            (
+                "The file is updated at the end of each month. If BEA has published a "
+                "newer estimate, say that this server does not have it."
+            ),
+        ),
+        _revised_gdp,
+        asks=_asks_for_revised_gdp,
+        overall=True,
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",
@@ -3028,8 +3216,8 @@ TOPICS = (
             (
                 "The archive only goes back to its first copy. For an earlier date, "
                 "say so instead of giving the current figure. The exception is the number "
-                "of payroll jobs: phillyfed_get_payroll_revisions has every report since "
-                "December 1964."
+                "of payroll jobs and GDP growth: phillyfed_get_payroll_revisions and "
+                "phillyfed_get_gdp_revisions go back to the 1960s."
             ),
         ),
         takes=("state", "city", "country"),
@@ -3132,13 +3320,6 @@ NOT_COVERED = (
         "https://www.census.gov/construction/nrs/",
     ),
     Gap(
-        "Life expectancy",
-        ("life expectancy",),
-        "National Center for Health Statistics (CDC)",
-        "https://www.cdc.gov/nchs/",
-        asks=said(wording.HOW_LONG_WE_LIVE),
-    ),
-    Gap(
         "Deaths in traffic crashes",
         (),
         "National Highway Traffic Safety Administration",
@@ -3174,7 +3355,7 @@ NOT_COVERED = (
         "https://www.dol.gov/agencies/whd/minimum-wage",
     ),
     Gap(
-        "GDP and national accounts",
+        "GDP and national accounts, as they stand now",
         (
             "gdp",
             "gross domestic product",
@@ -3203,12 +3384,6 @@ NOT_COVERED = (
         ("trade in services", "services trade", "services export", "services import"),
         "Bureau of Economic Analysis",
         "https://www.bea.gov/",
-    ),
-    Gap(
-        "People and spending in SNAP (food stamps)",
-        ("snap", "food stamp"),
-        "USDA Food and Nutrition Service",
-        "https://www.fns.usda.gov/pd/supplemental-nutrition-assistance-program-snap",
     ),
     Gap(
         "Harvests, acres, yields, animals and numbers of farms",

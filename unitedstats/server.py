@@ -30,6 +30,7 @@ from unitedstats.export.tools import export_excel
 from unitedstats.fdic import tools as fdic
 from unitedstats.fema import tools as fema
 from unitedstats.fhfa import tools as fhfa
+from unitedstats.fna import tools as fna
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
@@ -51,13 +52,14 @@ mcp = FastMCP(
         "Federal Reserve Board (industrial production, consumer credit, "
         "Treasury yields and other market interest rates), the Treasury "
         "(federal debt and budget), the Federal Housing Finance Agency (house "
-        "prices), the CDC (births and deaths), Homeland Security (green cards, "
+        "prices), the CDC (births, deaths and life expectancy), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
         "contracts, grants and other awards), NOAA (temperature and "
-        "precipitation) and the USDA Economic Research Service (food prices, farm "
-        "income, food insecurity). Start with "
+        "precipitation), the USDA Economic Research Service (food prices, farm "
+        "income, food insecurity) and the USDA Food and Nutrition Administration "
+        "(SNAP, or food stamps). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -71,7 +73,8 @@ mcp = FastMCP(
         "as_of if later revisions must not change it, or "
         "export_excel, which puts it in a workbook. "
         "us_get_vintage gives a figure as it stood on a past date, and "
-        "phillyfed_get_payroll_revisions how each jobs report was revised since 1964. "
+        "phillyfed_get_payroll_revisions and phillyfed_get_gdp_revisions how the number "
+        "of jobs and GDP growth were revised since the 1960s. "
         "us_search_docs finds "
         "how an agency defines or measures something, in its own words. "
         "us_get_release_calendar says when the next figures come out."
@@ -96,6 +99,8 @@ for function in (
     cdc.cdc_get_deaths,
     cdc.cdc_get_state_death_rates,
     cdc.cdc_get_leading_causes,
+    cdc.cdc_get_life_expectancy,
+    cdc.cdc_get_state_life_expectancy,
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,
@@ -142,9 +147,12 @@ for function in (
     ers.ers_search_farm_series,
     ers.ers_get_farm_finances,
     ers.ers_get_food_security,
+    fna.fna_get_snap,
+    fna.fna_get_snap_costs,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
     phillyfed.phillyfed_get_payroll_revisions,
+    phillyfed.phillyfed_get_gdp_revisions,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):

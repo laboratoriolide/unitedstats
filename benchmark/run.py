@@ -25,12 +25,14 @@ from unitedstats.core import cache
 from unitedstats.core.errors import NotFound
 from unitedstats.core.http import Download
 from unitedstats.phillyfed import client as phillyfed_client
+from unitedstats.phillyfed import gdp as phillyfed_gdp
 from unitedstats.server import mcp
 
 REPLIES = Path(__file__).parent / "replies"
 BLS_REPLIES = REPLIES / "bls.json"
 CENSUS_REPLIES = REPLIES / "census"
-PAYROLL_REPLY = REPLIES / "phillyfed" / "employMvMd.xlsx"
+PHILLYFED_REPLIES = REPLIES / "phillyfed"
+PAYROLL_REPLY = PHILLYFED_REPLIES / "employMvMd.xlsx"
 
 PLAN_LABEL = "Names the right tool"
 PLAN_CHECKS = (PLAN_LABEL, "Warns about the usual mistake", "Says it has no data")
@@ -68,7 +70,7 @@ def saved_replies() -> Iterator[None]:
             "Results": {"series": series},
         }
 
-    with _replaced_post(post), _saved_census_files(), _saved_payrolls():
+    with _replaced_post(post), _saved_census_files(), _saved_phillyfed():
         yield
 
 
@@ -97,20 +99,22 @@ def _saved_census_files() -> Iterator[None]:
 
 
 @contextmanager
-def _saved_payrolls() -> Iterator[None]:
-    """The months and reports since 2024, cut from the file of 2026-12-25."""
+def _saved_phillyfed() -> Iterator[None]:
+    """The figures and vintages since 2024, cut from the files of 2026-12-25."""
 
     async def get_file(url: str) -> Download:
         return Download(
-            PAYROLL_REPLY.read_bytes(), datetime(2026, 12, 25, tzinfo=UTC), None
+            (PHILLYFED_REPLIES / url.split("/")[-1]).read_bytes(),
+            datetime(2026, 12, 25, tzinfo=UTC),
+            None,
         )
 
     original = phillyfed_client.get_file
-    phillyfed_client.get_file = get_file
+    phillyfed_client.get_file = phillyfed_gdp.get_file = get_file
     try:
         yield
     finally:
-        phillyfed_client.get_file = original
+        phillyfed_client.get_file = phillyfed_gdp.get_file = original
 
 
 @contextmanager

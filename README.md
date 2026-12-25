@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), six Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. For payroll jobs it also has every past jobs report, kept by the Philadelphia Fed. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), six Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -30,6 +30,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `cdc_get_deaths` | Returns the number of deaths by month or year, for the nation and each state |
 | `cdc_get_state_death_rates` | Returns death rates by state, cause and quarter |
 | `cdc_get_leading_causes` | Returns final yearly deaths for the ten leading causes, by state |
+| `cdc_get_life_expectancy` | Returns national life expectancy at birth, by sex and year |
+| `cdc_get_state_life_expectancy` | Returns life expectancy at birth by state, sex and year |
 | `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
 | `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
@@ -77,9 +79,12 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `ers_search_farm_series` | Finds a series on farm income, sales, costs, government payments, assets or debt |
 | `ers_get_farm_finances` | Returns those series for the nation or states, in current or constant dollars |
 | `ers_get_food_security` | Returns the share of households that are food insecure, by group or state |
+| `fna_get_snap` | Returns the people and households in SNAP (food stamps) and their benefits, for the nation or states, by month or fiscal year |
+| `fna_get_snap_costs` | Returns what SNAP costs the federal government by fiscal year: benefits, other costs and the total |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `phillyfed_get_payroll_revisions` | Returns the jobs added in a month as BLS first published them, and as revised, since 1964 |
+| `phillyfed_get_gdp_revisions` | Returns real GDP growth of a quarter as BEA first estimated it, and as revised, since 1965 |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `us_get_release_calendar` | Lists when the next figures come out: BLS, BEA, Census indicators, and the main Federal Reserve releases and meetings |
@@ -203,8 +208,12 @@ The CDC tools read [data.cdc.gov](https://data.cdc.gov/), the open data site of 
 | [Number of births, deaths and infant deaths](https://data.cdc.gov/d/hmz2-vwda) | Nation and states | January 2023 to June 2024 | Provisional |
 | [Death rates by cause](https://data.cdc.gov/d/489q-934x) | Nation and states | 2023 to the third quarter of 2025. CDC no longer updates it | Provisional |
 | [Leading causes of death](https://data.cdc.gov/d/bi63-dtpu) | Nation and states | 1999 to 2017 | Final |
+| Life expectancy at birth, by sex ([1900 to 2017](https://data.cdc.gov/d/w9j2-ggv5), [later years](https://www.cdc.gov/nchs/data/databriefs/db581.pdf)) | Nation | 1900 to 2025 | Final |
+| Life expectancy at birth, by sex ([2018](https://data.cdc.gov/d/a5a8-jsrq), [2019](https://data.cdc.gov/d/ncvk-7amm), [2020](https://data.cdc.gov/d/ss2j-8ajj), [2021](https://data.cdc.gov/d/it4f-frdc), [2022](https://www.cdc.gov/nchs/data/nvsr/nvsr74/nvsr74-12.pdf), [2023](https://www.cdc.gov/nchs/data/nvss/2023-us-state-life-tables-methodology.pdf), [2024](https://www.cdc.gov/nchs/data/nvss/2024-us-state-life-tables-methodology.pdf)) | States | 2018 to 2024 | Final |
 
 In the number of births by state, New York leaves out New York City, which CDC does not say. In the weekly number of deaths, the city has its own row.
+
+Life expectancy after 2017 for the nation, and after 2021 for the states, is copied into [`life_tables.py`](unitedstats/cdc/life_tables.py) from CDC's reports. The open data site does not have those years, the site with the reports refuses programs, and the [robots.txt](https://ftp.cdc.gov/robots.txt) of the one with the Excel files closes it to them. Add each new year by hand: the nation's comes out in December or January, and the states' some months later.
 
 The data are in the public domain. They are available free of charge at data.cdc.gov, and their use here does not imply endorsement by CDC, HHS or the United States Government.
 
@@ -355,12 +364,13 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
 | `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
 | `frb` | The series name: `IP.B50001.S`, `RIFLGFCY10_N.B` |
-| `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas` |
+| `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas`, `life-expectancy/Texas/Female` |
 | `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador` |
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
 | `fdic` | `industry/net_income/United States`, `bank/628/assets`, `commercial/branches/Texas`, `failures/count/United States`, `deposits/Miami-Dade, Florida` |
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
-| `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them |
+| `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them; `gdp-growth/2026-11`, GDP growth as it stood in the middle of that month |
+| `fna` | `snap/persons/Texas`, `snap/benefits/United States`, `snap-costs/total_costs` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -450,7 +460,23 @@ The `ers_` tools read files the [Economic Research Service](https://www.ers.usda
 - National farm figures after the last year with state figures are forecasts, and are marked.
 - [USDA ended the food security report](https://www.fna.usda.gov/newsroom/usda-0219.25) in September 2025.
 - The archive below does not keep these files. ERS keeps its own past farm releases and food price forecasts on its pages.
-- Not covered: SNAP, harvests and numbers of farms, which other USDA agencies publish.
+- Not covered: harvests and numbers of farms, which another USDA agency publishes.
+
+## SNAP (food stamps)
+
+The `fna_` tools read the [SNAP data tables](https://www.fna.usda.gov/pd/supplemental-nutrition-assistance-program-snap) of the Food and Nutrition Administration, formerly the Food and Nutrition Service (FNS). They need no key, are in the public domain, and USDA asks to be credited. Results are cached for six hours.
+
+| Data | From | Updated |
+|---|---|---|
+| People, households and benefits, by month or fiscal year, for the nation, the states, the District of Columbia, Guam and the Virgin Islands | October 1988 | Monthly, about three months later |
+| Benefits, other costs and total cost, for the nation | Fiscal 1969 | Yearly |
+
+- A fiscal year's people are the average of its months. Its benefits are the total.
+- The monthly file leaves out Pandemic EBT. Another table on the same page includes more, and has 48.2 million people for fiscal 2023, not 42.2 million.
+- January and February 2019 are distorted by the government shutdown, and so is the average for fiscal 2019. Results say so.
+- For fiscal 2020 to 2022 the monthly file has 0.3 to 0.8 percent more in benefits than USDA's annual summary. Results say so.
+- Puerto Rico, American Samoa and the Northern Mariana Islands have a separate grant and are not in the file.
+- USDA revises the newest months. The archive below does not keep these files, so an earlier version of a figure is not available.
 
 ## NOAA climate
 
@@ -493,6 +519,16 @@ To keep copies in your own folder, run `uv run python -m unitedstats.archive.col
 - A month without a jobs report, such as October 2025, is not counted as a release.
 - The [terms](https://www.philadelphiafed.org/about-us/privacy-notice) allow informational, educational and research use only. Every result carries them.
 - UnitedStats is not affiliated with or endorsed by the Philadelphia Fed.
+
+### GDP growth since 1965
+
+`phillyfed_get_gdp_revisions` reads the [file for real GDP](https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/routput) of the same data set, under the same terms. It gives growth from the quarter before, at an annual rate, in BEA's first (advance), second and third estimates and in the newest version.
+
+- It has past estimates only. It is not a source of current GDP: BEA may have published since the file was updated, and `plan_query` still lists current GDP as not covered.
+- Each version is what stood in the middle of a month, before BEA's release at the end of it. The advance estimate for the third quarter is the version of mid-November.
+- After a government shutdown BEA publishes late, so a quarter has no first, second and third estimate. The result says so and gives the month of each version.
+- Levels are in the prices of the base year of their time. Compare growth between versions, not levels.
+- Until November 1991 the figures are for gross national product (GNP), BEA's headline measure then.
 
 ## Release calendar
 

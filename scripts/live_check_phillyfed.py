@@ -1,7 +1,7 @@
-"""Read the Philadelphia Fed's real file: the tool, then the scripts it can write.
+"""Read the Philadelphia Fed's real files: the tools, then the scripts they can write.
 
-It compares past figures with the ones BLS printed in its news releases and with the
-Philadelphia Fed's own file of first, second and third releases, and what the Python
+It compares past figures with the ones BLS and BEA printed in their news releases and with the
+Philadelphia Fed's own files of first, second and third releases, and what the Python
 and R scripts return with the tool. It exits with an error if anything differs.
 """
 
@@ -19,23 +19,33 @@ from openpyxl import load_workbook
 from unitedstats.answer_check.schemas import CitedFigure
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.core.http import get_file
-from unitedstats.phillyfed import client, constants
-from unitedstats.phillyfed.tools import phillyfed_get_payroll_revisions
+from unitedstats.phillyfed import client, constants, files, gdp
+from unitedstats.phillyfed.tools import (
+    phillyfed_get_gdp_revisions,
+    phillyfed_get_payroll_revisions,
+)
 from unitedstats.reproduce.tools import reproduce_code
 
 OWN_FILE = constants.FILE.replace("employMvMd", "employ_level_first_second_third")
+OWN_GDP = constants.GDP_FILE.replace("routputMvQd", "routput_first_second_third")
+JOBS = "phillyfed_get_payroll_revisions"
+GDP = "phillyfed_get_gdp_revisions"
 SAVE = {
     "python": '\ndata.write_csv("out.csv", null_value="NA")\n',
     "r": '\nwrite.csv(data, "out.csv", row.names = FALSE)\n',
 }
 RUNNER = {"python": sys.executable, "r": "Rscript"}
 CASES = [
-    {},
-    {"months": ["1939-01", "1965-01", "2003-06", "2025-09", "2026-09"]},
-    {"months": ["2008-09", "2025-10"], "every_version": True},
-    {"as_of": "2026-11"},
+    (JOBS, {}),
+    (JOBS, {"months": ["1939-01", "1965-01", "2003-06", "2025-09", "2026-09"]}),
+    (JOBS, {"months": ["2008-09", "2025-10"], "every_version": True}),
+    (JOBS, {"as_of": "2026-11"}),
     # The government was shut down, so the report of September still stood.
-    {"as_of": "2025-10", "months": ["2025-08"]},
+    (JOBS, {"as_of": "2025-10", "months": ["2025-08"]}),
+    (GDP, {}),
+    (GDP, {"quarters": ["1947-Q1", "1965-Q3", "1995-Q4", "2008-Q4", "2025-Q3"]}),
+    (GDP, {"quarters": ["2008-Q3", "2020-Q2"], "every_version": True}),
+    (GDP, {"as_of": "2026-11"}),
 ]
 problems: list[str] = []
 
@@ -51,6 +61,12 @@ async def known_figures() -> None:
     result = await phillyfed_get_payroll_revisions(["2026-09"], as_of="2026-11")
     expect("September 2026, November", result.months[0].versions[0].change, 60)
     print(result.citation, result.warnings, result.provenance, sep="\n")
+    # Benchmark question 5: BEA's releases of October 29 and November 25, 2026.
+    growth = await phillyfed_get_gdp_revisions(["2026-Q3"])
+    found = {v.estimate: v.growth for v in growth.quarters[0].versions}
+    expect("Third quarter of 2026, first", found["first"], 3.4)
+    expect("Third quarter of 2026, second", found["second"], 4.3)
+    print(growth.citation, growth.warnings, sep="\n")
 
 
 async def own_releases() -> None:
@@ -58,7 +74,7 @@ async def own_releases() -> None:
     vintages, _, _ = await client.load()
     file = await get_file(OWN_FILE)
     sheet = load_workbook(
-        client._without_properties(file.content), read_only=True, data_only=True
+        files.without_properties(file.content), read_only=True, data_only=True
     )["DATA"]
     compared, off = 0, []
     for row in sheet.iter_rows(min_row=6, values_only=True):
@@ -81,8 +97,31 @@ async def own_releases() -> None:
         problems.append(f"{len(off)} of {compared} releases differ")
 
 
-def script_rows(arguments: dict, language: str) -> list[dict[str, str]]:
-    tool = "phillyfed_get_payroll_revisions"
+async def own_estimates() -> None:
+    """The same for GDP, where BEA published on time."""
+    table, _, _ = await gdp.load()
+    file = await get_file(OWN_GDP)
+    sheet = load_workbook(
+        files.without_properties(file.content), read_only=True, data_only=True
+    )["DATA"]
+    compared, off = 0, []
+    for row in sheet.iter_rows(min_row=6, values_only=True):
+        if not row[0]:
+            continue
+        quarter = str(row[0]).replace(":", "-")
+        found = {v.estimate: v.growth for v in gdp.versions(table, quarter)}
+        for name, own in zip(gdp.ESTIMATES, row[1:4], strict=True):
+            if not isinstance(own, int | float) or found.get(name) is None:
+                continue
+            compared += 1
+            if abs(found[name] - own) > 0.0501:
+                off.append((quarter, name, own, found[name]))
+    print(f"{compared} GDP estimates compared, {len(off)} differ: {off[:20]}")
+    if compared < 600 or off:
+        problems.append(f"{len(off)} of {compared} GDP estimates differ")
+
+
+def script_rows(tool: str, arguments: dict, language: str) -> list[dict[str, str]]:
     code = reproduce_code(tool, arguments, language).scripts[0].code
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "script"
@@ -100,22 +139,39 @@ def script_rows(arguments: dict, language: str) -> list[dict[str, str]]:
         return list(csv.DictReader(io.StringIO((Path(folder) / "out.csv").read_text())))
 
 
+def same(text: str, value: str | float | None) -> bool:
+    if value is None:
+        return text == "NA"
+    if isinstance(value, str):
+        return text == value
+    return abs(float(text) - value) < 1e-6
+
+
 async def scripts() -> None:
-    for arguments in CASES:
-        result = await phillyfed_get_payroll_revisions(**arguments)
-        wanted = [
-            {
-                k: "NA" if v is None else str(v)
-                for k, v in {"month": m.month, **version.model_dump()}.items()
-            }
-            for m in result.months
-            for version in m.versions
-        ]
+    for tool, arguments in CASES:
+        if tool == JOBS:
+            jobs = await phillyfed_get_payroll_revisions(**arguments)
+            wanted = [
+                {"month": m.month, **v.model_dump()}
+                for m in jobs.months
+                for v in m.versions
+            ]
+        else:
+            result = await phillyfed_get_gdp_revisions(**arguments)
+            wanted = [
+                {"quarter": q.quarter, **v.model_dump(exclude={"estimate"})}
+                for q in result.quarters
+                for v in q.versions
+            ]
         for language in RUNNER:
-            rows = script_rows(arguments, language)
-            print(f"{arguments} {language}: {len(rows)} rows")
-            if rows != wanted:
-                problems.append(f"the {language} script of {arguments} differs")
+            rows = script_rows(tool, arguments, language)
+            print(f"{tool} {arguments} {language}: {len(rows)} rows")
+            if len(rows) != len(wanted) or not all(
+                same(row[name], value)
+                for row, expected in zip(rows, wanted, strict=True)
+                for name, value in expected.items()
+            ):
+                problems.append(f"the {language} script of {tool} {arguments} differs")
 
 
 async def answer() -> None:
@@ -143,6 +199,7 @@ async def main() -> None:
     print("No report in", [m for m, r in vintages.standing.items() if m != r])
     await known_figures()
     await own_releases()
+    await own_estimates()
     await scripts()
     await answer()
     if problems:

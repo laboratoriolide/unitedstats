@@ -1,11 +1,12 @@
 from fastmcp.tools import tool
 
-from unitedstats.cdc import counts, rates, state_rates
+from unitedstats.cdc import counts, life, rates, state_rates
 from unitedstats.cdc.constants import BirthTopic, Cause, FinalCause, Race
 from unitedstats.cdc.schemas import (
     CountResult,
     DeathsResult,
     LeadingResult,
+    LifeResult,
     RateResult,
     StateRateResult,
 )
@@ -151,3 +152,38 @@ async def cdc_get_leading_causes(
     history of mortality.
     """
     return await counts.get_leading(states, causes, start, end)
+
+
+@tool(annotations=READ_ONLY)
+async def cdc_get_life_expectancy(
+    sexes: list[life.Sex] | None = None,
+    start: str | None = None,
+    end: str | None = None,
+) -> LifeResult:
+    """Get US life expectancy at birth by sex and year, 1900 to 2025, from the CDC.
+
+    Final figures for the nation: both sexes, men and women. The 10 newest years by
+    default. Write start and end as '2025'. For states use
+    cdc_get_state_life_expectancy.
+    Keywords: how long do Americans live, average lifespan, longevity, age at death,
+    gap between men and women, history since 1900.
+    """
+    return await life.get_life(life.resolve_nation(sexes, start, end), False)
+
+
+@tool(annotations=READ_ONLY)
+async def cdc_get_state_life_expectancy(
+    states: list[str] | None = None,
+    sexes: list[life.Sex] | None = None,
+    start: str | None = None,
+    end: str | None = None,
+) -> LifeResult:
+    """Get life expectancy at birth by state and year, 2018 to 2024, from the CDC.
+
+    Final figures with their standard errors. By default every state and the nation, in
+    the newest year, for both sexes together, ordered from highest to lowest. `states`
+    takes full names, and `sexes` can add men and women. Write start and end as '2024'.
+    Keywords: which state lives longest, shortest lifespan by state, longevity, rank
+    states.
+    """
+    return await life.get_life(life.resolve_states(states, sexes, start, end), True)

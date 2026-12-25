@@ -12,6 +12,7 @@ from unitedstats.archive import store
 from unitedstats.archive.pins import Pins
 from unitedstats.bls import scripts as bls
 from unitedstats.calc import scripts as calc
+from unitedstats.cdc import life_scripts
 from unitedstats.cdc import scripts as cdc
 from unitedstats.census import scripts as census
 from unitedstats.census.indicator_scripts import indicator_scripts
@@ -24,11 +25,13 @@ from unitedstats.ers import scripts as ers
 from unitedstats.fdic import scripts as fdic
 from unitedstats.fema import scripts as fema
 from unitedstats.fhfa import scripts as fhfa
+from unitedstats.fna import scripts as fna
 from unitedstats.frb import scripts as frb
 from unitedstats.irs import scripts as irs
 from unitedstats.noaa import scripts as noaa
 from unitedstats.nyfed import scripts as nyfed
 from unitedstats.phillyfed import scripts as phillyfed
+from unitedstats.phillyfed.gdp_scripts import growth_scripts
 from unitedstats.reproduce.schemas import Language, ReproductionCode, Script
 from unitedstats.treasury import scripts as treasury
 from unitedstats.usaspending import scripts as usaspending
@@ -47,6 +50,8 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "cdc_get_deaths": cdc.deaths_scripts,
     "cdc_get_state_death_rates": cdc.state_rate_scripts,
     "cdc_get_leading_causes": cdc.leading_scripts,
+    "cdc_get_life_expectancy": life_scripts.nation_scripts,
+    "cdc_get_state_life_expectancy": life_scripts.state_scripts,
     "census_get_trade": census.trade_scripts,
     "census_get_acs": census.acs_scripts,
     "census_get_population": population_scripts,
@@ -79,9 +84,12 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "ers_get_food_price_forecasts": ers.forecasts_scripts,
     "ers_get_farm_finances": ers.farm_scripts,
     "ers_get_food_security": ers.security_scripts,
+    "fna_get_snap": fna.snap_scripts,
+    "fna_get_snap_costs": fna.cost_scripts,
     "noaa_get_climate": noaa.climate_scripts,
     "noaa_rank_places": noaa.ranking_scripts,
     "phillyfed_get_payroll_revisions": phillyfed.revisions_scripts,
+    "phillyfed_get_gdp_revisions": growth_scripts,
 }
 
 

@@ -16,7 +16,8 @@ from cdc_api import DATA, LATE, answer
 from fastmcp import Client
 
 from unitedstats.cdc import client, tools
-from unitedstats.cdc.constants import BASE, EARLY
+from unitedstats.cdc.constants import BASE, EARLY, STATES
+from unitedstats.cdc.life_tables import NATION_REPORTS, NATION_YEARS, STATE_YEARS
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
 from unitedstats.reproduce.tools import reproduce_code
@@ -223,6 +224,79 @@ def test_replies_are_cached(calls):
     assert len(calls) == 1
 
 
+def test_life_expectancy_joins_the_download_and_the_copies():
+    result = run("cdc_get_life_expectancy", sexes=["Both sexes"], start="1900")
+    figures = {r.year: r.life_expectancy for r in result.rows}
+    assert (figures["1900"], figures["2017"]) == (47.3, 78.6)
+    assert (figures["2018"], figures["2025"]) == (78.7, 79.3)
+    # 2018 is in both, and comes once.
+    assert len(result.rows) == len(figures)
+    assert not result.provisional
+    assert "w9j2-ggv5" in result.citation and "db581.pdf" in result.citation
+    assert any("Before 1929" in w for w in result.warnings)
+
+
+def test_recent_life_expectancy_needs_no_download(calls):
+    result = run("cdc_get_life_expectancy", start="2025")
+    assert [(r.sex, r.life_expectancy) for r in result.rows] == [
+        ("Both sexes", 79.3),
+        ("Female", 81.8),
+        ("Male", 76.8),
+    ]
+    assert not calls
+    assert "copied" in " ".join(result.warnings)
+
+
+def test_states_are_ranked_by_life_expectancy():
+    rows = run("cdc_get_state_life_expectancy").rows
+    assert len(rows) == 52 and {r.year for r in rows} == {"2024"}
+    assert (rows[0].state, rows[0].life_expectancy) == ("New Jersey", 81.2)
+    assert (rows[-1].state, rows[-1].standard_error) == ("Mississippi", 0.092)
+
+
+def test_life_expectancy_of_a_state_over_time():
+    result = run("cdc_get_state_life_expectancy", states=["texas"], start="2018")
+    figures = [(r.year, r.life_expectancy) for r in result.rows]
+    assert figures == [
+        ("2024", 78.6),
+        ("2023", 78.1),
+        ("2022", 77.1),
+        ("2021", 75.4),
+        ("2020", 76.5),
+        ("2019", 78.6),
+        ("2018", 78.5),
+    ]
+    assert any("standard errors" in w for w in result.warnings)
+
+
+def test_a_state_missing_from_a_download_is_an_error():
+    with pytest.raises(UpstreamError, match="1 rows for 2019 instead of 2"):
+        run(
+            "cdc_get_state_life_expectancy",
+            states=["Texas", "Ohio"],
+            start="2019",
+            end="2019",
+        )
+
+
+def test_years_without_life_expectancy():
+    with pytest.raises(NotFound, match="2018 to 2024"):
+        run("cdc_get_state_life_expectancy", start="2025")
+    with pytest.raises(NotFound, match="1900 to 2025"):
+        run("cdc_get_life_expectancy", end="1899")
+
+
+def test_the_copied_tables_are_whole():
+    for year, table in STATE_YEARS.items():
+        assert set(table) == set(STATES), year
+        # Printed from the highest to the lowest.
+        totals = [figures[0] for figures in table.values()]
+        assert totals == sorted(totals, reverse=True), year
+        for both, _, male, _, female, _ in table.values():
+            assert male < both < female
+    assert set(NATION_YEARS) == set(NATION_REPORTS)
+
+
 @pytest.fixture(scope="module")
 def server():
     class Handler(BaseHTTPRequestHandler):
@@ -262,7 +336,9 @@ def script_rows(result, url, folder):
         timeout=60,
     )
     assert done.returncode == 0, done.stderr
-    assert (folder / f"data/raw/{result.tool}/cdc.json").exists()
+    # Life expectancy has a file for each dataset, or none.
+    if "life_expectancy" not in result.tool:
+        assert (folder / f"data/raw/{result.tool}/cdc.json").exists()
     with open(folder / "out.csv") as file:
         return list(csv.DictReader(file))
 
@@ -286,6 +362,17 @@ def script_rows(result, url, folder):
         ),
         ("cdc_get_leading_causes", {}),
         ("cdc_get_leading_causes", {"causes": ["Alzheimer's disease"], "end": "2017"}),
+        ("cdc_get_life_expectancy", {"start": "1900"}),
+        ("cdc_get_life_expectancy", {"sexes": ["Male"], "start": "2024"}),
+        ("cdc_get_state_life_expectancy", {}),
+        (
+            "cdc_get_state_life_expectancy",
+            {
+                "states": ["Texas", "United States"],
+                "sexes": ["Both sexes", "Female"],
+                "start": "2018",
+            },
+        ),
     ],
 )
 def test_scripts_match_the_tools(tool, arguments, language, server, tmp_path):

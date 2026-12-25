@@ -16,7 +16,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import get_args
 
-from unitedstats.cdc import constants, tools
+from unitedstats.cdc import client, constants, life, life_tables, tools
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -35,6 +35,13 @@ CASES = [
     ("cdc_get_deaths", {"frequency": "year"}),
     ("cdc_get_state_death_rates", {"causes": ["Suicide", "HIV disease"]}),
     ("cdc_get_leading_causes", {"states": ["Texas"], "start": "1999"}),
+    ("cdc_get_life_expectancy", {"start": "1900"}),
+    ("cdc_get_life_expectancy", {"start": "2020"}),
+    ("cdc_get_state_life_expectancy", {}),
+    (
+        "cdc_get_state_life_expectancy",
+        {"states": ["Texas", "United States"], "sexes": ["Male"], "start": "2018"},
+    ),
 ]
 STATES = list(constants.STATES)
 problems: list[str] = []
@@ -116,6 +123,60 @@ async def names_exist() -> None:
     )
 
 
+async def life_expectancy() -> None:
+    rows = (await tools.cdc_get_life_expectancy(start="1900")).rows
+    check("life expectancy since 1900", len(rows) == 3 * (life.LAST_NATION - 1899))
+    check("no year is empty", all(r.life_expectancy for r in rows))
+    found = {(r.year, r.sex): r.life_expectancy for r in rows}
+    # United States Life Tables, table 19, cdc.gov/nchs/data/nvsr/nvsr75/nvsr75-05.pdf
+    expect("Life expectancy, 1900", found["1900", "Both sexes"], 47.3, 0)
+    expect("Life expectancy of women, 2017", found["2017", "Female"], 81.1, 0)
+
+    # The copies against the years data.cdc.gov also has.
+    nation = client.Request(constants.LIFE_NATION, {"race": ["All Races"]})
+    datasets = [
+        (2018, nation, "average_life_expectancy"),
+        *(
+            (
+                year,
+                client.Request(
+                    constants.LIFE_STATES[year], {"state": [constants.NATION]}
+                ),
+                constants.LIFE_STATES[year].fields[2],
+            )
+            for year in (2018, 2019, 2020)
+        ),
+    ]
+    for year, request, figure in datasets:
+        raw = (await client.fetch(request)).rows
+        rows = {
+            r["sex"]: r[figure] for r in raw if r.get("year", str(year)) == str(year)
+        }
+        both = rows.get("Total", rows.get("Both Sexes"))
+        values = tuple(float(v) for v in (both, rows["Male"], rows["Female"]))
+        check(
+            f"copy of {year} matches {request.dataset.code}: {values}",
+            values == life_tables.NATION_YEARS[year],
+        )
+
+    rows = (
+        await tools.cdc_get_state_life_expectancy(None, list(life.SEXES), "2018")
+    ).rows
+    years = range(life.FIRST_STATES, life.LAST_STATES + 1)
+    check("52 places, 3 sexes, every year", len(rows) == 52 * 3 * len(years))
+    states = [r for r in rows if r.state != constants.NATION]
+    check("every state has an error", all(r.standard_error for r in states))
+    texas = {(r.year, r.sex): r.life_expectancy for r in rows if r.state == "Texas"}
+    # U.S. State Life Tables, 2021, table A.
+    expect("Texas, 2021", texas["2021", "Both sexes"], 75.4, 0)
+
+    # The nation's come out by January, two years later. The states' take longer.
+    today = datetime.now(UTC).date()
+    due = today.year - 2 if today.month >= 3 else today.year - 3
+    check(f"copied through {due}: see cdc/life_tables.py", life.LAST_NATION >= due)
+    check(f"states copied through {due - 1}", life.LAST_STATES >= due - 1)
+
+
 async def is_recent() -> None:
     today = datetime.now(UTC).date()
     for tool, days in (
@@ -173,7 +234,14 @@ async def scripts() -> None:
 
 
 async def main() -> None:
-    for step in (published, adds_up, names_exist, is_recent, scripts):
+    for step in (
+        published,
+        adds_up,
+        names_exist,
+        life_expectancy,
+        is_recent,
+        scripts,
+    ):
         await step()
     if problems:
         sys.exit("FAILED:\n" + "\n".join(problems))
