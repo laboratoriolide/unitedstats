@@ -133,26 +133,34 @@ def fetch(url):
 
 # 1. Find the files, newest first ----
 
-pattern = r'href="([^"]+/nationwide-encounters-fy(\\d\\d)-fy(\\d\\d)(?:-([a-z]{{3}}))?-aor\\.csv)"'
-files = {{
-    # A name without a month is a complete fiscal year.
-    (int(last), MONTHS.index((month or "sep").upper())): (urljoin(PAGE, path), int(first))
-    for path, first, last, month in re.findall(pattern, fetch(PAGE).decode("utf-8"))
+LINK = '{link}'
+NAME = "{name}"
+files = []
+for link in set(re.findall(LINK, fetch(PAGE).decode("utf-8"))):
+    url = urljoin(PAGE, link)
     # CBP's robots.txt closes this folder to programs.
-    if "{closed}" not in path
-}}
-files = [(2000 + key[0], *files[key]) for key in sorted(files, reverse=True)]
+    if "{closed}" in url:
+        continue
+    name = re.fullmatch(NAME, url.rsplit("/", 1)[1])
+    if name is None or not url.startswith("{site}"):
+        raise ValueError(f"Unexpected name or address: {{url}}")
+    first, last, month, suffix = name.groups()
+    # A name without a month is a complete fiscal year. Of two files of one month, the
+    # one with the higher number at the end is the newest.
+    month = MONTHS.index((month or "sep")[:3].upper())
+    files.append((2000 + int(last), month, int(suffix or -1), url, 2000 + int(first)))
+files.sort(reverse=True)
 
 # 2. Fetch, keeping the files as published ----
 
 # Each fiscal year comes from the newest file that has it.
-start = START or 2000 + files[0][2]
+start = START or files[0][-1]
 oldest = files[0][0] + 1
 folder = Path("data/raw")
 folder.mkdir(parents=True, exist_ok=True)
 parts = []
-for _, url, first in files:
-    if 2000 + first >= oldest or oldest <= start:
+for *_, url, first in files:
+    if first >= oldest or oldest <= start:
         continue
     path = folder / url.rsplit("/", 1)[1]
     path.write_bytes(fetch(url))
@@ -162,7 +170,7 @@ for _, url, first in files:
         .with_columns(year.alias("fiscal_year"))
         .filter(pl.col("fiscal_year").is_between(start, oldest - 1))
     )
-    oldest = 2000 + first
+    oldest = first
 
 # 3. Prepare ----
 
@@ -196,6 +204,7 @@ ENCOUNTERS_R = """\
 
 library(dplyr)
 library(httr2)
+library(xml2)
 
 page_url <- "{page}"
 start <- {start} # first fiscal year; NULL takes every year of the newest file
@@ -208,22 +217,27 @@ page <- request(page_url) |>
   req_user_agent("unitedstats-script") |>
   req_perform() |>
   resp_body_string()
-pattern <- paste0(
-  'href="([^"]+/nationwide-encounters-fy([0-9]{{2}})-fy([0-9]{{2}})',
-  '(-([a-z]{{3}}))?-aor[.]csv)"'
-)
-links <- unique(regmatches(page, gregexpr(pattern, page))[[1]])
+link <- '{link}'
+name <- "{name}"
+links <- regmatches(page, gregexpr(link, page, perl = TRUE))[[1]]
+links <- unique(url_absolute(sub(link, "\\\\1", links, perl = TRUE), page_url))
 # CBP's robots.txt closes this folder to programs.
 links <- links[!grepl("{closed}", links, fixed = TRUE)]
-month <- toupper(sub(pattern, "\\\\5", links))
+understood <- grepl(paste0("^", name, "$"), basename(links), perl = TRUE) &
+  startsWith(links, "{site}")
+if (!all(understood)) stop("Unexpected name or address: ", links[!understood][1])
+part <- function(n) sub(name, paste0("\\\\", n), basename(links), perl = TRUE)
+month <- toupper(substr(part(3), 1, 3))
 month[month == ""] <- "SEP" # a name without a month is a complete fiscal year
 files <- data.frame(
-  url = sub("^/", "https://www.cbp.gov/", sub(pattern, "\\\\1", links)),
-  first = 2000 + as.integer(sub(pattern, "\\\\2", links)),
-  last = 2000 + as.integer(sub(pattern, "\\\\3", links)),
-  month = match(month, months)
+  url = links,
+  first = 2000 + as.integer(part(1)),
+  last = 2000 + as.integer(part(2)),
+  month = match(month, months),
+  suffix = coalesce(as.integer(part(4)), -1L)
 ) |>
-  arrange(desc(last), desc(month))
+  # Of two files of one month, the higher number at the end is the newest.
+  arrange(desc(last), desc(month), desc(suffix), desc(url))
 
 # 2. Fetch, keeping the files as published ----
 
@@ -353,6 +367,9 @@ def encounter_scripts(
         ),
         "page": ENCOUNTERS_PAGE,
         "closed": constants.CLOSED_FOLDER,
+        "site": constants.CBP,
+        "link": encounters.LINK,
+        "name": encounters.NAME,
     }
     python = ENCOUNTERS_PYTHON.format(
         **shared,
@@ -381,7 +398,7 @@ def encounter_scripts(
         source_url=ENCOUNTERS_PAGE,
         scripts=[
             Script(language="python", code=python, packages=["polars"]),
-            Script(language="r", code=r, packages=["dplyr", "httr2"]),
+            Script(language="r", code=r, packages=["dplyr", "httr2", "xml2"]),
         ],
         notes=[
             f"{EVERY} There is no Total row.",
