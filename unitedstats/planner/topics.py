@@ -103,6 +103,8 @@ FOOD_SECURITY = Source("ers_get_food_security", 2001, 2024)
 LEADING_CAUSES = Source("cdc_get_leading_causes", 1999, 2017)
 INFANT_RATES = Source("cdc_get_infant_maternal_mortality", 2019)
 FOOD_PRICES = Source("ers_get_food_prices", 1974)
+SNAP = Source("fna_get_snap", 1989)
+SNAP_COSTS = Source("fna_get_snap_costs", 1969)
 HOUSE_PRICES = Source("fhfa_get_house_prices", 1991)
 DEBT = Source("treasury_get_debt", 1789)
 BUDGET = Source("treasury_get_budget", 2014)
@@ -968,6 +970,54 @@ def _food_security(question: str) -> tuple[PlanStep, ...]:
     )
 
 
+def _snap(question: str) -> tuple[PlanStep, ...]:
+    places = questions.states(question)
+    if not places and questions.asks_which(question, "state"):
+        places = ["all states"]
+    arguments: dict[str, Any] = {"places": places} if places else {}
+    asked = questions.dates(question)
+    # With no date, "now" is a month: the newest year can be half over.
+    now = r"\b(?:now|today|currently|current|latest|this month|last month|monthly)\b"
+    if _within_a_year(question) or (not asked and re.search(now, question.lower())):
+        when, note = SNAP.dates(question, "month")
+        arguments |= {"frequency": "month"} | when
+    else:
+        when, note = SNAP.dates(questions.in_fiscal_years(question), "year")
+        arguments |= when
+    people = PlanStep(
+        "fna_get_snap",
+        "People and households in SNAP, and the benefits paid, by fiscal year or month",
+        arguments,
+        note,
+    )
+    text = question.lower()
+    share = r"\b(?:share|percent\w*|proportion|rate|per capita|how common)\b"
+    if re.search(share, text) and places != ["all states"]:
+        divided = [
+            PlanStep(
+                "calc_per_person",
+                "The people in SNAP divided by the population: 0.12 is 12 percent",
+                {"source": "fna", "series_id": f"snap/persons/{place}"},
+            )
+            for place in places[:3] or ["United States"]
+        ]
+        return (people, *divided)
+    early = asked and asked.first and asked.first.year < SNAP.first
+    if places or not (
+        early or re.search(r"\b(?:cost|spen[dt]|budget|administ)\w*", text)
+    ):
+        return (people,)
+    when, note = SNAP_COSTS.span(questions.in_fiscal_years(question))
+    costs = PlanStep(
+        "fna_get_snap_costs",
+        "The cost of the program (benefits, administration and the total) and its "
+        "people, by fiscal year",
+        when,
+        note,
+    )
+    return (costs,) if early else (costs, people)
+
+
 def _climate(question: str) -> tuple[PlanStep, ...]:
     text = question.lower()
     wet = re.search(r"\b(rain\w*|precipitation|wet\w*|dr(y|ie)\w*)\b", text)
@@ -1309,7 +1359,7 @@ def _per_person(question: str) -> tuple[PlanStep, ...]:
     if re.search(r"\bincomes?\b", text):
         return (_acs("Income per person, a survey estimate", ["B19301_001"], question),)
     # Other debts are not the government's.
-    if CONSUMER_DEBT.search(text):
+    if CONSUMER_DEBT.search(text) or re.search(wording.FOOD_STAMPS, text):
         return ()
     source, series_id = next(
         ((source, name) for words, source, name in TOTALS if re.search(words, text)),
@@ -2229,6 +2279,7 @@ TOPICS = (
         ),
         _budget,
         asks=said(wording.TARIFFS_COLLECTED),
+        unless=wording.SPENT_ON_FOOD_STAMPS,
     ),
     Topic(
         "Income and tax on tax returns, by state",
@@ -2308,6 +2359,7 @@ TOPICS = (
         asks=lambda text: (
             said(wording.CONTRACTS_AWARDED)(text) or wording.aid_to_a_country(text)
         ),
+        unless=wording.SPENT_ON_FOOD_STAMPS,
     ),
     Topic(
         "Interest on the national debt",
@@ -2750,6 +2802,32 @@ TOPICS = (
         asks=said(wording.CANNOT_AFFORD_FOOD),
     ),
     Topic(
+        "SNAP (food stamps): people, benefits and cost",
+        (
+            "snap",
+            "food stamp",
+            "ebt",
+            "food assistance",
+            "nutrition assistance",
+            "supplemental nutrition assistance program",
+        ),
+        (),
+        (
+            (
+                "Say whether the figure is for a month or a fiscal year, which starts "
+                "in October. A year's people are the average of its months."
+            ),
+            (
+                "Benefits are most of the cost, not all of it. The total also has "
+                "administration."
+            ),
+            "Puerto Rico has a program of its own, and SNAP figures leave it out.",
+        ),
+        build=_snap,
+        unless=wording.NOT_FOOD_STAMPS,
+        takes=("state",),
+    ),
+    Topic(
         "Temperature and precipitation",
         (
             "temperature",
@@ -2977,12 +3055,6 @@ NOT_COVERED = (
         ("trade in services", "services trade", "services export", "services import"),
         "Bureau of Economic Analysis",
         "https://www.bea.gov/",
-    ),
-    Gap(
-        "People and spending in SNAP (food stamps)",
-        ("snap", "food stamp"),
-        "USDA Food and Nutrition Service",
-        "https://www.fns.usda.gov/pd/supplemental-nutrition-assistance-program-snap",
     ),
     Gap(
         "Harvests, acres, yields, animals and numbers of farms",

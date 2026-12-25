@@ -127,7 +127,7 @@ INTEREST_THE_US_PAYS = (
 # Someone other than an employer pays: the Treasury, taxpayers, FEMA or a bank.
 NOT_WAGES = (
     rf"\bpa(?:y|ys|id)\b{NEAR}\b(?:interest|tax(?:es)?|tariffs?|debt)\b"
-    rf"|\bfema (?:pays?|paid)\b|{BANKS_EARNED}"
+    rf"|\b(?:fema|snap|food stamps) (?:pays?|paid)\b|{BANKS_EARNED}"
 )
 # These rates are not set by the Fed, and other topics have them.
 NOT_A_FED_RATE = (
@@ -155,6 +155,13 @@ HOME_COSTS = (
     r"\b(?:cheap\w*|expensive|costs?|affordab\w+|pric\w+|worth)\b"
     r"|\b(?:cost|buy|cheap\w*|expensive) (?:of )?(?:a |an |the )?(?:homes?|houses?|housing)\b"
 )
+FOOD_STAMPS = r"\b(?:snap|food stamps?|ebt)\b"
+# The program's own figures answer this, and the whole budget does not.
+SPENT_ON_FOOD_STAMPS = (
+    rf"\b(?:federal|government) spen\w+{NEAR}{FOOD_STAMPS}"
+    rf"|{FOOD_STAMPS}{NEAR}\b(?:federal|government) spen\w+"
+)
+NOT_FOOD_STAMPS = r"\b(?:cold|oh) snaps?\b|\bsnap (?:elections?|decisions?)\b"
 CANNOT_AFFORD_FOOD = (
     rf"\bafford\w*\b{NEAR}\b(?:food|eat|meals?|groceries)\b"
     r"|\benough (?:food|to eat)\b|\bskip\w* meals?\b|\bfood on the table\b"

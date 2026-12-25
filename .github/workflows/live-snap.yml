@@ -1,9 +1,13 @@
 name: Live SNAP check
 
+# Runs when the SNAP code changes, and by hand.
 on:
   workflow_dispatch:
-  push:
-    branches: ["claude/project-thread-k8emb7"]
+  pull_request:
+    paths:
+      - "unitedstats/fna/**"
+      - "scripts/live_check_snap.py"
+      - ".github/workflows/live-snap.yml"
 
 permissions:
   contents: read
@@ -16,5 +20,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
+      - run: >-
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          r-base-core r-cran-dplyr r-cran-httr2 r-cran-readxl
       - run: uv sync --locked
-      - run: uv run --with xlrd python scripts/probe_fna.py
+      - run: uv run python scripts/live_check_snap.py

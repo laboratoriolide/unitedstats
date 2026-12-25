@@ -104,6 +104,8 @@ def test_three_entry_tools():
         ("farm income by state", "ers_get_farm_finances"),
         ("find a farm expense series", "ers_search_farm_series"),
         ("hungry families", "ers_get_food_security"),
+        ("food stamps", "fna_get_snap"),
+        ("administrative cost of food stamps", "fna_get_snap_costs"),
     ],
 )
 def test_search_finds_tools(query, expected):

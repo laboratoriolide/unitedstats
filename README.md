@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -76,6 +76,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `ers_search_farm_series` | Finds a series on farm income, sales, costs, government payments, assets or debt |
 | `ers_get_farm_finances` | Returns those series for the nation or states, in current or constant dollars |
 | `ers_get_food_security` | Returns the share of households that are food insecure, by group or state |
+| `fna_get_snap` | Returns the people and households in SNAP (food stamps) and their benefits, for the nation or states, by month or fiscal year |
+| `fna_get_snap_costs` | Returns what SNAP costs the federal government by fiscal year: benefits, other costs and the total |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
@@ -402,7 +404,22 @@ The `ers_` tools read files the [Economic Research Service](https://www.ers.usda
 - National farm figures after the last year with state figures are forecasts, and are marked.
 - [USDA ended the food security report](https://www.fna.usda.gov/newsroom/usda-0219.25) in September 2025.
 - The archive below does not keep these files. ERS keeps its own past farm releases and food price forecasts on its pages.
-- Not covered: SNAP, harvests and numbers of farms, which other USDA agencies publish.
+- Not covered: harvests and numbers of farms, which another USDA agency publishes.
+
+## SNAP (food stamps)
+
+The `fna_` tools read the [SNAP data tables](https://www.fna.usda.gov/pd/supplemental-nutrition-assistance-program-snap) of the Food and Nutrition Administration, formerly the Food and Nutrition Service (FNS). They need no key, are in the public domain, and USDA asks to be credited. Results are cached for six hours.
+
+| Data | From | Updated |
+|---|---|---|
+| People, households and benefits, by month or fiscal year, for the nation, the states, the District of Columbia, Guam and the Virgin Islands | October 1988 | Monthly, about three months later |
+| Benefits, other costs and total cost, for the nation | Fiscal 1969 | Yearly |
+
+- A fiscal year's people are the average of its months. Its benefits are the total.
+- The monthly file leaves out Pandemic EBT. Another table on the same page includes more, and has 48.2 million people for fiscal 2023, not 42.2 million.
+- January and February 2019 are distorted by the government shutdown, and so is the average for fiscal 2019. Results say so.
+- Puerto Rico, American Samoa and the Northern Mariana Islands have a separate grant and are not in the file.
+- USDA revises the newest months. The archive below does not keep these files, so an earlier version of a figure is not available.
 
 ## NOAA climate
 

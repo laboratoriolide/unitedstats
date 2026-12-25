@@ -77,7 +77,10 @@ SERIES_IDS = (
     "'grants/recipient-state/Texas', 'total/all'. Its quarters are calendar ones. "
     "ers: 'food/consumer/Eggs' (yearly percent change, or its forecast midpoint; or "
     "food/producer), 'farm/FIANTFI--P/Texas', 'security/food_insecure/Texas' (or "
-    "very_low). Its figures are levels, even the percent changes."
+    "very_low). Its figures are levels, even the percent changes. "
+    "fna: 'snap/persons/Texas' (or households, benefits, benefit_per_person, "
+    "benefit_per_household), by month or fiscal year; 'snap-costs/total_costs' (or "
+    "benefits, other_costs)."
 )
 
 
@@ -110,7 +113,7 @@ class CitedFigure(BaseModel):
     source: str = Field(
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
-        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa' or 'ers'.",
+        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers' or 'fna'.",
     )
     unit: str | None = Field(
         default=None,

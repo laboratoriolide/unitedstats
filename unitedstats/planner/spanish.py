@@ -639,7 +639,9 @@ hambre | hunger
 (?:permitirse|pagar|comprar) (?:la )?(?:comida|alimentos) | afford food
 (?:comida|alimentos) suficientes? | enough food
 suficientes? (?:comida|alimentos) | enough food
-cupones? (?:de|para) alimentos | food stamps
+cupones? (?:de|para) (?:alimentos|comida) | food stamps
+estampillas? (?:de|para) (?:alimentos|comida) | food stamps
+asistencia (?:alimentaria|nutricional) | food assistance
 agricultura | agriculture
 agricola | farm
 agricultor(?:es)? | farmers

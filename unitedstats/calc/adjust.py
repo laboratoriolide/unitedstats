@@ -48,6 +48,7 @@ AGENCIES = {
     "irs": "Internal Revenue Service",
     "usaspending": "USAspending.gov",
     "ers": "USDA Economic Research Service",
+    "fna": "USDA Food and Nutrition Administration",
 }
 LATEST = "latest"
 MAX_PERIODS = 8
