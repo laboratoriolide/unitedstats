@@ -15,5 +15,9 @@ jobs:
     steps:
       - run: |
           agent="unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
-          echo "== api"
-          curl -sS -m 40 -A "$agent" -H 'Content-Type: application/json' https://api.bls.gov/publicAPI/v1/timeseries/data/ -d '{"seriesid":["ENU4820110010","ENU4820120010","ENU4820130010","ENU4820140010","ENU4820150010","ENU48201105722","ENUUS00010010"],"startyear":"2017","endyear":"2026"}'
+          echo; echo "== q0"
+          curl -sS -m 40 -A "$agent" -H 'Content-Type: application/json' https://api.bls.gov/publicAPI/v1/timeseries/data/ -d '{"seriesid": ["ENU4820110510", "ENU48201105101", "ENU48201105102", "ENU482011051011", "ENU482011051012", "ENU482011051013", "ENU482011051021", "ENU482011051022", "ENU482011051023", "ENU482011051024", "ENU482011051025", "ENU482011051026", "ENU482011051027", "ENU482011051029", "ENU4820110511", "ENU4820110521", "ENU4820110522", "ENU4820110523", "ENU4820110531-33", "ENU4820110542", "ENU4820110544-45", "ENU4820110554", "ENU4820110562", "ENU4820110572", "ENU48201105622"], "startyear": "2017", "endyear": "2026"}'
+          echo; echo "== q1"
+          curl -sS -m 40 -A "$agent" -H 'Content-Type: application/json' https://api.bls.gov/publicAPI/v1/timeseries/data/ -d '{"seriesid": ["ENU4820110110", "ENU4820110210", "ENU4820110310", "ENU4820110810", "ENU48201405102", "ENU482014051013", "ENU482015051025", "ENU4820110562", "ENU482013051012", "ENU482012051012", "ENU4800010510", "ENU480001051013", "ENU4800010562", "ENU48000105722", "ENUUS000105722", "ENUUS00010562", "ENUC264210010", "ENU0100110010", "ENU483014051012", "ENU4830110010", "ENU0911010010", "ENU0900110010", "ENU7212710010", "ENU7800010010", "ENU1100110010"], "startyear": "2017", "endyear": "2026"}'
+          echo; echo "== q2"
+          curl -sS -m 40 -A "$agent" -H 'Content-Type: application/json' https://api.bls.gov/publicAPI/v1/timeseries/data/ -d '{"seriesid": ["ENUUS00040010", "ENUUS00050010", "ENU4800040010", "ENU4830140010", "ENU3606140010", "ENU360614051023", "ENU0911040010", "ENU0201010010", "ENU0206310010", "ENU4699999010", "ENU4899910010", "ENUCS28810010", "ENU3606150010", "ENU4830150010", "ENU4830130010", "ENU4820160010", "ENU1100140010"], "startyear": "2017", "endyear": "2026"}'
