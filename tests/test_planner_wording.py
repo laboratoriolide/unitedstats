@@ -814,3 +814,7 @@ def test_a_question_without_a_known_phrase_goes_to_the_nearest_topic(question, t
     plan = plan_query(question)
     assert tool in [step.tool for topic in plan.topics for step in topic.steps]
     assert "is a guess" in " ".join(plan.guidance) and plan.closest_tools
+
+
+def test_today_is_not_a_question_about_the_weather():
+    assert not plan_query("How did the stock market do today?").not_covered
