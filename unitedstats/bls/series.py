@@ -1,8 +1,9 @@
 """Curated headline series.
 
 Titles and adjustment were checked on data.bls.gov (CES0500000003 on FRED) on
-2026-12-21 and 22. The archive keeps dated copies of these series. `catalogue.py`
-describes many more, whose IDs are built from codes.
+2026-12-21 and 22, and the units of the PRS series on FRED on 2026-12-25. The archive
+keeps dated copies of these series. `catalogue.py` describes many more, whose IDs are
+built from codes.
 """
 
 from typing import NamedTuple
@@ -150,7 +151,15 @@ SERIES = [
     Series(
         "PRS85006092",
         "Labor productivity, nonfarm business",
-        "Percent change from previous quarter",
+        "Percent change from previous quarter at annual rate",
+        "quarterly",
+        True,
+        "productivity output per hour",
+    ),
+    Series(
+        "PRS85006091",
+        "Labor productivity, nonfarm business",
+        "Percent change from same quarter a year earlier",
         "quarterly",
         True,
         "productivity output per hour",

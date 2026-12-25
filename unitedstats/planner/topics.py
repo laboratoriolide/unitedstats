@@ -754,7 +754,12 @@ TOPICS = (
         "Productivity",
         ("productivity", "output per hour"),
         (_series("Nonfarm business labor productivity", "PRS85006092"),),
-        ("The values are percent changes from the previous quarter, not levels.",),
+        (
+            (
+                "The values are percent changes from the previous quarter at an annual "
+                "rate, not levels. PRS85006091 has the change from a year earlier."
+            ),
+        ),
     ),
     Topic(
         "Trade in goods",

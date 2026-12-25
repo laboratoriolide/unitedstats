@@ -137,3 +137,11 @@ def test_yearly_series_is_cited_without_seasonal_adjustment(monkeypatch):
     assert series.observations[0].period == "2025"
     assert series.observations[0].value is None
     assert series.observations[0].footnotes == [note]
+
+
+def test_productivity_changes_say_what_they_compare():
+    units = {s.series_id: s.units for s in bls_search_series("productivity").matches}
+    assert units == {
+        "PRS85006092": "Percent change from previous quarter at annual rate",
+        "PRS85006091": "Percent change from same quarter a year earlier",
+    }
