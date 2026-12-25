@@ -270,7 +270,7 @@ QUESTIONS = (
             Check(
                 "Second estimate, percent, annual rate",
                 4.3,
-                waiting_for="the Philadelphia Fed's file of late December 2026",
+                level("second estimate", "2026-Q3"),
             ),
         ),
         warning="Say which estimate each figure is",

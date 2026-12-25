@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. For payroll jobs it also has every past jobs report, kept by the Philadelphia Fed. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -79,6 +79,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `phillyfed_get_payroll_revisions` | Returns the jobs added in a month as BLS first published them, and as revised, since 1964 |
+| `phillyfed_get_gdp_revisions` | Returns real GDP growth of a quarter as BEA first estimated it, and as revised, since 1965 |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `us_get_release_calendar` | Lists when the next figures come out: BLS, BEA, Census indicators, and the main Federal Reserve releases and meetings |
@@ -330,7 +331,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
 | `fdic` | `industry/net_income/United States`, `bank/628/assets`, `commercial/branches/Texas`, `failures/count/United States`, `deposits/Miami-Dade, Florida` |
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
-| `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them |
+| `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them; `gdp-growth/2026-11`, GDP growth as it stood in the middle of that month |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -457,6 +458,16 @@ To keep copies in your own folder, run `uv run python -m unitedstats.archive.col
 - A month without a jobs report, such as October 2025, is not counted as a release.
 - The [terms](https://www.philadelphiafed.org/about-us/privacy-notice) allow informational, educational and research use only. Every result carries them.
 - UnitedStats is not affiliated with or endorsed by the Philadelphia Fed.
+
+### GDP growth since 1965
+
+`phillyfed_get_gdp_revisions` reads the [file for real GDP](https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/routput) of the same data set, under the same terms. It gives growth from the quarter before, at an annual rate, in BEA's first (advance), second and third estimates and in the newest version.
+
+- It has past estimates only. It is not a source of current GDP: BEA may have published since the file was updated, and `plan_query` still lists current GDP as not covered.
+- Each version is what stood in the middle of a month, before BEA's release at the end of it. The advance estimate for the third quarter is the version of mid-November.
+- After a government shutdown BEA publishes late, so a quarter has no first, second and third estimate. The result says so and gives the month of each version.
+- Levels are in the prices of the base year of their time. Compare growth between versions, not levels.
+- Until November 1991 the figures are for gross national product (GNP), BEA's headline measure then.
 
 ## Release calendar
 

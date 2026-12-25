@@ -61,11 +61,12 @@ async def known_figures() -> None:
     result = await phillyfed_get_payroll_revisions(["2026-09"], as_of="2026-11")
     expect("September 2026, November", result.months[0].versions[0].change, 60)
     print(result.citation, result.warnings, result.provenance, sep="\n")
-    # Benchmark question 5: BEA's advance estimate of October 29, 2026.
+    # Benchmark question 5: BEA's releases of October 29 and November 25, 2026.
     growth = await phillyfed_get_gdp_revisions(["2026-Q3"])
-    first = growth.quarters[0].versions[0]
-    expect("Third quarter of 2026", (first.estimate, first.growth), ("first", 3.4))
-    print(growth.model_dump_json(indent=1))
+    found = {v.estimate: v.growth for v in growth.quarters[0].versions}
+    expect("Third quarter of 2026, first", found["first"], 3.4)
+    expect("Third quarter of 2026, second", found["second"], 4.3)
+    print(growth.citation, growth.warnings, sep="\n")
 
 
 async def own_releases() -> None:
@@ -190,24 +191,7 @@ async def answer() -> None:
     expect("Confirmed by check_answer", result.confirmed, [0])
 
 
-async def layout() -> None:  # TEMPORARY: prints a piece for the tests
-    file = await get_file(constants.GDP_FILE)
-    book = load_workbook(files.without_properties(file.content), read_only=True)
-    rows = list(book.worksheets[0].iter_rows(values_only=True))
-    print("SHEETS", book.sheetnames, len(rows), len(rows[0]), rows[0][:3], rows[1][:3])
-    print("PIECE", *rows[0][-35:])
-    for row in rows[-20:]:
-        print("PIECE", row[0], *row[-35:])
-    own = await get_file(OWN_GDP)
-    book = load_workbook(files.without_properties(own.content), read_only=True)
-    for sheet in book:
-        print(
-            "OWN", sheet.title, *list(sheet.iter_rows(values_only=True))[:9], sep="\n"
-        )
-
-
 async def main() -> None:
-    await layout()
     start = time.monotonic()
     vintages, _, _ = await client.load()
     print(f"Read in {time.monotonic() - start:.1f} s")

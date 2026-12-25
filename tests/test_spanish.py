@@ -60,6 +60,7 @@ FIRST_TOPIC = {
     ],
     "Rents over time": ["¿Cuánto subió el alquiler?", "¿Han subido los alquileres?"],
     "Payroll jobs": ["¿Cuántos empleos se crearon en septiembre?"],
+    "Past estimates of GDP growth": ["¿Cómo se revisó el PIB?"],
     "Wages": ["¿Cuánto ganan los camioneros?", "¿Están subiendo los salarios?"],
     "Job openings": ["¿Cuántas vacantes hay?", "¿Cuánta gente renunció en Texas?"],
     "Federal funds": [

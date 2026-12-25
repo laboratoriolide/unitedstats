@@ -64,6 +64,7 @@ def test_three_entry_tools():
         ("yield curve", "frb_get_series"),
         ("figure before it was revised", "us_get_vintage"),
         ("first estimate of jobs added", "phillyfed_get_payroll_revisions"),
+        ("advance estimate of GDP", "phillyfed_get_gdp_revisions"),
         ("birth rate", "cdc_get_birth_rates"),
         ("opioid overdose mortality", "cdc_get_death_rates"),
         ("how many babies were born in Ohio", "cdc_get_birth_death_counts"),
