@@ -104,8 +104,9 @@ def observations(
     years: dict[int, Year], start: int, end: int, monthly: bool, data: TradeFile
 ) -> list[TradeObservation]:
     found = []
-    for year in range(end, start - 1, -1):
-        if year not in years:
+    # Only the years in the file: a caller can ask for any range.
+    for year in sorted(years, reverse=True):
+        if not start <= year <= end:
             continue
         last = data.latest_month if year == data.latest_year else 12
         months = range(last - 1, -1, -1) if monthly else [12]

@@ -62,6 +62,7 @@ from unitedstats.server import mcp
         ("What are the largest banks?", "Banks: number, size and profits"),
         ("Who has the most bank deposits?", "Bank deposits and branches by place"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
+        ("What is the definition of gross rent?", "Definitions and methods"),
     ],
 )
 def test_best_topic(question, label):
