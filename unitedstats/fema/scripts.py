@@ -10,7 +10,14 @@ from datetime import UTC, datetime
 from pydantic import ConfigDict, validate_call
 
 from unitedstats.core.errors import InvalidInput
-from unitedstats.fema.client import OrderBy, check_limit, check_years, params
+from unitedstats.fema.client import (
+    OrderBy,
+    check_limit,
+    check_years,
+    params,
+    storm_name,
+    storm_pattern,
+)
 from unitedstats.fema.constants import (
     DECLARATIONS,
     SUMMARIES,
@@ -314,14 +321,27 @@ def disasters_scripts(
     )
     if query is not None:
         text = json.dumps(query.strip().lower())
+        storm = storm_name(query.strip().lower())
+        python_storm = r_storm = ""
+        if storm:
+            pattern = json.dumps(storm_pattern(storm))
+            python_storm = (
+                "    # FEMA can give one storm another type in each state.\n"
+                f'    | pl.col("name").str.to_lowercase().str.contains({pattern})\n'
+            )
+            r_storm = (
+                " |\n    # FEMA can give one storm another type in each state.\n"
+                f"    grepl({pattern}, tolower(name), perl = TRUE)"
+            )
         python += (
             "data = data.filter(\n"
             f'    pl.col("name").str.to_lowercase().str.contains({text}, literal=True)\n'
-            f'    | (pl.col("disaster_number").cast(pl.String) == {text})\n)\n'
+            f'    | (pl.col("disaster_number").cast(pl.String) == {text})\n'
+            f"{python_storm})\n"
         )
         r += (
             "data <- filter(\n  data,\n"
-            f"  grepl({text}, tolower(name), fixed = TRUE) | disaster_number == {text}\n)\n"
+            f"  grepl({text}, tolower(name), fixed = TRUE) | disaster_number == {text}{r_storm}\n)\n"
         )
     if order_by == "newest":
         python += 'data = data.sort("declared", "disaster_number", descending=True)'
