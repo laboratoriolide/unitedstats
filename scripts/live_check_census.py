@@ -10,9 +10,18 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from statistics import median
 
 from unitedstats.calc.tools import calc_difference_test
-from unitedstats.census import acs, population, questions, report, trade, variables
+from unitedstats.census import (
+    acs,
+    population,
+    questions,
+    report,
+    small_area,
+    trade,
+    variables,
+)
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -340,6 +349,109 @@ async def check_population() -> None:
             check(f"population, {language} script: same rows", found == expected, True)
 
 
+async def check_small_areas() -> None:
+    async def get(places, years=None, measures=None, **options):
+        return await small_area.get_small_areas(places, years, measures, **options)
+
+    # census.gov tip sheet of 2026-12-10, on the 2025 estimates of 3,143 counties.
+    newest = await small_area.latest_year()
+    print("     newest year:", newest)
+    for measure, low, middle, high in [
+        ("poverty_rate", 3.3, 12.7, 55.2),
+        ("school_age_poverty_rate", 2.2, 15.7, 64.9),
+        ("median_household_income", 34899, 69132, 191457),
+    ]:
+        ranked = await get(["all counties"], [2025], rank_by=measure, top=4000)
+        values = [p.estimates[0].estimate for p in ranked.places]
+        found = (values[-1], round(median(values), 1), values[0])
+        check(f"{measure}, 2025: lowest, middle, highest", found, (low, middle, high))
+        check(f"{measure}, 2025: counties", len(values), 3143)
+        print("    ", ranked.places[0].geography, "/", ranked.places[-1].geography)
+
+    names: dict[str, set[str]] = {}
+    for year in range(small_area.FIRST_YEAR, newest + 1):
+        areas = (
+            await small_area.files.load(small_area.url(year), small_area.parse)
+        ).value
+        for area in areas:
+            names.setdefault(small_area.plain(area.name), set()).add(area.geo_id)
+        accents = [a.name for a in areas if not a.name.isascii()]
+        check(f"{year}: names the scripts could not match", accents, [])
+        states = [a for a in areas if a.geo_id.startswith("040")]
+        counties = [a for a in areas if a.geo_id.startswith("050")]
+        check(f"{year}: states", len(states), 51)
+        empty = {
+            a.name
+            for a in areas
+            for m, cell in a.cells.items()
+            if cell is None
+            and not (a in counties and m in small_area.STATES_ONLY)
+            and a.geo_id != "0500000US15005"
+        }
+        check(f"{year}: places without a figure", empty, set())
+        outside = [
+            (a.name, m)
+            for a in areas
+            for m, cell in a.cells.items()
+            if cell and not cell.low <= cell.estimate <= cell.high
+        ]
+        check(f"{year}: figures outside their interval", outside, [])
+        # Census makes the counties add up to their state.
+        apart = {}
+        for state in states:
+            inside = [
+                a.cells["people_in_poverty"]
+                for a in counties
+                if a.geo_id[9:11] == state.geo_id[9:]
+            ]
+            gap = sum(c.estimate for c in inside if c)
+            gap -= state.cells["people_in_poverty"].estimate
+            if abs(gap) > len(inside):
+                apart[state.name] = gap
+        check(f"{year}: states that their counties do not add up to", apart, {})
+    several = {name: ids for name, ids in names.items() if len(ids) > 1}
+    check("names with several codes", several, {})
+
+    for arguments in [
+        {"geographies": ["usa", "all states"], "years": [2005, newest]},
+        {
+            "geographies": ["all counties"],
+            "years": [newest],
+            "rank_by": "poverty_rate",
+            "measures": ["poverty_rate", "median_household_income"],
+            "top": 25,
+        },
+        {
+            "geographies": ["all counties in Texas"],
+            "years": [2014],
+            "measures": ["child_poverty_rate", "children_in_poverty"],
+        },
+        {"geographies": ["Doña Ana County, New Mexico"], "years": [2010, newest]},
+    ]:
+        options = {k: v for k, v in arguments.items() if k != "geographies"}
+        result = await get(arguments["geographies"], **options)
+        expected = [
+            (p.geo_id, p.geography, e.year, e.measure, e.estimate, e.low, e.high)
+            for p in result.places
+            for e in p.estimates
+        ]
+        for language in RUNNER:
+            found = [
+                (
+                    r["geo_id"],
+                    r["geography"],
+                    int(r["year"]),
+                    r["measure"],
+                    *(number(r[c]) for c in ("estimate", "low", "high")),
+                )
+                for r in script_rows("census_get_small_areas", arguments, language)
+            ]
+            if "rank_by" not in arguments:
+                # The tool gives every year the newest name of a county.
+                found, expected = sorted(found, key=str), sorted(expected, key=str)
+            check(f"SAIPE, {language} script: same rows", found == expected, True)
+
+
 async def check_variables() -> None:
     for query, expected in (
         ("voting and registration", "cps/voting/nov"),
@@ -373,6 +485,7 @@ async def main() -> None:
     await check_report()
     await check_poverty_and_insurance()
     await check_population()
+    await check_small_areas()
     if problems:
         sys.exit("FAILED: " + "; ".join(problems))
     print("OK")

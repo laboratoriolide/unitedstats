@@ -137,6 +137,7 @@ def place_notes(question: str, plan: list[Planned]) -> list[str]:
         planned
         for planned in plan
         if any(step.tool in SURVEY_TOOLS for step in planned.steps)
+        and not any(step.tool == "census_get_small_areas" for step in planned.steps)
     ]
     if survey and not places and questions.names_level(question, "county"):
         labels = "; ".join(planned.topic.label for planned in survey)

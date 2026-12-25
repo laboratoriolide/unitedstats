@@ -42,6 +42,8 @@ def test_three_entry_tools():
         ("official poverty rate", "census_get_report_table"),
         ("people without health insurance", "census_get_report_table"),
         ("population estimates with margin of error", "census_get_acs"),
+        ("poverty rate by county", "census_get_small_areas"),
+        ("poorest counties", "census_get_small_areas"),
         ("fastest growing counties", "census_get_population"),
         ("net migration by state", "census_get_population"),
         ("find an ACS variable", "census_search_acs"),

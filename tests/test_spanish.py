@@ -45,6 +45,7 @@ FIRST_TOPIC = {
         "¿Cuál es la tasa de pobreza en el condado de Harris?",
         "¿Cuál es la línea de pobreza?",
         "¿Cuántos niños viven en la pobreza?",
+        "¿Qué condados tienen la tasa de pobreza más alta?",
     ],
     "Health insurance": [
         "¿Cuánta gente no tiene seguro de salud?",
