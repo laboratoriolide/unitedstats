@@ -48,6 +48,7 @@ AGENCIES = {
     "irs": "Internal Revenue Service",
     "usaspending": "USAspending.gov",
     "ers": "USDA Economic Research Service",
+    "phillyfed": "Federal Reserve Bank of Philadelphia",
 }
 LATEST = "latest"
 MAX_PERIODS = 8

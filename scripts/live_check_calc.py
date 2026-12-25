@@ -80,6 +80,12 @@ REAL = [
     ("bls", "CES0500000003", ["2024", "2025"], {"price_index": "C-CPI-U"}),
     ("treasury", "debt/total", ["FY2020", "latest"], {}),
     ("census", "acs1/B19013_001/Texas", ["2021", "2025"], {}),
+    (
+        "census",
+        "saipe/median_household_income/Starr County, Texas",
+        ["2015", "2025"],
+        {},
+    ),
     ("census", "trade/exports/Ecuador", ["2024", "2025"], {}),
     ("fhfa", "purchase-only/TX", ["2020-Q1", "latest"], {}),
     ("irs", "income/wages/amount/Texas", ["2020", "latest"], {"dollars_of": "2025"}),
@@ -151,6 +157,13 @@ def same(text: str, value: float | None) -> bool:
 SCRIPTS = [
     (calc_real_values, "bls", "CES0500000003", ["2019", "2026-11"], "real"),
     (calc_real_values, "census", "acs1/B19013_001/Texas", ["2021", "2025"], "real"),
+    (
+        calc_real_values,
+        "census",
+        "saipe/median_household_income/Starr County, Texas",
+        ["2015", "2025"],
+        "real",
+    ),
     (calc_per_person, "treasury", "debt/total", ["FY2020", "2026-11"], "per_person"),
     (calc_per_person, "usaspending", "total/state/Texas", ["FY2025"], "per_person"),
     (calc_per_person, "census", "trade/imports/Ecuador", ["2025"], "per_person"),
