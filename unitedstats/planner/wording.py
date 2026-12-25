@@ -169,7 +169,7 @@ BANKS_OF_A_PLACE = (
 BRANCHES_CLOSED = rf"\bbanks?\b{NEAR}\b(?:close|closed|closing|open|opened|opening)\b{NEAR}\bbranch(?:es)?\b"
 # "Did house prices rise?" names what the prices are of, and has its own topic.
 PRICES_ROSE = (
-    r"(?:^|\b(?:did|do|are|have|has|how (?:much|fast) (?:did|have|are)|why (?:did|are|do)"
+    r"(?:^|\b(?:did|do|are|have|has|how (?:much|fast)(?: did| have| are)?|why (?:did|are|do)"
     r"|when did) )(?:the )?(?:overall |consumer )?prices (?:\w+ )?"
     r"(?:r[io]s\w*|gone up|go(?:ing)? up|went up|fall\w*|fell|climb\w*|increas\w*"
     r"|drop\w*|chang\w*)\b"
@@ -195,7 +195,7 @@ HOMES_STARTED = (
 # "In poor health" is not about income.
 _POOR = r"poor\b(?! (?:health|quality|air|service|diets?|at|in (?:health|quality))\b)"
 WHO_IS_POOR = (
-    r"\b(?:people|children|americans|families|seniors|households|residents|who)\b"
+    r"\b(?:people|children|americans|families|seniors|citizens|households|residents|who)\b"
     rf"(?: \w+)? (?:is |are |were |was )?{_POOR}|\bpoor (?:people|children|families)\b"
     rf"|\b(?:people|children|families|seniors|households|residents)\b{NEAR}"
     rf"\b(?:is|are|were|was|be|live|living) {_POOR}"
@@ -257,7 +257,7 @@ NEXT_RELEASE = (
 
 # A figure of an earlier report. "Published in November" may ask for one too.
 REVISED = (
-    r"\brevis\w+|\bvintages?\b"
+    r"\brevis\w+|\bvintages?\b|\bchanged (?:later|afterwards?)\b"
     r"|\b(?:first|initially|originally|previously) (?:\w+ )?"
     r"(?:report|publish|releas|estimat|announc|sa(?:y|id)\b|count|t(?:ell|old)\b)\w*"
     r"|\b(?:reported|published|released|estimated|announced|said) "
@@ -333,6 +333,22 @@ ACS_WORDS = (
         "educational attainment bachelor's degree",
     ),
     (r"\brents?\b|\brenters?\b", "median gross rent"),
+    (
+        r"\b(?:speak\w*|spoken|languages?)\b",
+        "language spoken at home",
+    ),
+    (r"\bveterans?\b", "veteran status"),
+    (
+        r"\bwork(?:s|ed|ing)? (?:from|at) home\b|\bremote(?:ly)?\b|\btelework\w*",
+        "means of transportation to work, worked from home",
+    ),
+    (r"\bdisabilit(?:y|ies)\b|\bdisabled\b", "disability status"),
+    (r"\b(?:married|divorced|widowed|never married|marital)\b", "marital status"),
+    (
+        r"\b(?:broadband|internet (?:access|at home|subscription))\b",
+        "internet subscription",
+    ),
+    (r"\bcommut\w+\b|\b(?:travel|trip) to work\b", "travel time to work"),
     (
         r"\b(?:median|average) age\b|\bhow old is (?:the|an) (?:average|typical|median)\b",
         "median age",

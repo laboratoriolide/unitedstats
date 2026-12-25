@@ -121,7 +121,7 @@ def test_every_industry():
         ("jobs in Harris County, Texas", "not seasonally adjusted"),
         ("jobs in Washington County", "No single county fits Washington County"),
         ("jobs in Harris County, Ohio", "No single county fits Harris County, Ohio"),
-        ("Which county has the highest wages?", "cannot rank the counties"),
+        ("Which county has the highest wages?", "census_get_county_business ranks"),
         ("what do nurses earn in Harris County, Texas", "no wages by occupation"),
     ],
 )
@@ -180,7 +180,6 @@ def test_plan_gives_the_county_and_not_the_nation(question, topic, series, years
 @pytest.mark.parametrize(
     "question, reason",
     [
-        ("Which county has the highest wages?", "cannot rank the counties"),
         ("How many jobs are in Washington County?", "No single county"),
         ("What do nurses earn in Harris County, Texas?", "wages by occupation"),
     ],

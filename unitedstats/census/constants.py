@@ -25,6 +25,13 @@ POPULATION_FILES = "https://www2.census.gov/programs-surveys/popest/datasets"
 # Poverty and median income of every county (SAIPE).
 SMALL_AREA_FILES = "https://www2.census.gov/programs-surveys/saipe/datasets"
 
+# Jobs and payroll of every county (CBP), and the names of its county codes.
+COUNTY_BUSINESS_FILES = "https://www2.census.gov/programs-surveys/cbp/datasets"
+COUNTY_BUSINESS_NAMES = (
+    "https://www2.census.gov/programs-surveys/cbp/technical-documentation/reference/"
+    "state-county-geography-reference"
+)
+
 # The yearly reports on income, poverty and health insurance. New ones come out each
 # September under new numbers: update the year, the numbers and the file names together.
 REPORT_YEAR = 2025

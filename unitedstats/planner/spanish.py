@@ -106,6 +106,9 @@ mas rapidamente | fastest
 mas | most
 menos | least
 subir | rise
+subiendo | rising
+bajando | falling
+endeudad@ | indebted
 subio | rose
 han? subido | rose
 este ano | this year
@@ -472,7 +475,7 @@ tesoro | Treasury
 # Housing
 precios? de (?:la |las |una |los )?(?:vivienda|viviendas|casa|casas|hogares|inmuebles) | house prices
 (?:cuesta|cuestan|costaba|vale|valen) (?:una |las |la |comprar una )?(?:casa|casas|vivienda|viviendas) | price of a house
-(?:sub(?:e|en|io|ieron)|han? subido) (?:de precio )?(?:la|las|una) (?:vivienda|viviendas|casa|casas) | rose house prices
+(?:sub(?:e|en|io|ieron)|han? subido) (?:mas )?(?:de precio )?(?:la|las|una) (?:vivienda|viviendas|casa|casas) | rose house prices
 (?:baj(?:a|an|o|aron)|han? bajado) (?:de precio )?(?:la|las|una) (?:vivienda|viviendas|casa|casas) | fell house prices
 (?:es |son )?duen[oa]s? de (?:su|una|la) (?:vivienda|casa) | own their home
 valor(?:es)? de (?:la |las |una )?(?:vivienda|viviendas|casa|casas) | home values
@@ -508,7 +511,21 @@ muertes? (?:de|en) (?:bebes?|infantes?) | infant deaths
 defuncion | deaths
 fallecimiento | deaths
 muert[oa]s | deaths
-mueren? | die
+(?:se )?mueren? | die
+naciendo | born
+(?:gasta|gastan) | spend
+(?:aumentaron|crecieron) (?:los )?precios | prices rose
+(?:esta )?subiendo (?:de precio )?(?:la comida|los alimentos) | rising food prices
+(?:en )?que gasta (?:el |su )?(?:dinero )?(?:el )?gobierno | federal spending of the government
+crimen | crime
+calidad del aire | air quality
+contaminacion (?:del aire|atmosferica) | air pollution
+obesidad | obesity
+fumador | smoker
+puntajes? de (?:los )?examenes | test scores
+matricula escolar | school enrollment
+crimenes | crimes
+(?:obtuvieron|obtienen|consiguieron) (?:la )?ciudadania | became citizens
 mur(?:io|ieron) | died
 fallec(?:en|io|ieron) | died
 mortalidad | mortality

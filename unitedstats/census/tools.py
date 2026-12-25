@@ -2,7 +2,14 @@ from typing import Literal
 
 from fastmcp.tools import tool
 
-from unitedstats.census import acs, population, small_area, trade, variables
+from unitedstats.census import (
+    acs,
+    county_business,
+    population,
+    small_area,
+    trade,
+    variables,
+)
 from unitedstats.census import indicators as economic
 from unitedstats.census import report as reports
 from unitedstats.census.indicator_schemas import (
@@ -12,6 +19,9 @@ from unitedstats.census.indicator_schemas import (
 from unitedstats.census.schemas import (
     AcsResult,
     AcsSearchResult,
+    BusinessIndustry,
+    BusinessMeasure,
+    BusinessResult,
     Dataset,
     DatasetSearchResult,
     PopulationResult,
@@ -178,6 +188,34 @@ async def census_get_small_areas(
     """
     return await small_area.get_small_areas(
         geographies or ["United States"], years, measures, rank_by, top, lowest
+    )
+
+
+@tool(annotations=READ_ONLY)
+async def census_get_county_business(
+    geographies: list[str] | None = None,
+    year: int | None = None,
+    industry: BusinessIndustry = "all",
+    rank_by: BusinessMeasure | None = None,
+    top: int | None = None,
+    lowest: bool = False,
+    min_jobs: int | None = None,
+) -> BusinessResult:
+    """Rank all counties by pay, jobs or payroll, or list those of a state.
+
+    From Census's County Business Patterns (CBP): one year of jobs, annual payroll, pay
+    per job and establishments, for the whole county or one broad `industry`. It leaves
+    out most government jobs and the self-employed. `geographies` takes "all counties"
+    (the default), "all counties in Texas", names ("Harris County, Texas") or GEO_IDs.
+    `year` defaults to the latest. `rank_by` orders the counties and keeps the first
+    `top` (10); `lowest` starts from the other end. A ranking by pay_per_job keeps
+    counties with `min_jobs` (10,000, or 1,000 in one industry). For newer figures of a
+    county by name, use bls_get_series.
+    Keywords: highest paying counties, which county has the most jobs, average pay by
+    county, county employment ranking, factory jobs by county, businesses by county.
+    """
+    return await county_business.get_county_business(
+        geographies, year, industry, rank_by, top, lowest, min_jobs
     )
 
 

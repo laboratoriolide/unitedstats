@@ -44,6 +44,7 @@ def test_three_entry_tools():
         ("population estimates with margin of error", "census_get_acs"),
         ("poverty rate by county", "census_get_small_areas"),
         ("poorest counties", "census_get_small_areas"),
+        ("rank counties by pay", "census_get_county_business"),
         ("fastest growing counties", "census_get_population"),
         ("net migration by state", "census_get_population"),
         ("find an ACS variable", "census_search_acs"),

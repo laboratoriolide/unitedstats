@@ -4,6 +4,7 @@ from fastmcp.tools import tool
 
 from unitedstats.core.search import closest
 from unitedstats.planner.everyday import plain
+from unitedstats.planner.nearest import nearest
 from unitedstats.planner.notes import Planned, notes
 from unitedstats.planner.schemas import (
     ClosestTool,
@@ -67,6 +68,17 @@ def plan_query(question: str) -> QueryPlan:
         hits = _hits(topic, text)
         if hits:
             matched.append((hits, Planned(topic, steps_for(topic, question))))
+    found_gaps = [gap for gap in NOT_COVERED if _hits(gap, text)]
+    guessed = None if matched or found_gaps else nearest(question)
+    if guessed:
+        entry, shared = guessed
+        if isinstance(entry, Topic):
+            # With a word of the topic, its steps know what to look for: a question that
+            # says "can't find work" gets the unemployment of its state.
+            named = f"{question} {entry.terms[0]}" if entry.terms else question
+            matched.append((shared, Planned(entry, steps_for(entry, named))))
+        else:
+            found_gaps.append(entry)
     # A longer phrase says more: "job openings" outranks the "job" inside it.
     matched.sort(key=lambda match: -len(" ".join(match[0]).split()))
     plan = [planned for _, planned in matched]
@@ -84,8 +96,7 @@ def plan_query(question: str) -> QueryPlan:
     ]
     gaps = [
         NotCovered(label=gap.label, agency=gap.agency, url=gap.url)
-        for gap in NOT_COVERED
-        if _hits(gap, text)
+        for gap in found_gaps
     ]
 
     guidance = list(GUIDANCE) if topics else []
@@ -102,11 +113,18 @@ def plan_query(question: str) -> QueryPlan:
             "name the agency. Do not fill it in from memory."
         )
     near = []
-    if not topics and not gaps:
+    if guessed:
+        guidance.append(
+            f"No phrase of the question is in the map. {guessed[0].label!r} is a guess, "
+            f"from these words: {', '.join(guessed[1])}. If it is not what the question "
+            "asks, use one of closest_tools or search_tools instead."
+        )
+    if guessed or not topics and not gaps:
         near = [
             ClosestTool(tool=t.name, description=(t.description or "").split("\n")[0])
             for t in closest.to(question)
         ]
+    if not topics and not gaps:
         guidance.append(
             "Nothing in the map matched. closest_tools only share words with the "
             "question: use one if its description fits, after reading its arguments "

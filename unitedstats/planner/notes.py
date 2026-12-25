@@ -56,7 +56,9 @@ def _series_ids(planned: Planned) -> set[str]:
 
 
 def _has_county_series(planned: Planned) -> bool:
-    return any(county_of(name) for name in _series_ids(planned))
+    return any(county_of(name) for name in _series_ids(planned)) or any(
+        step.tool == "census_get_county_business" for step in planned.steps
+    )
 
 
 def _gives(planned: Planned, place: Place) -> bool:

@@ -85,6 +85,10 @@ GAPS = {
     "Weather forecasts": "¿Cuál es el pronóstico de nieve?",
     "Drought": "¿Dónde hay sequía?",
     "Harvests": "¿De qué tamaño fue la cosecha de maíz?",
+    "Air quality": "¿Cómo está la calidad del aire en Ohio?",
+    "Health of the living": "¿Qué estado tiene más obesidad?",
+    "Crime": "¿Cuántos crímenes hubo en Chicago?",
+    "Schools": "¿Subieron los puntajes de los exámenes?",
 }
 
 

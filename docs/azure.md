@@ -1,6 +1,6 @@
 # Hosting on Azure
 
-How to put the server on Azure Container Apps. After the setup, each change merged into `main` is deployed once CI passes. Nothing here runs until step 4.
+How to put the server on Azure Container Apps. After the setup, each change merged into `main` is deployed once CI passes. The public server runs this way, at `https://unitedstats-mcp.gentlecliff-3b1e258e.eastus.azurecontainerapps.io`.
 
 ## Cost
 
@@ -30,6 +30,8 @@ With `--min-replicas 0` it costs almost nothing when nobody calls. The first cal
 
 You need the [Azure command line](https://learn.microsoft.com/cli/azure/install-azure-cli), signed in with `az login`, as someone who may create resources and assign roles.
 
+If your account has several subscriptions, check which one `az account show` names before you start. The commands act on that one, so a wrong default creates the server, and its charges, somewhere else. Add `--subscription` with the right id to each command, or choose it first with `az account set`.
+
 **1. Create the app.** It starts with a sample image from Microsoft, which does not answer on this port. The first deployment replaces it. Charges start here.
 
 ```bash
@@ -46,19 +48,29 @@ az containerapp create --name unitedstats-mcp --resource-group unitedstats-rg \
 **2. Let GitHub deploy to it.** This creates an identity that only the `main` branch of this repository can use, and that can change only this app. No password is stored.
 
 ```bash
-CLIENT_ID=$(az ad app create --display-name unitedstats-deploy --query appId -o tsv)
-az ad sp create --id "$CLIENT_ID"
-az ad app federated-credential create --id "$CLIENT_ID" --parameters '{
-  "name": "main",
-  "issuer": "https://token.actions.githubusercontent.com",
-  "subject": "repo:laboratoriolide/unitedstats-mcp:ref:refs/heads/main",
-  "audiences": ["api://AzureADTokenExchange"]
-}'
+az identity create --name unitedstats-deploy --resource-group unitedstats-rg --location eastus
+CLIENT_ID=$(az identity show -g unitedstats-rg -n unitedstats-deploy --query clientId -o tsv)
+PRINCIPAL_ID=$(az identity show -g unitedstats-rg -n unitedstats-deploy --query principalId -o tsv)
+az identity federated-credential create --name main --identity-name unitedstats-deploy \
+  --resource-group unitedstats-rg --issuer https://token.actions.githubusercontent.com \
+  --subject "repo:laboratoriolide@124412052/unitedstats-mcp@1504658733:ref:refs/heads/main" \
+  --audiences api://AzureADTokenExchange
 APP_ID=$(az containerapp show -g unitedstats-rg -n unitedstats-mcp --query id -o tsv)
 GROUP_ID=$(az group show -n unitedstats-rg --query id -o tsv)
-az role assignment create --assignee "$CLIENT_ID" --role Contributor --scope "$APP_ID"
-az role assignment create --assignee "$CLIENT_ID" --role Reader --scope "$GROUP_ID"
+az role assignment create --assignee-object-id "$PRINCIPAL_ID" \
+  --assignee-principal-type ServicePrincipal --role Contributor --scope "$APP_ID"
+az role assignment create --assignee-object-id "$PRINCIPAL_ID" \
+  --assignee-principal-type ServicePrincipal --role Reader --scope "$GROUP_ID"
 ```
+
+The subject has to match what GitHub sends, letter by letter. The numbers are the ids of the organization and the repository. For another repository, print it with:
+
+```bash
+gh api repos/OWNER/REPO \
+  --jq '"repo:\(.owner.login)@\(.owner.id)/\(.name)@\(.id):ref:refs/heads/main"'
+```
+
+If the sign-in still fails, the error of the deploy job shows the subject that GitHub sent.
 
 **3. Print the values that GitHub needs.**
 
@@ -71,7 +83,7 @@ echo "SERVER_URL             https://$(az containerapp show -g unitedstats-rg -n
 
 **4. Add them as [repository variables](https://github.com/laboratoriolide/unitedstats-mcp/settings/variables/actions).** They are not secret. `AZURE_CLIENT_ID` turns deployment on, so add it last.
 
-**5. Deploy.** Merge any change, or run CI again on the last commit of `main`. The first time, the image is published as private and Azure cannot read it, so the deploy job fails. Open the package on the [organization's packages page](https://github.com/orgs/laboratoriolide/packages), make it public under "Package settings", and run the failed job again.
+**5. Deploy.** Merge any change, or run CI again on the last commit of `main`. The first time, the image is published as private and Azure cannot read it, so the deploy job fails. Open the package on the [organization's packages page](https://github.com/orgs/laboratoriolide/packages), make it public under "Package settings", and run the failed job again. GitHub does not let you make it private again. If "Public" is greyed out, an owner has to allow it under "Package creation" in the [organization's package settings](https://github.com/organizations/laboratoriolide/settings/packages), and can turn it off again afterwards.
 
 ## Undo
 

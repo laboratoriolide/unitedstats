@@ -15,6 +15,7 @@ from unitedstats.answer_check.schemas import (
 from unitedstats.census import (
     acs,
     constants,
+    county_business,
     indicators,
     population,
     report,
@@ -165,6 +166,45 @@ async def _small_area(rest: str, wanted: Wanted) -> Read:
         note=note,
     )
     return series, result.provenance
+
+
+async def _county_business(rest: str, wanted: Wanted) -> Read:
+    industry_name, name, place = split_id(
+        rest, 3, "'cbp/all/pay_per_job/Harris County, Texas'"
+    )
+    measure = county_business.MEASURES[
+        pick(name, county_business.MEASURES, "CBP measure")
+    ]
+    industry = county_business.INDUSTRY_NAMES[
+        pick(industry_name, county_business.INDUSTRY_NAMES, "CBP industry")
+    ]
+    newest = await county_business.latest_year()
+    years = {newest}
+    for period in wanted.periods:
+        year = parts(period).year
+        years |= {year, year - 1} if wanted.changes else {year}
+    observations: dict[str, ReadObservation] = {}
+    sources = []
+    county = place
+    for year in sorted(years):
+        if not county_business.FIRST_YEAR <= year <= newest:
+            continue
+        result = await county_business.get_county_business([place], year, industry)
+        if len(result.places) != 1:
+            raise InvalidInput(f"Name one county, not {place!r}.")
+        found = result.places[0]
+        county = found.geography
+        observations[str(year)] = ReadObservation(getattr(found, measure))
+        sources.append(result.provenance)
+    units = {
+        "jobs": "Jobs",
+        "annual_payroll": "Thousands of dollars",
+        "pay_per_job": "Dollars",
+        "establishments": "Establishments",
+    }
+    note = county_business.PAY if measure == "pay_per_job" else county_business.COVERAGE
+    series = ReadSeries(observations, units=units[measure], place=county, note=note)
+    return series, sources
 
 
 def _year_in(text: str) -> str | None:
@@ -351,6 +391,7 @@ KINDS: dict[str, Callable[[str, Wanted], Awaitable[Read]]] = {
     "health-insurance": lambda rest, wanted: _report(rest, wanted, "health_insurance"),
     "indicator": _indicator,
     "saipe": _small_area,
+    "cbp": _county_business,
 }
 
 
