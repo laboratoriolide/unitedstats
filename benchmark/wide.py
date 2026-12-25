@@ -1271,7 +1271,20 @@ QUESTIONS = (
         63,
         "How many people were deported last year?",
         DHS,
-        "https://ohss.dhs.gov/topics/immigration/yearbook",
+        "https://ohss.dhs.gov/topics/immigration/immigration-enforcement/"
+        "annual-flow-report/fy-23-immigration-enforcement-actions-flow-report",
+        "dhs_get_removals_and_returns",
+        {},
+        (
+            Figure(
+                "Removals, fiscal 2023",
+                180_000,
+                one("counts.removals", nationality="Total", period="FY2023"),
+                5_000,
+                "The report rounds to the nearest 10,000",
+            ),
+        ),
+        "usually means removals",
     ),
     WideQuestion(
         64,

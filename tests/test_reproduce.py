@@ -148,6 +148,7 @@ REQUIRED = {
     "fdic_get_local_deposits": {"state": "TX"},
     "frb_get_series": {"series_names": ["IP.B50001.S"]},
     "dhs_get_immigration": {"measure": "naturalizations"},
+    "dhs_get_refugees_and_asylum": {"kind": "asylum"},
     "irs_get_state_income": {"years": [2023]},
     "irs_get_state_migration": {"years": [2024]},
     "irs_get_migration_flows": {"state": "TX", "years": [2024]},

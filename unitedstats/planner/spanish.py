@@ -578,7 +578,11 @@ deport(?:a|an|o|aron) | deported
 deportad@ | deported
 asilo | asylum
 refugiad@ | refugees
+asilad@ | asylees
+solicitantes? de asilo | asylum seekers
+repatriacion | repatriations
 indocumentad@ | undocumented
+inmigrantes? (?:ilegal|ilegales|irregulares|sin papeles) | undocumented immigrants
 
 # Disasters
 desastre | disasters

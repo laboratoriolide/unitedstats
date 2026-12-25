@@ -70,5 +70,6 @@ DEMONYMS = {
     "ecuadorian": "Ecuador", "paraguayan": "Paraguay", "peruvian": "Peru",
     "uruguayan": "Uruguay", "venezuelan": "Venezuela", "brazilian": "Brazil",
     "haitian": "Haiti", "indian": "India", "chinese": "China",
-    "filipino": "Philippines",
+    "filipino": "Philippines", "afghan": "Afghanistan", "syrian": "Syria",
+    "somali": "Somalia", "ukrainian": "Ukraine", "russian": "Russia",
 }  # fmt: skip

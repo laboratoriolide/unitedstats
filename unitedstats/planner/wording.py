@@ -122,6 +122,18 @@ STOPPED_AT_THE_BORDER = (
     r"|show(?:ed)? up)\b"
     rf"{NEAR}\bborders?\b"
 )
+# With the people too, so that they are not read as an origin in the population.
+SENT_OUT = (
+    r"(?:\b\w+ )?(?:(?:were|was|are|been|be|being|have|has|get|got) ){0,2}"
+    r"\b(?:deported|deportations?|deportees?|repatriated"
+    r"|removed from the (?:us|u\.s\.|united states|country))\b"
+    r"(?: (?:of|to) \w+)?"
+)
+GIVEN_REFUGE = (
+    r"(?:\b\w+ )?(?:(?:were|was|are|been|have|has) ){0,2}"
+    r"(?:(?:granted|given|received|got|won) asylum|(?:admitted|arrived|came|come) as "
+    r"refugees|asylees?|refugees?)\b(?: from \w+)?"
+)
 # With the people before it: "Colombians became Americans" is not about an origin.
 NEW_CITIZENS = (
     r"(?:\b\w+ )?(?:\b(?:have|has|had) )?"

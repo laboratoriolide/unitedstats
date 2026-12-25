@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations, border encounters, refugees, asylum and deportations from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -72,6 +72,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `dhs_get_immigration` | Returns new green cards or naturalizations by country of birth and fiscal year |
 | `dhs_get_green_card_classes` | Returns how people got their green cards, by country of birth |
 | `dhs_get_border_encounters` | Returns border encounters by citizenship, by month or fiscal year |
+| `dhs_get_refugees_and_asylum` | Returns refugee arrivals, or people granted asylum, by nationality and fiscal year |
+| `dhs_get_removals_and_returns` | Returns deportations by nationality, by month or fiscal year, with removals, returns and Title 42 expulsions apart |
 | `fema_get_disaster_totals` | Counts the disasters FEMA declared and adds up its aid, by year, state or type |
 | `fema_search_disasters` | Lists disasters with their date, state and aid, by name or by size |
 | `irs_get_state_income` | Returns income, federal income tax and other lines of tax returns by state and size of income |
@@ -385,7 +387,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
 | `frb` | The series name: `IP.B50001.S`, `RIFLGFCY10_N.B` |
 | `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas`, `life-expectancy/Texas/Female` |
-| `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador` |
+| `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador`, `refugee_arrivals/Syria`, `asylum_grants/Venezuela`, `removals/Mexico` |
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
 | `fdic` | `industry/net_income/United States`, `bank/628/assets`, `commercial/branches/Texas`, `failures/count/United States`, `deposits/Miami-Dade, Florida` |
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
@@ -422,12 +424,21 @@ The DHS tools read published pages and files and need no key.
 | Green cards and naturalizations by country of birth | [Yearbook of Immigration Statistics](https://ohss.dhs.gov/topics/immigration/yearbook/2024) | Fiscal 2015 to 2024 |
 | Green cards by class of admission | Same | Fiscal 2024 |
 | Border encounters by citizenship | [CBP Nationwide Encounters](https://www.cbp.gov/document/stats/nationwide-encounters) | From fiscal 2021, by month. CBP names 21 citizenships and groups the rest |
+| Refugee arrivals | Yearbook, 2024 edition | Totals from fiscal 1980, nationalities 2015 to 2024 |
+| People granted asylum, affirmatively and defensively | Yearbook, 2024 edition | Totals from fiscal 1990, nationalities 2015 to 2024 |
+| Removals, returns and Title 42 expulsions | [Yearbook, 2023 edition](https://ohss.dhs.gov/topics/immigration/yearbook/2023), the last with these tables | Totals from fiscal 1892, nationalities 2014 to 2023 |
+| The same by month, and for years after 2023, preliminary | [Key metrics on repatriations](https://ohss.dhs.gov/khsm/dhs-repatriations) | October 2009 to November 2024, with every nationality |
 
 - DHS rounds the yearbook figures to the nearest 10.
 - CBP's file for fiscal 2020 is in a folder that its [robots.txt](https://www.cbp.gov/robots.txt) closes to programs, so UnitedStats does not read it.
-- Deportations, asylum, refugees and visas are not covered.
+- Each figure of refugees, asylum, removals and returns comes with DHS's definition. "Deportation" is not a category there: it usually means removals, which are based on an order. Returns are not.
+- Removals and returns count events, not people. Counts that ICE and CBP publish differ from them.
+- Administrative returns include withdrawals at ports of entry only in fiscal 2018 to 2023, so those years do not compare with the others.
+- The key metrics and the yearbook were counted at different dates. For fiscal 2023 the first have 177,540 removals and the second 183,360. The tools use the yearbook for the years it has.
+- The newest key metrics, read in December 2026, end in November 2024. DHS says that its [monthly tables](https://ohss.dhs.gov/topics/immigration/immigration-enforcement/monthly-tables), which have the same totals, are delayed while under review.
+- Not covered: asylum applications and pending cases, removals by criminal record, ICE arrests and detention, visas, and the unauthorized population, which DHS estimates in reports without a table to read.
 
-When DHS publishes a new yearbook, update `EDITION` and the table numbers in `unitedstats/dhs/constants.py`. DHS renumbers its tables, so check each one.
+When DHS publishes a new yearbook, update `EDITION` and the table numbers in `unitedstats/dhs/constants.py`. DHS renumbers its tables, so check each one. Those of refugees, asylum, removals and returns are in `unitedstats/dhs/flow_tables.py`, with `PROTECTION_EDITION` and `REMOVALS_EDITION`.
 
 UnitedStats is not affiliated with or endorsed by DHS or CBP.
 
