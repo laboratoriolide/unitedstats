@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any, NamedTuple
 
+from unitedstats.bjs import constants as bjs
 from unitedstats.bls import search
 from unitedstats.bls.catalogue import (
     ANNUAL_PAY,
@@ -127,6 +128,8 @@ INFANT_RATES = Source("cdc_get_infant_maternal_mortality", 2019)
 FOOD_PRICES = Source("ers_get_food_prices", 1974)
 SNAP = Source("fna_get_snap", 1989)
 SNAP_COSTS = Source("fna_get_snap_costs", 1969)
+CRIME = Source("bjs_get_victimization", bjs.FIRST_EDITION - 4, bjs.NEWEST)
+VIOLENCE = Source("bjs_get_violent_crime_trend", bjs.FIRST_TREND_YEAR, bjs.LAST_EARLIER)
 HOUSE_PRICES = Source("fhfa_get_house_prices", 1991)
 DEBT = Source("treasury_get_debt", 1789)
 BUDGET = Source("treasury_get_budget", 2014)
@@ -1160,6 +1163,127 @@ def _snap(question: str) -> tuple[PlanStep, ...]:
         note,
     )
     return (costs,) if early else (costs, people)
+
+
+# How a question names a kind of crime, and the survey's name for it.
+CRIMES = (
+    (r"rap(?:e[ds]?|ists?)|sexual(?:ly)? assault\w*", "Rape/sexual assault"),
+    (r"robb\w+|mugg\w+", "Robbery"),
+    (r"(?<!sexual )(?<!aggravated )assaults?", "Assault"),
+    (r"aggravated assaults?", "Aggravated assault"),
+    (r"domestic (?:violence|abuse)", "Domestic violence"),
+    (r"intimate partner", "Intimate partner violence"),
+    (r"burglar\w*|break-?ins?|home invasions?", "Burglary/trespassing"),
+    (
+        (
+            r"(?:car|auto|vehicle)s? the(?:ft|fts|ves)|carjack\w*"
+            r"|(?:cars?|vehicles?)\b.{0,20}\bstolen|stolen (?:cars?|vehicles?)"
+        ),
+        "Motor vehicle theft",
+    ),
+    (r"(?<!car )(?<!auto )(?<!vehicle )thefts?|larceny", "Other theft"),
+    (r"vandal\w*", "Vandalism"),
+    (r"property crimes?", "Total property crime"),
+    (r"violent crimes?|violence", "Total violent crime"),
+)
+# What the victims are sorted by.
+VICTIMS = (
+    (r"by age|young|teen\w*|youth|elderly|older|seniors?", "age"),
+    (r"women|men|females?|males?|by (?:sex|gender)", "sex"),
+    (
+        r"black|african.americans?|white|hispanics?|latin[oa]s?|asians?|by race|racial",
+        "race_or_hispanic_origin",
+    ),
+    (r"poor|rich|low.income|by income", "household_income"),
+    (r"urban|suburb\w*|rural|big cities|small towns|countryside", "residence"),
+    (r"married|divorced|by marital status", "marital_status"),
+)
+
+
+def _crime_report(question: str, spans: int, ended: bool) -> tuple[dict[str, Any], str]:
+    """The report for the years asked about. It covers `spans` years, up to its own.
+
+    `ended` is for what the newest report no longer has.
+    """
+    years, note = CRIME.years(question)
+    asked = years.get("years", [])
+    if not asked:
+        return {}, note
+    last = min(asked[-1], bjs.LAST_EARLIER)
+    if asked[-1] > last:
+        if ended:
+            note += (
+                f" BJS does not have this for {bjs.NEWEST} yet: {last} is the newest "
+                "year. Say so."
+            )
+        elif asked[0] >= last:
+            # The newest report has both years.
+            return {"report_year": bjs.NEWEST}, note
+        else:
+            note += (
+                f" For {bjs.NEWEST} call it again without report_year. It is another "
+                f"survey, so do not measure a change from {last} or before with it."
+            )
+    report = max(last, bjs.FIRST_EDITION)
+    if asked[0] <= report - spans:
+        note += (
+            f" The report for {report} starts in {report - spans + 1}. Call it again "
+            "with an earlier report_year for the years before."
+        )
+    return {"report_year": report}, note.strip()
+
+
+def _crime(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    named = [n for words, n in CRIMES if re.search(rf"\b(?:{words})\b", text)]
+    kinds = [name for name in named if name != "Total violent crime"]
+    groups = [by for words, by in VICTIMS if re.search(rf"\b(?:{words})\b", text)]
+    if groups and not kinds:
+        when, note = _crime_report(question, 2, True)
+        return tuple(
+            PlanStep(
+                "bjs_get_victimization_by_group",
+                "Rates of violent crime by group of victims, for two years",
+                {"by": by} | when,
+                note,
+            )
+            for by in groups[:2]
+        )
+    reported = re.search(r"\breport(?:ed|ing)?\b.*\bpolice\b|\bunreported\b", text)
+    counted = re.search(r"\bhow many\b|\bnumber of\b", text)
+    ended = bool(reported or set(kinds) & set(bjs.EARLIER_ONLY))
+    when, note = _crime_report(question, 2 if reported else 5, ended)
+    if set(kinds) & set(bjs.NEW_ONLY):
+        when, note = {}, f"BJS has vandalism only for 2024 and {bjs.NEWEST}. Say so."
+    arguments: dict[str, Any] = {"crimes": named} if kinds else {}
+    if reported:
+        arguments["measure"] = "percent_reported"
+    elif counted:
+        arguments["measure"] = "number"
+    by_kind = PlanStep(
+        "bjs_get_victimization",
+        "Violent and property crime by kind, with BJS's test of each change",
+        arguments | when,
+        note,
+    )
+    if groups:
+        note += (
+            " BJS gives only all violent crime by group of victims, with "
+            "bjs_get_victimization_by_group, and not this kind of crime."
+        )
+        by_kind = by_kind._replace(note=note.strip())
+    if kinds or reported:
+        return (by_kind,)
+    when, note = VIOLENCE.span(question)
+    trend = PlanStep(
+        "bjs_get_violent_crime_trend",
+        "The rate of violent crime each year since 1993, up to 2024",
+        when,
+        note,
+    )
+    asked = questions.period(question)
+    early = asked and asked.first and asked.first < CRIME.first
+    return (trend, by_kind) if early else (by_kind, trend)
 
 
 def _climate(question: str) -> tuple[PlanStep, ...]:
@@ -3247,6 +3371,51 @@ TOPICS = (
         takes=("state",),
     ),
     Topic(
+        "Crime, from a survey of victims",
+        (
+            "crime",
+            "crime rate",
+            "violent crime",
+            "property crime",
+            "crime victim",
+            "victims of crime",
+            "robbery",
+            "robberies",
+            "mugging",
+            "burglary",
+            "burglaries",
+            "break-in",
+            "assault",
+            "sexual assault",
+            "rape",
+            "domestic violence",
+            "theft",
+            "car theft",
+            "stolen car",
+            "vandalism",
+        ),
+        (),
+        (
+            (
+                "This survey counts crimes that were and were not reported to police, "
+                "and leaves out homicide and children under 12. FBI figures count crimes "
+                "known to police. Name the source, and do not mix them."
+            ),
+            (
+                "Say that crime rose or fell only where change_since is significant. "
+                "Give the margin of error."
+            ),
+            (
+                "The figures for 2025 come from a redesigned survey that finds more "
+                "crime. Never compare them with those of the reports up to 2024."
+            ),
+            "For homicides use the deaths of the CDC: cdc_get_death_rates.",
+        ),
+        build=_crime,
+        asks=said(wording.STOLEN),
+        unless=wording.OTHER_CRIMES,
+    ),
+    Topic(
         "Temperature and precipitation",
         (
             "temperature",
@@ -3429,18 +3598,19 @@ NOT_COVERED = (
         "https://www.cdc.gov/nchs/nhis/",
     ),
     Gap(
-        "Crime, police and prisons",
+        "Crime by state or city, FBI counts, hate crimes, police and prisons",
         (
-            "crime",
+            "fbi",
+            "hate crime",
+            "identity theft",
             "prison",
             "prisoner",
             "inmate",
-            "burglary",
-            "robbery",
             "police officer",
         ),
         "Bureau of Justice Statistics and the FBI",
         "https://bjs.ojp.gov/",
+        asks=wording.crime_in_a_place,
     ),
     Gap(
         "Schools: enrollment, test scores and graduation rates",

@@ -560,7 +560,8 @@ def _check_margin(
     if measure == "level":
         shown = show(full, "level")
         if figure.margin_of_error is None:
-            note(f"Give its margin of error, ±{shown}, at the 90 percent level.")
+            level = series.margin_level
+            note(f"Give its margin of error, ±{shown}, at the {level} percent level.")
         elif not agrees(
             read_number(figure.margin_of_error)._replace(word=cited.word), full
         ):

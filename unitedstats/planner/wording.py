@@ -360,3 +360,27 @@ ACS_FACTS = "|".join(pattern for pattern, _ in ACS_WORDS)
 def acs_words(text: str) -> str:
     """What to search the ACS for, or nothing if the question is about something else."""
     return next((words for pattern, words in ACS_WORDS if re.search(pattern, text)), "")
+
+
+# Crime
+STOLEN = r"\b(?:stolen|robbed|mugged|burglari[sz]ed|burglars?|vandali[sz]ed|raped)\b"
+# Other surveys or agencies count these.
+OTHER_CRIMES = (
+    r"\b(?:hate|war|cyber|white[- ]collar|financial|organized) ?crimes?\b"
+    r"|\b(?:identity|wage|retail) theft\b"
+)
+CRIME = r"\b(?:crimes?|robber(?:y|ies)|burglar(?:y|ies)|assaults?|thefts?|rapes?)\b"
+
+
+def crime_in_a_place(text: str) -> str:
+    """The survey is national, so a crime in a state, county or city is not in it."""
+    match = re.search(CRIME, text)
+    local = (
+        questions.states(text)
+        or questions.cities(text)
+        or questions.counties(text)
+        or questions.names_level(text, "state")
+        or questions.names_level(text, "county")
+        or re.search(r"\b(?:which|what|my|each|by) (?:\w+ )?cit(?:y|ies)\b", text)
+    )
+    return match[0] if match and local else ""

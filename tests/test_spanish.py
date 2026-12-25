@@ -61,6 +61,7 @@ FIRST_TOPIC = {
     "Farm income": "¿Cuál fue el ingreso agrícola en Iowa?",
     "Food insecurity": "¿Cuántos hogares sufren inseguridad alimentaria?",
     "SNAP": "¿Cuánta gente recibe cupones de alimentos?",
+    "Crime, from a survey": "¿Cuántos robos de autos hubo en 2025?",
     "Amounts per person": "¿Cuánta deuda pública hay por habitante?",
     "Real values": "¿Los sueldos reales son más altos que en 2019?",
     "Sums and shares": "¿Cuánta gente pobre suman Texas y Ohio?",
@@ -87,7 +88,7 @@ GAPS = {
     "Harvests": "¿De qué tamaño fue la cosecha de maíz?",
     "Air quality": "¿Cómo está la calidad del aire en Ohio?",
     "Health of the living": "¿Qué estado tiene más obesidad?",
-    "Crime": "¿Cuántos crímenes hubo en Chicago?",
+    "Crime by state": "¿Cuántos crímenes hubo en Chicago?",
     "Schools": "¿Subieron los puntajes de los exámenes?",
 }
 

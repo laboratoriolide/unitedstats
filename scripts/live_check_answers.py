@@ -246,6 +246,11 @@ NEWEST = [
     ("fna", "snap/benefits/United States"),
     ("fna", "snap/benefit_per_person/Guam"),
     ("fna", "snap-costs/total_costs"),
+    ("bjs", "redesigned/rate/Robbery"),
+    ("bjs", "victimization/number/Total property crime"),
+    ("bjs", "victimization/percent_reported/Burglary/trespassing"),
+    ("bjs", "violent-crime/reported"),
+    ("bjs", "victimization-by/age/Total violent crime/18-24"),
 ]
 
 

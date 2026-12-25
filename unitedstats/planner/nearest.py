@@ -144,6 +144,10 @@ HINTS: dict[str, str] = {
     "SNAP (food stamps): people, benefits and cost": (
         "snap stamp ebt food benefit assistance recipient"
     ),
+    "Crime, from a survey of victims": (
+        "crime criminal victim steal stolen thief robber burglar rob attack violence "
+        "violent mugged assault rape vandal safe dangerous"
+    ),
     "Temperature and precipitation": (
         "temperature hot heat hotter warm warmer cold colder cool rain rainy dry wet "
         "weather climate summer winter spring normal degree record heatwave"

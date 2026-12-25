@@ -122,7 +122,7 @@ FIRST = (
         ("Connecticut", "2021"),
     ),
     Fresh("How much do Iowa farmers earn?", ("ers_get_farm_finances",), ("Iowa",)),
-    Fresh("Which crimes are most common in the US?"),
+    Fresh("Which crimes are most common in the US?", ("bjs_get_victimization",)),
     Fresh("¿Cuánto subió el alquiler en el último año?", BLS, ("SEHA|SAH",)),
     Fresh("¿Qué condado de Texas es el más pobre?", COUNTY, ("Texas",)),
     Fresh("¿Cuántas personas reciben cupones de alimentos?", ("fna_get_snap",)),

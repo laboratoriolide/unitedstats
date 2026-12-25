@@ -525,6 +525,25 @@ fumador | smoker
 puntajes? de (?:los )?examenes | test scores
 matricula escolar | school enrollment
 crimenes | crimes
+delito | crime
+delincuencia | crime
+(?:delitos?|crimen(?:es)?) violentos? | violent crime
+delitos? contra la propiedad | property crime
+victimas? (?:de|del) (?:un )?(?:delito|crimen|crimenes)s? | victims of crime
+violencia domestica | domestic violence
+violencia | violence
+asalto | robbery
+robo | robbery
+robos? (?:de|en) (?:casas?|viviendas?|domicilios?) | burglary
+robos? de (?:autos?|carros?|coches?|vehiculos?) | car theft
+hurto | theft
+violaciones? sexual(?:es)? | rape
+agresion sexual | sexual assault
+agresiones sexuales | sexual assaults
+vandalismo | vandalism
+(?:denunciad@s?|reportad@s?|denuncian|denuncia) a la policia | reported to police
+carcel(?:es)? | prison
+prision(?:es)? | prison
 (?:obtuvieron|obtienen|consiguieron) (?:la )?ciudadania | became citizens
 mur(?:io|ieron) | died
 fallec(?:en|io|ieron) | died

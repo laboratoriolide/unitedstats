@@ -113,6 +113,10 @@ def test_three_entry_tools():
         ("hungry families", "ers_get_food_security"),
         ("food stamps", "fna_get_snap"),
         ("administrative cost of food stamps", "fna_get_snap_costs"),
+        ("crime rate", "bjs_get_victimization"),
+        ("stolen cars", "bjs_get_victimization"),
+        ("violent crime since the 1990s", "bjs_get_violent_crime_trend"),
+        ("victims of crime by age", "bjs_get_victimization_by_group"),
     ],
 )
 def test_search_finds_tools(query, expected):
