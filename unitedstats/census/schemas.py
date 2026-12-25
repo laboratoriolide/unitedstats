@@ -30,6 +30,30 @@ SmallAreaMeasure = Literal[
     "median_household_income",
 ]
 
+BusinessMeasure = Literal["jobs", "annual_payroll", "pay_per_job", "establishments"]
+BusinessIndustry = Literal[
+    "all",
+    "agriculture support and forestry",
+    "mining, oil and gas",
+    "utilities",
+    "construction",
+    "manufacturing",
+    "wholesale trade",
+    "retail trade",
+    "transportation and warehousing",
+    "information",
+    "finance and insurance",
+    "real estate",
+    "professional, scientific and technical services",
+    "management of companies",
+    "administrative and waste services",
+    "private education",
+    "health care and social assistance",
+    "arts, entertainment and recreation",
+    "accommodation and food services",
+    "other services",
+]
+
 
 class TradeObservation(BaseModel):
     period: str = Field(description="'2025' or '2025-10'.")
@@ -186,6 +210,31 @@ class SmallAreaResult(BaseModel):
     warnings: list[str]
     citations: list[str]
     provenance: list[Provenance] = Field(description="One for each year.")
+
+
+class BusinessPlace(BaseModel):
+    geo_id: str
+    geography: str
+    jobs: int | None = Field(default=None, description="Empty if Census withholds it.")
+    annual_payroll: int | None = None
+    pay_per_job: int | None = None
+    establishments: int | None = None
+    jobs_noise: str | None = Field(
+        default=None, description="G, H or J: see the warnings."
+    )
+    payroll_noise: str | None = None
+
+
+class BusinessResult(BaseModel):
+    source: str
+    year: int
+    industry: BusinessIndustry
+    units: dict[BusinessMeasure, str]
+    places: list[BusinessPlace] = Field(description="In rank order if ranked.")
+    total_places: int = Field(description="Counties that matched, before `top`.")
+    warnings: list[str]
+    citation: str
+    provenance: Provenance
 
 
 class DatasetMatch(BaseModel):

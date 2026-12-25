@@ -801,3 +801,16 @@ def test_the_county_of_a_city():
     assert plain("Seattle's King County") == "Seattle, King County"
     assert plain("Queen Anne's County, Maryland") == "Queen Anne's County, Maryland"
     assert plain("jobs in Manhattan, Kansas") == "jobs in Manhattan, Kansas"
+
+
+@pytest.mark.parametrize(
+    "question, tool",
+    [
+        ("Are US factories busy?", "frb_get_series"),
+        ("¿Más calor en Texas este verano?", "noaa_get_climate"),
+    ],
+)
+def test_a_question_without_a_known_phrase_goes_to_the_nearest_topic(question, tool):
+    plan = plan_query(question)
+    assert tool in [step.tool for topic in plan.topics for step in topic.steps]
+    assert "is a guess" in " ".join(plan.guidance) and plan.closest_tools

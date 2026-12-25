@@ -15,6 +15,7 @@ from statistics import median
 from unitedstats.calc.tools import calc_difference_test
 from unitedstats.census import (
     acs,
+    county_business,
     population,
     questions,
     report,
@@ -452,6 +453,22 @@ async def check_small_areas() -> None:
             check(f"SAIPE, {language} script: same rows", found == expected, True)
 
 
+async def check_county_business() -> None:
+    options = {"rank_by": "pay_per_job", "year": 2023, "top": 5}
+    result = await county_business.get_county_business(**options)
+    first = result.places[0]
+    # Read in cbp23co.txt on 2026-12-25.
+    check("highest pay per job", first.geography, "San Mateo County, California")
+    check("its jobs, payroll", (first.jobs, first.annual_payroll), (477938, 87650568))
+    newest = await county_business.get_county_business(["Harris County, Texas"])
+    check("a newer year than 2022", newest.year >= 2023, True)
+    ranked = [(p.geography, p.pay_per_job) for p in result.places]
+    for language in RUNNER:
+        rows = script_rows("census_get_county_business", options, language)
+        found = [(r["geography"], number(r["pay_per_job"])) for r in rows]
+        check(f"{language} ranks the counties", found, ranked)
+
+
 async def check_variables() -> None:
     for query, expected in (
         ("voting and registration", "cps/voting/nov"),
@@ -486,6 +503,7 @@ async def main() -> None:
     await check_poverty_and_insurance()
     await check_population()
     await check_small_areas()
+    await check_county_business()
     if problems:
         sys.exit("FAILED: " + "; ".join(problems))
     print("OK")

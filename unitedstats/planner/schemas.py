@@ -44,7 +44,7 @@ class QueryPlan(BaseModel):
     )
     closest_tools: list[ClosestTool] = Field(
         default=[],
-        description="Only when nothing in the map matched: the tools whose descriptions "
+        description="Only when no phrase of the question is in the map: the tools whose descriptions "
         "share the most words with the question. They may not fit it.",
     )
     guidance: list[str]

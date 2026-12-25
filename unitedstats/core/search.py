@@ -338,7 +338,7 @@ class Index:
         self.norms = [REPEAT * (1 - LENGTH + LENGTH * n / average) for n in lengths]
         self.holding = Counter(word for count in self.counts for word in count)
 
-    def best(self, question: str, limit: int) -> list[int]:
+    def scores(self, question: str) -> list[float]:
         scores = [0.0] * len(self.counts)
         for word in query_words(question):
             holding = self.holding[word]
@@ -347,6 +347,10 @@ class Index:
                 scores[i] += (
                     rarity * count[word] * (REPEAT + 1) / (count[word] + self.norms[i])
                 )
+        return scores
+
+    def best(self, question: str, limit: int) -> list[int]:
+        scores = self.scores(question)
         order = sorted(range(len(scores)), key=lambda i: -scores[i])
         return [i for i in order[:limit] if scores[i] > 0]
 

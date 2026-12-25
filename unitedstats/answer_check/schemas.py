@@ -52,6 +52,8 @@ SERIES_IDS = (
     "All Persons'; "
     "'saipe/poverty_rate/Harris County, Texas' (or another measure of "
     "census_get_small_areas); "
+    "'cbp/all/pay_per_job/Harris County, Texas': an industry and a measure of "
+    "census_get_county_business; "
     "'indicator/MARTS/44X72/SM/US/SA', the name census_get_indicators uses. "
     "nyfed: 'SOFR', 'EFFR' or another rate; 'EFFR/target_low', 'EFFR/target_high'. "
     "treasury: 'debt/total' (or held_by_public, intragovernmental); 'budget/deficit' "

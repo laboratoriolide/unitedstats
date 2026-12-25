@@ -22,7 +22,7 @@ from unitedstats.bls.constants import V1
 from unitedstats.bls.series import BY_ID
 from unitedstats.calc.adjust import LATEST, MAX_PERIODS
 from unitedstats.cdc.life import FIRST_NATION, FIRST_STATES, LAST_NATION, LAST_STATES
-from unitedstats.census import questions
+from unitedstats.census import county_business, questions
 from unitedstats.census.acs import MAX_OBSERVATIONS
 from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR, STATE_FIPS
 from unitedstats.census.population import COUNTY_KNOWN_YEAR
@@ -103,6 +103,9 @@ POPULATION = Source(
 SMALL_AREAS = Source(
     "census_get_small_areas", SMALL_AREA_FIRST_YEAR, SMALL_AREA_KNOWN_YEAR
 )
+COUNTY_BUSINESS = Source(
+    "census_get_county_business", county_business.FIRST_YEAR, county_business.KNOWN_YEAR
+)
 DISASTERS = Source("The FEMA tools", 1953)
 TAX_RETURNS = Source("irs_get_state_income", INCOME_FIRST_YEAR, INCOME_KNOWN_YEAR)
 MOVES = Source("The IRS migration tools", MIGRATION_FIRST_YEAR, MIGRATION_KNOWN_YEAR)
@@ -174,9 +177,19 @@ def _within_a_year(question: str) -> bool:
     return asked is not None and asked.unit != "year"
 
 
+LEADING_PARTNER = re.compile(
+    r"\b(?:who|whom|(?:which|what) (?:countr|nation|partner)\w*)\b"
+    r"|\b(?:\w+est|top|main|most important) (?:\w+ )?(?:partner|countr|customer|supplier)"
+)
+
+
 def _trade(question: str) -> tuple[PlanStep, ...]:
     when, note = TRADE.span(question)
-    arguments = {"partners": questions.partners(question)} | when
+    partners = questions.partners(question)
+    # "Who do we have the biggest gap with?" needs them all.
+    if partners == ["World"] and LEADING_PARTNER.search(question.lower()):
+        partners = ["all countries"]
+    arguments = {"partners": partners} | when
     if when and _within_a_year(question):
         arguments["frequency"] = "monthly"
     return (PlanStep("census_get_trade", "Goods trade by partner", arguments, note),)
@@ -480,7 +493,11 @@ def _poverty(question: str) -> tuple[PlanStep, ...]:
     text = question.lower()
     supplemental = bool(re.search(r"\b(supplemental|spm)\b", text))
     children = bool(re.search(r"\bchild(ren)?\b", text))
-    if re.search(r"\b(threshold|poverty (line|level))s?\b", text):
+    # "Below the poverty line" asks about the people, not for the line.
+    line = (
+        r"(?<!below the )(?<!under the )(?<!below )(?<!under )\bpoverty (?:line|level)"
+    )
+    if re.search(rf"\bthresholds?\b|{line}s?\b", text):
         purpose = "Supplemental thresholds" if supplemental else "The poverty line"
         lines = POVERTY_REPORT._replace(first=REPORT_YEAR - 1)
         table = 11 if supplemental else 10
@@ -1239,7 +1256,10 @@ def _found(
 
 
 def _county(
-    purpose: str, find: Callable[[str], search.Found], measures: str = ""
+    purpose: str,
+    find: Callable[[str], search.Found],
+    measures: str = "",
+    ranked_by: Callable[[str], str] | None = None,
 ) -> Callable[[str], tuple[PlanStep, ...]]:
     """Steps for the counties a question names, with the measures of one topic."""
 
@@ -1250,6 +1270,8 @@ def _county(
             for series in found.series
             if not measures or series.series_id[8] in measures
         ]
+        if not ids and ranked_by:
+            return _county_business(ranked_by(question.lower()), question)
         note = " ".join(found.notes)
         return tuple(
             PlanStep(
@@ -1262,6 +1284,53 @@ def _county(
         )
 
     return build
+
+
+GROWTH = re.compile(
+    r"\b(?:gr[eo]w\w*|add(?:ed|ing)?|gain\w*|los(?:t|ing)|increas\w*|ris(?:en|ing)|rose"
+    r"|fell|fall\w*|declin\w*|chang\w*|fastest)\b"
+)
+
+
+def _county_business(measure: str, question: str) -> tuple[PlanStep, ...]:
+    """The counties compared, when a question asks about them without naming any."""
+    if (
+        questions.counties(question)
+        or not questions.names_level(question, "county")
+        # Nothing has the pay of an occupation by county.
+        or search.named_occupations(question)
+    ):
+        return ()
+    text = question.lower()
+    groups = [f"all counties in {s}" for s in questions.states_alone(question)]
+    when, note = COUNTY_BUSINESS.one_year(question)
+    arguments: dict[str, Any] = {"geographies": groups or ["all counties"]}
+    industry = county_business.industry_in(text)
+    if industry != "all":
+        arguments["industry"] = industry
+    arguments["rank_by"] = measure
+    if LOW.search(text) or re.search(r"\bworst\b", text):
+        arguments["lowest"] = True
+    if when:
+        arguments["year"] = when["years"][0]
+    note += (
+        " The step ranks the counties and gives the first ten: set `top` for more. For "
+        "one state, leave out rank_by to list them all."
+    )
+    if GROWTH.search(text):
+        note += (
+            " It ranks levels, not growth. For growth, list the counties of one state "
+            "in two years and compute the change, or say that it is not ranked here."
+        )
+    return (
+        PlanStep(
+            "census_get_county_business",
+            "Every county at once, from County Business Patterns. Name it: it is older "
+            "than the BLS figures and leaves out most government jobs",
+            arguments,
+            note.strip(),
+        ),
+    )
 
 
 def _with_years(step: PlanStep, question: str) -> PlanStep:
@@ -1446,11 +1515,13 @@ def _house_prices(question: str) -> tuple[PlanStep, ...]:
         {"places": ["USA"], "frequency": "monthly"} | monthly,
         note,
     )
+    # A metro is found by its first city, without the state.
+    cities = [city.name.split(",")[0] for city in questions.cities(question)]
     places = PlanStep(
         "fhfa_get_house_prices",
         "The quarterly index. In `places`, put the states or metros of the "
         "question; fhfa_search_places gives metro codes",
-        {"places": states or ["USA"]} | quarterly,
+        {"places": [*cities, *states] or ["USA"]} | quarterly,
         note,
     )
     ranking: dict[str, Any] = {"level": "state"}
@@ -1470,7 +1541,7 @@ def _house_prices(question: str) -> tuple[PlanStep, ...]:
         "metro ranks metros",
         ranking,
     )
-    return (places, order) if states else (nation, places, order)
+    return (places, order) if states or cities else (nation, places, order)
 
 
 def _infant_maternal(question: str) -> tuple[PlanStep, ...]:
@@ -2085,6 +2156,11 @@ TOPICS = (
             "Employment and Wages",
             search.county_jobs_series,
             JOBS + ESTABLISHMENTS,
+            lambda text: (
+                "establishments"
+                if re.search(r"\b(?:business(?:es)?|establishments?|firms?)\b", text)
+                else "jobs"
+            ),
         ),
         overall=True,
         asks=said(wording.WORK_IN_A_COUNTY),
@@ -2136,6 +2212,11 @@ TOPICS = (
             "They are averages of all jobs, full-time and part-time",
             search.county_jobs_series,
             PAYROLL + WEEKLY_WAGE + ANNUAL_PAY,
+            lambda text: (
+                "annual_payroll"
+                if re.search(r"\bpayrolls?\b|\btotal (?:wages|pay)\b", text)
+                else "pay_per_job"
+            ),
         ),
         overall=True,
         asks=lambda text: (
@@ -2700,6 +2781,8 @@ TOPICS = (
             "store sale",
             "restaurant sale",
             "online sale",
+            "online purchase",
+            "online shopping",
             "e-commerce",
         ),
         (
@@ -2861,6 +2944,11 @@ TOPICS = (
             "sids",
             "maternal mortality",
             "maternal death",
+            "childbirth",
+            "mothers die",
+            "infants die",
+            "babies die",
+            "first birthday",
         ),
         (),
         ("These are provisional figures. Say so.",),
@@ -3328,6 +3416,38 @@ TOPICS = (
 )
 
 NOT_COVERED = (
+    Gap(
+        "Air quality and pollution",
+        ("air quality", "air pollution", "smog", "carbon emission", "greenhouse gas"),
+        "Environmental Protection Agency",
+        "https://www.epa.gov/outdoor-air-quality-data",
+    ),
+    Gap(
+        "Health of the living: obesity, smoking and chronic conditions",
+        ("poor health", "obesity", "obese", "smoker", "smoking rate"),
+        "National Center for Health Statistics",
+        "https://www.cdc.gov/nchs/nhis/",
+    ),
+    Gap(
+        "Crime, police and prisons",
+        (
+            "crime",
+            "prison",
+            "prisoner",
+            "inmate",
+            "burglary",
+            "robbery",
+            "police officer",
+        ),
+        "Bureau of Justice Statistics and the FBI",
+        "https://bjs.ojp.gov/",
+    ),
+    Gap(
+        "Schools: enrollment, test scores and graduation rates",
+        ("test score", "enrollment", "enrolled", "graduation rate", "american student"),
+        "National Center for Education Statistics",
+        "https://nces.ed.gov/",
+    ),
     Gap(
         "Weather forecasts, daily or city weather, and snowfall",
         ("forecast", "snow", "snowfall", "weather today"),

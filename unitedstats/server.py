@@ -125,6 +125,7 @@ for function in (
     census.census_get_report_table,
     census.census_get_population,
     census.census_get_small_areas,
+    census.census_get_county_business,
     census.census_search_indicators,
     census.census_get_indicators,
     calc_difference_test,

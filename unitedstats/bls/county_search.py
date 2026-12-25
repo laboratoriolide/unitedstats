@@ -121,7 +121,10 @@ RANKING_NOTE = (
     "This server cannot rank the counties: BLS gives up to 25 series per call. Ask for "
     "counties by name, or point to the tables of BLS, "
 )
-JOBS_TABLE = "https://www.bls.gov/news.release/cewqtr.t01.htm for the largest counties."
+JOBS_RANKING_NOTE = (
+    "BLS gives up to 25 series per call, so its tools cannot rank the counties. "
+    "census_get_county_business ranks all of them by jobs, payroll or pay per job."
+)
 UNEMPLOYMENT_TABLES = "https://www.bls.gov/lau/."
 RESIDENCE_NOTE = (
     "County unemployment is from the Local Area Unemployment Statistics: people by where "
@@ -321,7 +324,7 @@ def find_jobs(text: str, *, occupation: bool) -> tuple[list[str], list[str]]:
         return [], []
     if not codes and not unclear:
         ranks = measures and _asks_to_rank(text)
-        return [], [RANKING_NOTE + JOBS_TABLE] if ranks else []
+        return [], [JOBS_RANKING_NOTE] if ranks else []
     if occupation:
         measures = [m for m in measures if m not in (WEEKLY_WAGE, ANNUAL_PAY)]
         if not measures:

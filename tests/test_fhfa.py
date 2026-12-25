@@ -165,11 +165,15 @@ def test_wrong_requests():
     with pytest.raises(InvalidInput):
         prices(" ")
     with pytest.raises(NotFound, match="12420"):
-        prices("Austin")
+        prices("Round Rock")
     with pytest.raises(NotFound, match="all-transactions quarterly"):
         prices("Abilene, TX")
     with pytest.raises(NotFound, match="runs from 2021-Q3"):
         prices("TX", end="1980")
+
+
+def test_a_city_is_its_metro():
+    assert [p.place_id for p in prices("Austin").places] == ["12420"]
 
 
 def test_search():

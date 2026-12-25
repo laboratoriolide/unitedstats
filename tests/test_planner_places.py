@@ -216,7 +216,6 @@ def test_planned_call(question, tool, arguments):
         ("US exports to China since 1980", "nothing for 1980 to 1984"),
         ("Federal contracts since 2001", "nothing for 2001 to 2007"),
         ("Bank failures since 1930", "nothing for 1930 to 1933"),
-        ("House prices in Austin since 2020", "Add Austin to the steps"),
         ("What was the Gini index in 1990?", "do not hold the years"),
         ("Which county has the most uninsured?", "counties one state at a time"),
         ("Show me poverty by county", "lists the first ten"),
@@ -423,3 +422,8 @@ def assert_accepted(asked, monkeypatch):
 def test_every_planned_call_is_accepted(monkeypatch):
     asked = [*(question for question, *_ in PLANNED), *(q.text for q in WIDE)]
     assert_accepted(asked, monkeypatch)
+
+
+def test_house_prices_of_a_city_start_from_its_metro():
+    [topic] = plan_query("House prices in Austin since 2020").topics
+    assert topic.steps[0].arguments["places"] == ["Austin"]

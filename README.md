@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), six Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -42,6 +42,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_get_report_table` | Returns a table of the yearly reports on income, poverty and health insurance |
 | `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
 | `census_get_small_areas` | Returns the poverty rate and median household income of any county, state or the nation, by year (SAIPE), and ranks them |
+| `census_get_county_business` | Returns the jobs, payroll, pay per job and workplaces of any county, for all industries or one, by year (CBP), and ranks all the counties |
 | `census_search_indicators` | Finds a Census indicator on retail sales, construction or homeownership |
 | `census_get_indicators` | Returns monthly or quarterly retail sales, housing starts, building permits, construction spending, homeownership or vacancy rates |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
@@ -113,6 +114,16 @@ claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp united
 
 Then ask, for example: "What was the unemployment rate in Texas last month, and how does it compare with the nation's?"
 
+## Public server
+
+Programs that take the address of a remote MCP server can use this one, with nothing to install:
+
+```text
+https://unitedstats-mcp.gentlecliff-3b1e258e.eastus.azurecontainerapps.io/mcp
+```
+
+Each caller may make 120 requests a minute. Everyone who uses it shares the 25 queries a day that BLS allows without a key, so BLS figures can run out. A [local copy](#run-it) has its own limit.
+
 ## Run it as a web server
 
 The server also answers over HTTP, at `/mcp`, with a health check at `/health`:
@@ -179,7 +190,7 @@ The jobs and wages of counties are those of the [Quarterly Census of Employment 
 - They come out about five months after the quarter and are not seasonally adjusted.
 - When a figure would reveal a single employer, BLS withholds it. The value is then empty and a footnote says so.
 - Connecticut has its eight counties up to 2023 and its nine planning regions from 2024.
-- Counties cannot be ranked, because the BLS API gives up to 25 series per call. The QCEW files hold every county, but [data.bls.gov](https://data.bls.gov/robots.txt) asks programs not to read the site, so UnitedStats does not use them.
+- These series cannot rank the counties, because the BLS API gives up to 25 per call. The QCEW files hold every county, but [data.bls.gov](https://data.bls.gov/robots.txt) asks programs not to read the site, so UnitedStats does not use them. `census_get_county_business` ranks all counties by jobs or pay, with [older figures from Census](#census-files).
 
 The unemployment of counties is that of the [Local Area Unemployment Statistics](https://www.bls.gov/lau/) (LAUS):
 
@@ -230,6 +241,7 @@ The Census tools read public files and need no key.
 | ACS 5-year | From the period 2017-2021. The nation, regions, states and counties |
 | Population estimates | From 2020, for the nation, regions, divisions, states and counties. No cities, metro areas or Puerto Rico municipios |
 | Small area estimates (SAIPE) | Poverty and median household income from 2005, for the nation, states and every county |
+| County Business Patterns (CBP) | Jobs, payroll, pay per job and workplaces from 2018 to 2023, for every county and 19 broad industries. No Puerto Rico |
 | Income report | The 12 tables of report P60-289, for 2025. Table 2 goes back to 1967 |
 | Poverty report | Tables 1 to 18 of report P60-290, for 2025. The official rate goes back to 1959, the Supplemental Poverty Measure to 2009. States as 3-year averages |
 | Health insurance report | The 8 tables of report P60-291, for 2025. The uninsured rate goes back to 2013 |
@@ -237,6 +249,12 @@ The Census tools read public files and need no key.
 The official poverty rate, the Supplemental Poverty Measure and the ACS poverty rate are three measures. Every result of the poverty report says which one it is, and `check_answer` repeats it. The same goes for the uninsured: the report counts people without coverage for the whole year, the ACS those without it on the day of the interview.
 
 `census_get_small_areas` reads the [Small Area Income and Poverty Estimates (SAIPE)](https://www.census.gov/programs-surveys/saipe.html), a fourth measure. They come from a model that joins the ACS with tax returns, SNAP records and other data, so every county has a figure for a single year. [Census recommends](https://www.census.gov/topics/income-poverty/guidance/surveys-programs.html) them for counties, the ACS for states and the official rate for the nation. `plan_query` follows that, and uses SAIPE for states only for the poverty of children, or in years before the ACS starts here.
+
+`census_get_county_business` reads [County Business Patterns](https://www.census.gov/programs-surveys/cbp.html), one file with all the counties of a year. Three things to know:
+
+- It leaves out most government employees, the self-employed, railroads and farms, so its jobs are not total employment and do not match those of BLS.
+- `pay_per_job` is the payroll of the year divided by the jobs of mid-March, computed by this server. A ranking by it leaves out counties with fewer than 10,000 jobs, or 1,000 in one industry, unless `min_jobs` says otherwise, and the result says how many were left out.
+- Census changes each figure slightly to protect employers. The result carries its flag for how much: under 2 percent, 2 to 5, or more.
 
 - Each figure has a 90 percent confidence interval. Census gives [no general way](https://www.census.gov/programs-surveys/saipe/guidance/cautions.html) to test one county against another.
 - Years before 2005 use another survey, and Census advises against comparing 2004 with 2005, so they are left out.
@@ -597,7 +615,7 @@ uv run python -m benchmark --wide live    # the figures too, from every agency n
 
 The `Live benchmark` workflow runs the second one and shows the table on its run page. It stops with an error if a figure is wrong or a tool does not answer. The plans known to fail are listed in `tests/test_benchmark.py`.
 
-`benchmark/fresh.py` holds more questions that judge only the plan. There were 120 of them, written before any of them was run, because a question used to correct `plan_query` no longer says how it does with a new one. The first 60 scored 42 and were then corrected against. The other 60, never seen before those corrections, scored 37 after them and 33 on the code before them. So about four in ten new wordings were still missed, and `plan_query` now names the closest tools when it recognizes none. Once seen, the questions only guard against going back, so the file keeps one for each tool and language. To measure it again, write new questions.
+`benchmark/fresh.py` holds more questions that judge only the plan. There were 120 of them, written before any of them was run, because a question used to correct `plan_query` no longer says how it does with a new one. The first 60 scored 42 and were then corrected against. The other 60, never seen before those corrections, scored 37 after them and 33 on the code before them. So `plan_query` was changed to go to the nearest topic, and to say that it is a guess, when it recognizes no phrase. Another 60 new questions scored 43 with that and 35 on the code before it, so about three in ten new wordings were still missed. Some of those misses were then corrected as well. Once seen, the questions only guard against going back, so the file keeps one for each tool and language. To measure it again, write new questions.
 
 CI runs the saved version of the first ten, and the plans of the rest, in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
 

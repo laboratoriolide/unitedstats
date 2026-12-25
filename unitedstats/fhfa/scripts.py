@@ -144,10 +144,17 @@ data <- read.csv(path, colClasses = "character", encoding = "UTF-8") |>
 GET_PYTHON = """\
 places = {places}
 start, end = {start}, {end}
-data = data.filter(
-    pl.col("place_id").str.to_lowercase().is_in(places)
-    | pl.col("place_name").str.to_lowercase().is_in(places)
-)
+
+
+def rows_of(place):
+    names = pl.col("place_name").str.to_lowercase()
+    same = data.filter((pl.col("place_id").str.to_lowercase() == place) | (names == place))
+    # "denver" is the metro whose name starts with it.
+    starts = pl.any_horizontal(names.str.starts_with(place + end) for end in "-, ")
+    return same if same.height else data.filter(starts)
+
+
+data = pl.concat(rows_of(place) for place in places).unique(maintain_order=True)
 # A year alone stands for all of it.
 if start:
     data = data.filter(pl.col("period") >= start)
@@ -159,7 +166,15 @@ GET_R = """\
 places <- c({places})
 start <- {start}
 end <- {end}
-data <- filter(data, tolower(place_id) %in% places | tolower(place_name) %in% places)
+rows_of <- function(place) {{
+  names <- tolower(data$place_name)
+  same <- tolower(data$place_id) == place | names == place
+  # "denver" is the metro whose name starts with it.
+  starts <- substr(names, 1, nchar(place)) == place &
+    substr(names, nchar(place) + 1, nchar(place) + 1) %in% c("-", ",", " ")
+  if (any(same)) data[same, ] else data[starts, ]
+}}
+data <- distinct(bind_rows(lapply(places, rows_of)))
 # A year alone stands for all of it.
 if (!is.null(start)) data <- filter(data, period >= start)
 if (!is.null(end)) data <- filter(data, substr(period, 1, nchar(end)) <= end)

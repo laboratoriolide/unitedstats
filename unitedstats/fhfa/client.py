@@ -243,6 +243,14 @@ def _find(master: Master, places: dict[str, Series], wanted: str, label: str) ->
             f"{c.index} {c.frequency}" for c in _coverage(master, known.place_id)
         )
         raise NotFound(f"No {label} index for {known.name}. It has: {options}.")
+    # "Denver" is the metro whose name starts with it, if only one does.
+    metros = [
+        s
+        for s in places.values()
+        if s.name.casefold().startswith(tuple(key + end for end in "-, "))
+    ]
+    if key and len(metros) == 1:
+        return metros[0]
     close = [f"{s.place_id} ({s.name})" for s in _matches(places.values(), wanted)[:8]]
     raise NotFound(
         f"FHFA has no place {wanted!r}. "
