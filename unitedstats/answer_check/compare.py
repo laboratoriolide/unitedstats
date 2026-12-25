@@ -148,7 +148,9 @@ def latest_like(series: ReadSeries, period: str) -> str | None:
     with_value = [
         p
         for p in periods
-        if value_at(series, p)[0] is not None and not _partial(series, p)
+        if value_at(series, p)[0] is not None
+        and not _partial(series, p)
+        and not ((seen := series.observations.get(p)) and seen.forecast)
     ]
     return max(with_value, key=period_end, default=None)
 
@@ -522,4 +524,6 @@ def compare(
     seen = series.observations.get(period)
     if seen and seen.preliminary:
         note(f"{period} is preliminary. The answer must say so.")
+    if seen and seen.forecast:
+        note(f"{period} is a forecast. The answer must say so.")
     return Verdict(problems, notes)

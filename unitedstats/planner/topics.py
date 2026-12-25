@@ -450,6 +450,41 @@ def _awards(question: str) -> tuple[PlanStep, ...]:
     return tuple(steps)
 
 
+def _farm(question: str) -> tuple[PlanStep, ...]:
+    ranking = questions.ranking(question)
+    places = questions.states(question) or (["all states"] if ranking else [])
+    arguments: dict[str, Any] = {
+        "series_ids": ["FIANTFI--P", "CRAAC--VAP", "GPAGPTLVAP"]
+    }
+    if places:
+        arguments["places"] = places
+    return (
+        PlanStep(
+            "ers_get_farm_finances",
+            "Net farm income, sales of farm products and government payments",
+            arguments,
+        ),
+        PlanStep(
+            "ers_search_farm_series",
+            "Only for one crop, animal, cost or asset: find its series first",
+            {"query": " ".join(question.split())[:200]},
+        ),
+    )
+
+
+def _food_security(question: str) -> tuple[PlanStep, ...]:
+    places = questions.states(question)
+    if not places and questions.ranking(question):
+        places = ["all states"]
+    return (
+        PlanStep(
+            "ers_get_food_security",
+            "The share of households that are food insecure",
+            {"places": places} if places else {},
+        ),
+    )
+
+
 def _climate(question: str) -> tuple[PlanStep, ...]:
     text = question.lower()
     wet = re.search(r"\b(rain\w*|precipitation|wet\w*|dr(y|ie)\w*)\b", text)
@@ -1610,6 +1645,82 @@ TOPICS = (
         _bank_deposits,
     ),
     Topic(
+        "Food prices",
+        (
+            "food price",
+            "food inflation",
+            "food cost",
+            "cost of food",
+            "price of food",
+            "grocery",
+            "groceries",
+            "restaurant price",
+            "eating out",
+            "egg price",
+            "price of eggs",
+            "beef price",
+            "price of beef",
+            "meat price",
+            "milk price",
+            "price of milk",
+        ),
+        (
+            PlanStep(
+                "ers_get_food_prices",
+                "Changes so far, and USDA's forecast for this year and next. `items` "
+                "narrows it, such as eggs",
+                {},
+            ),
+        ),
+        (
+            (
+                "A forecast is not a published price. Give its interval, and do not "
+                "mix the 12-month change with the change in the yearly average."
+            ),
+        ),
+    ),
+    Topic(
+        "Farm income, sales, costs and subsidies",
+        (
+            "farm",
+            "farmer",
+            "farming",
+            "agriculture",
+            "agricultural",
+            "crop",
+            "livestock",
+        ),
+        (),
+        (
+            (
+                "Net farm income and net cash income differ. Name the one you give, "
+                "and say which years are forecasts."
+            ),
+            "These are dollars, not tons, acres or numbers of farms.",
+        ),
+        build=_farm,
+    ),
+    Topic(
+        "Food insecurity and hunger",
+        (
+            "food insecurity",
+            "food insecure",
+            "food security",
+            "hunger",
+            "hungry",
+            "not enough food",
+        ),
+        (),
+        (
+            (
+                "USDA ended this report: 2024 is the last year. Do not present it as "
+                "today's figure."
+            ),
+            "State figures average three years. The national figure is for one year.",
+        ),
+        build=_food_security,
+    ),
+    Topic(
         "Temperature and precipitation",
         (
             "temperature",
@@ -1783,6 +1894,18 @@ NOT_COVERED = (
         ("trade in services", "services trade", "services export", "services import"),
         "Bureau of Economic Analysis",
         "https://www.bea.gov/",
+    ),
+    Gap(
+        "People and spending in SNAP (food stamps)",
+        ("snap", "food stamp"),
+        "USDA Food and Nutrition Service",
+        "https://www.fns.usda.gov/pd/supplemental-nutrition-assistance-program-snap",
+    ),
+    Gap(
+        "Harvests, acres, yields, animals and numbers of farms",
+        ("harvest", "acre", "acreage", "crop yield", "bushel", "number of farms"),
+        "USDA National Agricultural Statistics Service",
+        "https://www.nass.usda.gov/",
     ),
     Gap(
         "Tariff rates",
