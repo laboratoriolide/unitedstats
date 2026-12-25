@@ -30,7 +30,7 @@ def site(tmp_path_factory):
 @pytest.mark.parametrize("name", PAGES)
 def test_page_is_complete(site, name):
     path = site / name
-    page = path.read_text()
+    page = path.read_text(encoding="utf-8")
     assert not re.search(r"\{\{|\{(en|es|/)\}", page)
     ids = re.findall(r'\bid="([^"]+)"', page)
     assert len(ids) == len(set(ids))
@@ -39,15 +39,15 @@ def test_page_is_complete(site, name):
         target = path.parent / file if file else path
         assert target.exists(), link
         if anchor:
-            assert f'id="{anchor}"' in target.read_text(), link
+            assert f'id="{anchor}"' in target.read_text(encoding="utf-8"), link
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
 def test_search_box_finds_what_search_tools_finds(site):
     """site.js repeats the ranking of core/search.py."""
-    page = (site / "tools.html").read_text()
+    page = (site / "tools.html").read_text(encoding="utf-8")
     data = page.split('id="index">')[1].split("</script>")[0]
-    script = (SITE / "assets" / "site.js").read_text()
+    script = (SITE / "assets" / "site.js").read_text(encoding="utf-8")
     ranking = script[script.index("function plain") : script.index("const field = ")]
     questions = ["national debt", "deuda pública", "leaving California", "vivienda"]
     code = (
@@ -71,7 +71,7 @@ def test_the_server_sends_the_logo():
 
 def test_every_source_is_described():
     """A new agency needs a [[sources]] block in site/content.toml."""
-    content = tomllib.loads((SITE / "content.toml").read_text())
+    content = tomllib.loads((SITE / "content.toml").read_text(encoding="utf-8"))
     described = {source["prefix"].rstrip("_") for source in content["sources"]}
     agencies = {
         folder.name

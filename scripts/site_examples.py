@@ -39,7 +39,7 @@ class Language(NamedTuple):
 
 
 def answer(name: str) -> Any:
-    return json.loads((ANSWERS / f"{name}.json").read_text())
+    return json.loads((ANSWERS / f"{name}.json").read_text(encoding="utf-8"))
 
 
 def hold(true: bool, claim: str) -> None:
