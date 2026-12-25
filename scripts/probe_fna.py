@@ -10,17 +10,17 @@ from openpyxl import load_workbook
 from unitedstats.core.http import USER_AGENT
 
 SITE = "https://www.fna.usda.gov"
-client = httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=120)
+client = httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=120, follow_redirects=True)
 for old in ("https://www.fns.usda.gov", SITE):
     r = client.get(old + "/pd/supplemental-nutrition-assistance-program-snap")
     print(r.status_code, r.url, r.headers.get("location"), len(r.content))
-print(client.get(SITE + "/robots.txt").text)
 text = re.sub(r"(?s)<(script|style).*?</\1>", "", r.text)
 for href in sorted(set(re.findall(r'href="([^"]*resource-files[^"]*)"', text))):
     print(href)
 for href in sorted(set(re.findall(r'href="([^"]*(?:polic|disclaim|terms)[^"]*)"', text))):
     print("policy", href)
-print(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))[:9000])
+print(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))[1500:9000])
+i=text.find("snap-annualsummary"); print(text[i-1500:i+3500])
 
 
 def dump(name, content, rows):
@@ -49,11 +49,11 @@ for stem, rows in (
         print("no link", stem)
         continue
     r = client.get(httpx.URL(SITE).join(href[1]))
-    print(r.status_code, r.headers.get("last-modified"), len(r.content))
+    print(r.status_code, r.url, [(h.status_code, h.headers["location"]) for h in r.history], r.headers.get("last-modified"), len(r.content))
     dump(stem, r.content, rows)
 href = re.search(r'href="([^"]*snap-zip-fy69[^"]*\.zip)"', text)
 r = client.get(httpx.URL(SITE).join(href[1]))
-print(r.status_code, r.headers.get("last-modified"), len(r.content))
+print(r.status_code, r.url, [(h.status_code, h.headers["location"]) for h in r.history], r.headers.get("last-modified"), len(r.content))
 archive = zipfile.ZipFile(io.BytesIO(r.content))
 for i in archive.infolist():
     print(i.filename, i.file_size)
