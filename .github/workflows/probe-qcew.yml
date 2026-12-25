@@ -15,10 +15,5 @@ jobs:
     steps:
       - run: |
           agent="unitedstats-mcp (+https://github.com/laboratoriolide/unitedstats-mcp)"
-          curl -s -m 5 -H Metadata:true "http://169.254.169.254/metadata/instance/compute/location?api-version=2021-02-01&format=text" || true
-          for path in robots.txt cew/data/api/2026/1/area/48201.csv cew/data/api/2025/a/area/48201.csv cew/data/api/2026/1/industry/10.csv cew/data/api/2026/2/area/US000.csv; do
-            echo; echo "== $path"
-            curl -sS -m 60 -A "$agent" -D - -o out -w '%{http_code} %{size_download} %{url_effective}\n' "https://data.bls.gov/$path" || true
-            head -c 2500 out
-            sleep 3
-          done
+          echo "== api"
+          curl -sS -m 40 -A "$agent" -H 'Content-Type: application/json' https://api.bls.gov/publicAPI/v1/timeseries/data/ -d '{"seriesid":["ENU4820110010","ENU4820120010","ENU4820130010","ENU4820140010","ENU4820150010","ENU48201105722","ENUUS00010010"],"startyear":"2017","endyear":"2026"}'
