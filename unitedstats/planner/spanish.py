@@ -682,6 +682,11 @@ mas fri@ | coldest
 mas sec@ | driest
 mas lluvios@ | rainiest
 sequia | drought
+sequia severa | severe drought
+sequia extrema | extreme drought
+sequia excepcional | exceptional drought
+peor sequia | worst drought
+anormalmente sec@ | abnormally dry
 nieve | snow
 pronostico | forecast
 precios? de (?:los )?(?:alimentos|comida)s? | food prices

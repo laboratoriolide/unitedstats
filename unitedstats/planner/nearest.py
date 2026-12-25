@@ -164,7 +164,6 @@ HINTS: dict[str, str] = {
     "Weather forecasts, daily or city weather, and snowfall": (
         "forecast tomorrow snow snowy snowiest blizzard"
     ),
-    "Drought levels": "drought reservoir",
     "Deportations, asylum, refugees and the unauthorized population": (
         "deported deportation ice removal asylum refugee undocumented unauthorized"
     ),

@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, SNAP (food stamps) from its Food and Nutrition Administration (FNA), and traffic deaths, air travel, driving, transit and fuel prices from the Bureau of Transportation Statistics (BTS). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, SNAP (food stamps) from its Food and Nutrition Administration (FNA), and traffic deaths, air travel, driving, transit and fuel prices from the Bureau of Transportation Statistics (BTS). [[ADD drought levels from the U.S. Drought Monitor]] For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -87,6 +87,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `bts_get_transport` | Returns national traffic deaths, airline passengers, flights on time, vehicle miles, transit trips, fuel prices or the Transportation Services Index, by month, quarter or year |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
+| `usdm_get_drought` | Returns how much of the US, a state or a county is in drought, by level, week by week or in the worst week of each year |
+| `usdm_rank_places` | Ranks states or counties by the share of their area in drought in one week, and counts those with any |
 | `phillyfed_get_payroll_revisions` | Returns the jobs added in a month as BLS first published them, and as revised, since 1964 |
 | `phillyfed_get_gdp_revisions` | Returns real GDP growth of a quarter as BEA first estimated it, and as revised, since 1965 |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
@@ -393,6 +395,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them; `gdp-growth/2026-11`, GDP growth as it stood in the middle of that month |
 | `fna` | `snap/persons/Texas`, `snap/benefits/United States`, `snap-costs/total_costs` |
 | `bts` | `traffic_deaths`, `gasoline_price` and the other series of the tool; `air_passengers-adjusted` if seasonally adjusted |
+| `usdm` | `area_percent/D1/Texas` for D1 or worse, `area_percent/D1-only/Texas` for D1 alone, `people/D1/US`, by the date of the map |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -535,7 +538,19 @@ The tools read the monthly files of the [U.S. Climate Divisional Database](https
 - NOAA publishes the months. UnitedStats adds them up into seasons and years, and computes normals, departures and ranks. The live check compares them with NOAA's own report.
 - A county file has 40 MB, so the first question about counties takes some seconds. Results are cached for six hours.
 - County names come from Census's list for 2020, with the eight former counties of Connecticut, because NOAA uses those.
-- Cities, stations, daily weather, snowfall and drought are not covered.
+- Cities, stations, daily weather and snowfall are not covered. Drought has [its own tools](#us-drought-monitor).
+
+## U.S. Drought Monitor
+
+The tools read the [web service](https://droughtmonitor.unl.edu/DmData/DataDownload/WebServiceInfo.aspx) of the Drought Monitor, which needs no key. The map is made by a university center, the USDA, NOAA and NASA together. Its [terms](https://droughtmonitor.unl.edu/About/Permission.aspx) allow any use if the authors are credited in their own words, and every result carries those words. Keep them if you publish the data.
+
+- There is one map a week since 4 January 2000. It is dated on a Tuesday, comes out that Thursday, and is not revised later.
+- "In drought" means D1 or worse. D0 is abnormally dry, not in drought. The names of the values say which it is: `d1_or_worse` is D1 to D4 together, and `d1_only` is moderate drought alone.
+- `US` is the 50 states, D.C. and Puerto Rico. `lower 48` is the contiguous states with D.C., which the news often reports. On 22 December 2026 they had 27.15% and 32.44% in drought.
+- The worst week of each year is chosen by UnitedStats: the week with the largest share at D1 or worse.
+- Numbers of people are the authors' rough estimates. They spread people evenly over each county and use the 2010 census.
+- The authors do not recommend the map for local conditions, so results for counties say so.
+- The severity index (DSCI), square miles, river basins, climate divisions, tribal areas, the map images and drought forecasts are not covered. Of the territories, only Puerto Rico has figures here.
 
 ## Past versions of figures
 
