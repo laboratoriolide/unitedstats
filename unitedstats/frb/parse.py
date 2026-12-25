@@ -141,6 +141,7 @@ def parse(content: bytes, only: str | None = None) -> dict[str, Series]:
     found: dict[str, Series] = {}
     calendars: dict[tuple[str, ...], tuple[str, ...]] = {}
     dataset: ET.Element | None = None
+    dataset_id = None
     try:
         with zipfile.ZipFile(BytesIO(content)) as archive:
             member = next(n for n in archive.namelist() if n.endswith("_data.xml"))
@@ -149,6 +150,8 @@ def parse(content: bytes, only: str | None = None) -> dict[str, Series]:
                     if event == "start":
                         if element.tag.endswith("}DataSet"):
                             dataset = element
+                            # Clearing the element below erases it.
+                            dataset_id = element.get("id")
                         continue
                     if dataset is None or not element.tag.endswith("}Series"):
                         continue
@@ -157,7 +160,7 @@ def parse(content: bytes, only: str | None = None) -> dict[str, Series]:
                     if (
                         name not in found
                         and only in (None, name)
-                        and dataset.get("id") not in SKIPPED_DATASETS
+                        and dataset_id not in SKIPPED_DATASETS
                         and element.attrib["FREQ"] not in SKIPPED_FREQUENCIES
                     ):
                         found[name] = _series(element, calendars)

@@ -9,7 +9,15 @@ HEADER = (
     'xmlns:common="http://www.SDMX.org/resources/SDMXML/schemas/v1_0/common" '
     'xmlns:frb="http://www.federalreserve.gov/structure/compact/common">'
 )
-FREQUENCY = {"M": "129", "Q": "162", "A": "203", "B": "9", "D": "8", "BW": "67"}
+FREQUENCY = {
+    "M": "129",
+    "Q": "162",
+    "A": "203",
+    "B": "9",
+    "D": "8",
+    "BW": "67",
+    "WR": "20",
+}
 
 
 def series(name, frequency, unit, multiplier, title, values, sa="SA", long=None):
@@ -208,6 +216,7 @@ H15 = release(
         ],
         "discontinued": [
             rate("RIFLGFOLD_N.M", "M", "Old", "Old", {"2016-09-30": "3.41"}),
+            rate("RIBLGNG20_N.WR", "WR", "Old", "Old", {"2016-10-06": "3.35"}),
         ],
     },
 )
