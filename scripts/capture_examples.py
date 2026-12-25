@@ -20,7 +20,7 @@ CALLS = Path(__file__).parent.parent / "site" / "examples.toml"
 
 
 async def capture(folder: Path, names: list[str]) -> list[str]:
-    calls = tomllib.loads(CALLS.read_text())
+    calls = tomllib.loads(CALLS.read_text(encoding="utf-8"))
     folder.mkdir(parents=True, exist_ok=True)
     failed = []
     async with Client(mcp) as session:
@@ -32,7 +32,10 @@ async def capture(folder: Path, names: list[str]) -> list[str]:
                 failed.append(f"{name}: {reply.content}")
                 continue
             path = folder / f"{name}.json"
-            path.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n")
+            path.write_text(
+                json.dumps(result, ensure_ascii=False, indent=1) + "\n",
+                encoding="utf-8",
+            )
             print("saved", path)
     return failed
 

@@ -141,7 +141,7 @@ def code_block(code: str) -> str:
 def example_panels(content: Any, lang: str) -> str:
     """The charts, with the call that got the data and a script that repeats it."""
     language = Language(lang, content["places"] if lang == "es" else {})
-    calls = tomllib.loads((SITE / "examples.toml").read_text())
+    calls = tomllib.loads((SITE / "examples.toml").read_text(encoding="utf-8"))
     say = language.say
     panels = []
     for name, draw in EXAMPLES.items():
@@ -303,9 +303,9 @@ def page_values(found: dict[str, Any], content: Any, lang: str) -> dict[str, str
         "October 2026,November 2026", "Octubre de 2026,Noviembre de 2026"
     )
     captured = date.fromisoformat(
-        json.loads((SITE / "examples" / "trade.json").read_text())["provenance"][
-            "queried_at"
-        ][:10]
+        json.loads((SITE / "examples" / "trade.json").read_text(encoding="utf-8"))[
+            "provenance"
+        ]["queried_at"][:10]
     )
     months_es = [
         "enero",
@@ -382,8 +382,8 @@ def page_values(found: dict[str, Any], content: Any, lang: str) -> dict[str, str
 
 
 def build(out: Path = OUT) -> None:
-    content = tomllib.loads((SITE / "content.toml").read_text())
-    layout = (SITE / "layout.html").read_text()
+    content = tomllib.loads((SITE / "content.toml").read_text(encoding="utf-8"))
+    layout = (SITE / "layout.html").read_text(encoding="utf-8")
     found = asyncio.run(facts())
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(SITE / "assets", out / "assets")
@@ -394,7 +394,7 @@ def build(out: Path = OUT) -> None:
         folder = out if lang == "en" else out / lang
         folder.mkdir(exist_ok=True)
         for source in sorted((SITE / "pages").glob("*.html")):
-            title, description, main = source.read_text().split("\n", 2)
+            title, description, main = source.read_text(encoding="utf-8").split("\n", 2)
             other = f"es/{source.name}" if lang == "en" else f"../{source.name}"
             page = {
                 "file": "" if source.stem == "index" else source.name,
@@ -403,7 +403,9 @@ def build(out: Path = OUT) -> None:
                 "description": render(description, lang, values),
                 "main": render(main, lang, values),
             }
-            (folder / source.name).write_text(render(layout, lang, values | page))
+            (folder / source.name).write_text(
+                render(layout, lang, values | page), encoding="utf-8"
+            )
 
 
 if __name__ == "__main__":
