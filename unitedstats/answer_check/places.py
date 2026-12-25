@@ -93,14 +93,14 @@ def _country(name: str) -> frozenset[str]:
     return frozenset(COUNTRIES.get(plain, plain).split())
 
 
-Fit = Literal["same", "part", "unknown", "other"]
+Fit = Literal["same", "unknown", "other"]
 
 
 def said_fits(said: str, series: ReadSeries) -> Fit:
     """Whether the place an answer gives is the series' own.
 
-    'part': a city or county named like the larger area. 'unknown': the ID gives the
-    area only by a code. A name this server does not recognise is 'other'.
+    'unknown': the ID gives the area only by a code, or a larger area is named like the
+    city given. A name this server does not recognise is 'other'.
     """
     given = _parts(said)
     if series.partners:
@@ -128,7 +128,7 @@ def said_fits(said: str, series: ReadSeries) -> Fit:
     if COUNTY.sub("", given[0]) == own[0]:
         return "same"
     names = {COUNTY.sub("", own[0]), *own[0].split("-")}
-    return "part" if given[0] in names else "other"
+    return "unknown" if given[0] in names else "other"
 
 
 def _asked_place(series: ReadSeries, question: str) -> str | None:

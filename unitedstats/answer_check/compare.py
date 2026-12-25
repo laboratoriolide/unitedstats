@@ -4,6 +4,7 @@ A cited value agrees when the published one, rounded to the cited precision, giv
 it: '159.5' million agrees with 159,543 thousand. Adapted from MapleStats.
 """
 
+import math
 import re
 from collections.abc import Callable
 from datetime import date
@@ -19,7 +20,7 @@ from unitedstats.answer_check.periods import (
     write,
     year_before,
 )
-from unitedstats.answer_check.places import question_misfit, said_fits
+from unitedstats.answer_check.places import UNNAMED, question_misfit, said_fits
 from unitedstats.answer_check.schemas import (
     Check,
     CitedFigure,
@@ -52,12 +53,25 @@ LATEST = re.compile(
 )
 # Questions whose right answer can be an older period than the one they name.
 HISTORY = re.compile(
-    r"\b(high(est)?|low(est)?|peak(ed)?|record|since|before|after|prior|worst|best"
+    r"\b((?<!how )(high|low)|highest|lowest|peak(ed)?|record|since|before|after|prior|worst|best"
     r"|largest|biggest|smallest|maximum|minimum)\b",
     re.IGNORECASE,
 )
-# A figure for November can be published in December.
-RELEASE = re.compile(r"\b(releas\w*|publish\w*|report\w*|announc\w*)\b", re.IGNORECASE)
+# "Released in December" asks for a figure of an earlier month.
+RELEASE = re.compile(
+    r"\b(released|published|announced|issued|reported|came out) (in|on)\b",
+    re.IGNORECASE,
+)
+# These ask for the figure as it was before revisions.
+FIRST_RELEASE = re.compile(
+    r"\b(first|initially|originally) (\w+ )?"
+    r"(report|publish|releas|estimat|announc|print)(ed|e|s|es)?\b"
+    r"|\b(first|initial|original|advance) "
+    r"(estimate|figure|number|print|reading|release)s?\b"
+    r"|\bbefore (it was |they were |being |the |any )?(\w+ )?revis(ed|ions?)\b"
+    r"|\bvintage\b",
+    re.IGNORECASE,
+)
 CHANGE_TEXT: dict[Measure, str] = {
     "change": "change from the period before",
     "percent_change": "percent change from the period before",
@@ -319,7 +333,8 @@ def _find_match(
     return Match(
         asked_for,
         full,
-        f"{_ours(series, period).capitalize()} gives {_show(full, asked_for)}. The "
+        f"{_ours(series, period).capitalize()} gives "
+        f"{_show_at(series, period, full, asked_for)}. The "
         "agency's own annual figure can differ in the last digit.",
     )
 
@@ -328,17 +343,35 @@ def _ours(series: ReadSeries, period: str) -> str:
     return f"our {series.yearly} of the months or quarters of {period}"
 
 
+def _show_at(
+    series: ReadSeries,
+    period: str,
+    value: float,
+    measure: Measure,
+    precision: float = 1,
+) -> str:
+    """As `_show`, with one digit more than its months if it is our own average."""
+    if value_at(series, period)[1] and not measure.startswith("percent"):
+        value = round(value, 1 - round(math.log10(_last_digit(series, measure))))
+    return _show(value, measure, precision)
+
+
 def _mismatch(
     cited: Cited, figure: CitedFigure, series: ReadSeries, measure: Measure
 ) -> Mismatch:
     """Say how a figure that does not agree is wrong."""
     full = _full(series, figure.period, measure)
     assert full is not None
-    shown = _show(full, measure, cited.precision)
+    shown = _show_at(series, figure.period, full, measure, cited.precision)
+    use = f"Use {shown}, or check the series, the period and the measure."
     published = f"The published figure for {figure.period} is {shown}"
     if measure != "level":
         published = f"The {CHANGE_TEXT[measure]} to {figure.period} is {shown}"
     if value_at(series, figure.period)[1]:
+        use = (
+            f"Read the agency's own figure for {figure.period}, or give {shown} and say "
+            f"that it comes from the {series.yearly} of its months or quarters."
+        )
         published = f"By {_ours(series, figure.period)}, the figure is {shown}"
         if measure != "level":
             published = f"By {_ours(series, figure.period)}, the change is {shown}"
@@ -348,7 +381,6 @@ def _mismatch(
                     f" (from the end of the year before to its own end, "
                     f"{_show(december, measure, cited.precision)})"
                 )
-    use = f"Use {shown}, or check the series, the period and the measure."
     if cited.value and _agrees(cited._replace(value=-cited.value), full):
         if measure == "level":
             return Mismatch(
@@ -388,6 +420,16 @@ def _mismatch(
     )
 
 
+def _next(period: str, steps: int) -> str:
+    """The month or quarter that many steps later. A day counts as its month."""
+    year, kind, number = parts(period)
+    if kind == "D":
+        kind, number = "M", number // 100
+    later = number - 1 + steps
+    size = PER_YEAR[kind]
+    return write(year + later // size, kind, later % size + 1)
+
+
 def _check_period(
     period: str, series: ReadSeries, question: str, cited: set[str]
 ) -> tuple[bool, str | None]:
@@ -409,10 +451,11 @@ def _check_period(
     if names(period):
         return True, None
     # Another figure answers the question, or the question can mean another period.
-    if any(map(names, cited)) or HISTORY.search(question) or RELEASE.search(question):
+    if any(map(names, cited)) or HISTORY.search(question) or LATEST.search(question):
         return False, None
-    if LATEST.search(question):
-        return False, None
+    if RELEASE.search(question):
+        # The month or quarter before is the one that came out then.
+        return any(names(_next(period, n)) for n in (1, 2)), None
     latest = latest_like(series, period) or period
     unit = "M" if kind == "D" else kind
     wanted = [
@@ -481,6 +524,8 @@ def _unchecked(figure: CitedFigure, series: ReadSeries, shown: str) -> str | Non
         series.place or series.partners
     ):
         missing.append("its place")
+    elif series.place and series.place.startswith(UNNAMED):
+        missing.append(f"its place, {series.place}")
     if series.seasonally_adjusted is None and (
         figure.seasonally_adjusted is not None or not series.described
     ):
@@ -622,8 +667,12 @@ def compare(
             problem(
                 "not_published",
                 "The answer says there is no figure, but "
-                + (_ours(series, period) if own else f"{period} is published")
-                + f": {_show(full, measure)}.",
+                + (
+                    f"{_ours(series, period)} gives"
+                    if own
+                    else f"{period} is published:"
+                )
+                + f" {_show_at(series, period, full, measure)}.",
                 "Report it.",
             )
         return Verdict(problems, notes)
@@ -644,6 +693,7 @@ def compare(
         return Verdict(problems, notes)
 
     agrees = match is not None
+    unsure = None
     if match:
         measure, full = match.measure, match.full
         if match.note:
@@ -660,8 +710,18 @@ def compare(
         # The unit may be thousands or millions. `_unchecked` says so.
         agrees = True
     else:
-        problem(*_mismatch(cited, figure, series, measure))
-    if agrees and full is not None:
+        wrong_value = _mismatch(cited, figure, series, measure)
+        if wrong_value.check != "value" or not FIRST_RELEASE.search(question):
+            problem(*wrong_value)
+    assert full is not None
+    if FIRST_RELEASE.search(question):
+        unsure = (
+            "The question asks for the figure before revisions, and this check reads only "
+            f"the current one, which {'agrees' if agrees else 'differs'}: "
+            f"{_show_at(series, period, full, measure, cited.precision)}. Check the "
+            "first one with us_get_vintage."
+        )
+    if agrees:
         unchecked = _unchecked(figure, series, _show(full, measure))
         if unchecked:
             note(unchecked)
@@ -696,16 +756,13 @@ def compare(
             f"Use {series.adjusted_twin}, the adjusted series.",
         )
 
-    unsure = None
     label = series.partners[0] if series.partners else series.place
     wrong = None
     if figure.geography and (series.place or series.partners):
         fit = said_fits(figure.geography, series)
         if fit == "other":
             wrong = figure.geography
-        elif fit == "part":
-            note(f"The figure is for all of {series.place}. The answer must say so.")
-        elif fit == "unknown":
+        elif fit == "unknown" and not unsure:
             unsure = (
                 f"The value agrees, but the series is for {series.place}, and this "
                 f"server cannot tell whether that is {figure.geography}."
@@ -736,13 +793,16 @@ def compare(
         )
     elif newer and (LATEST.search(question) or not asks):
         newest = _full(series, newer, measure)
-        shown = f" ({_show(newest, measure)})" if newest is not None else ""
+        shown = ""
+        if newest is not None:
+            source = f"{_ours(series, newer)}, " if value_at(series, newer)[1] else ""
+            shown = f" ({source}{_show_at(series, newer, newest, measure)})"
         if HISTORY.search(question) and not LATEST.search(question):
             note(f"There are figures up to {newer}{shown}.")
         else:
             problem(
                 "newer_period",
-                f"A newer period is published: {newer}{shown}.",
+                f"There are figures for a newer period: {newer}{shown}.",
                 f"Report {newer}, or say why the answer uses {period}.",
             )
 
