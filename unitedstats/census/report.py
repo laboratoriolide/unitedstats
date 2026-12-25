@@ -34,10 +34,11 @@ BOILERPLATE = ("Table with row headers", "Information on confidentiality")
 LEVELS = (
     YEAR,
     re.compile(r"official\+?|spm", re.IGNORECASE),
-    re.compile(r""),  # any other heading, such as "Age"
+    None,  # a heading right above another one, such as "MONEY INCOME"
+    None,  # any other heading, such as "Age"
     re.compile(r"number|percent", re.IGNORECASE),
 )
-ANY = 2
+OUTER, ANY = 2, 3
 
 
 class Published(NamedTuple):
@@ -265,6 +266,11 @@ def _columns(sheet: _Sheet, start: int, end: int) -> dict[int, str]:
     return columns
 
 
+def _level(heading: str) -> int:
+    forms = enumerate(LEVELS)
+    return next((i for i, form in forms if form and form.fullmatch(heading)), ANY)
+
+
 def _section(levels: list[str | None]) -> str | None:
     return " > ".join(text for text in levels if text) or None
 
@@ -326,9 +332,11 @@ def _body(
             if not by_year and after and _is_heading(sheet, after, known):
                 panel, levels = label, [None] * len(LEVELS)
                 continue
-            level = next(
-                (i for i, form in enumerate(LEVELS) if form.fullmatch(label)), ANY
-            )
+            level = _level(label)
+            if level == ANY and not by_year and after and sheet.label_only(after):
+                level = (
+                    OUTER if _level(sheet.label(after)[0].lstrip(". ")) == ANY else ANY
+                )
             levels[level:] = [label, *[None] * (len(LEVELS) - level - 1)]
             continue
         if total := re.fullmatch(rf"({YEAR.pattern}) (Total)", label):

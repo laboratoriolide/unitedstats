@@ -215,6 +215,30 @@ def expansion() -> bytes:
     return _book(rows, "A2:C2 A3:A4 B3:C3")
 
 
+def distribution() -> bytes:
+    """Income table 5: two kinds of income, each with the same headings and rows."""
+    share = ("Share of Aggregate Income by Percentile (Percent)",)
+    rows = [
+        (HIDDEN,),
+        ("Table 5.\nIncome Distribution Measures",),
+        ("(Income in 2025 dollars.)",),
+        ("Measure", raised("2024", "1"), None, 2025, None),
+        (None, "Estimate", MARGIN, "Estimate", MARGIN),
+        ("MONEY INCOME",),
+        share,
+        ("Lowest quintile", 3.0, 0.06, 3.0, 0.06),
+        ("Summary Measures",),
+        ("Gini index of income inequality", 0.489, 0.0037, 0.49, 0.0036),
+        ("EQUIVALENCE-ADJUSTED INCOME",),
+        share,
+        ("Lowest quintile", 3.5, 0.06, 3.5, 0.06),
+        ("Summary Measures",),
+        ("Gini index of income inequality", 0.466, 0.0037, 0.468, 0.0036),
+        (SOURCE,),
+    ]
+    return _book(rows, "A2:E2 A3:E3 A4:A5 B4:C4 D4:E4")
+
+
 def by_year() -> bytes:
     """Insurance table 3: a year is given only in the label of its first row."""
     rows = [
@@ -237,6 +261,7 @@ def by_year() -> bytes:
 
 def files() -> dict[str, bytes]:
     return {
+        "/income/table5.xlsx": distribution(),
         "/poverty/table_1_opm_person.xlsx": official(),
         "/poverty/table_12_hstpov2.xlsx": history(),
         "/poverty/table_16_spm_opm_plus_income_pov_ratios.xlsx": ratios(),

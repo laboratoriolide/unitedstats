@@ -27,6 +27,7 @@ def served(monkeypatch):
         return Download(found[url], NOW, None)
 
     monkeypatch.setattr(files, "get_file", get_file)
+    monkeypatch.setattr(constants, "REPORT_FILES", "/income")
     monkeypatch.setattr(constants, "POVERTY_FILES", "/poverty")
     monkeypatch.setattr(constants, "INSURANCE_FILES", "/insurance")
     cache.clear()
@@ -115,6 +116,20 @@ def test_rows_with_the_same_name_say_what_they_are_under():
     vague = check(
         "health-insurance/7/Percent/Below 100 percent of poverty", "10.3", "2024"
     )
+    assert "Name one row" in vague.problems[0].problem
+
+
+def test_two_kinds_of_income_in_one_table():
+    rows = get(5, "income", rows="Gini").rows
+    assert [(r.section, r.values[2]) for r in rows] == [
+        ("MONEY INCOME > Summary Measures", 0.49),
+        ("EQUIVALENCE-ADJUSTED INCOME > Summary Measures", 0.468),
+    ]
+    assert len(get(5, "income", rows="money income").rows) == 2
+    gini = "Summary Measures > Gini index of income inequality"
+    adjusted = check(f"report/5/Estimate/EQUIVALENCE-ADJUSTED INCOME > {gini}", "0.468")
+    assert adjusted.confirmed == [0]
+    vague = check("report/5/Estimate/Gini index of income inequality", "0.468")
     assert "Name one row" in vague.problems[0].problem
 
 

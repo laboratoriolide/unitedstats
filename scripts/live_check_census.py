@@ -9,14 +9,10 @@ import csv
 import subprocess
 import sys
 import tempfile
-from io import BytesIO
 from pathlib import Path
-
-from openpyxl import load_workbook
 
 from unitedstats.calc.tools import calc_difference_test
 from unitedstats.census import acs, population, questions, report, trade, variables
-from unitedstats.core.http import get_file
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -156,16 +152,8 @@ async def check_report() -> None:
         print("       columns:", parsed.columns[:3], "...", len(parsed.columns))
         empty = [r.label for r in parsed.rows if not any(r.values)]
         print("       rows without a figure:", empty)
-        names = [(r.section, r.label) for r in parsed.rows]
-        if len(set(names)) < len(names) and not names[0][1].isdigit():
-            print("       rows:", names)
-            loaded = load_workbook(
-                BytesIO(
-                    (await get_file(report.published("income").files[table - 1]))[0]
-                )
-            ).worksheets[0]
-            for line in loaded.iter_rows(min_row=1, max_row=60, max_col=4):
-                print("       ", line[0].row, [str(c.value)[:70] for c in line])
+        names = [(r.section, r.label) for r in parsed.rows if not r.label.isdigit()]
+        check(f"table {table}: rows with one name", len(names), len(set(names)))
         check(f"table {table} has notes", bool(parsed.notes), True)
     history = await report.get_report_table(2, "ALL RACES")
     print("     table 2, ALL RACES:", history.rows[0].label, history.rows[-1].label)
