@@ -37,6 +37,15 @@ FIRST_TOPIC = {
     "Construction spending": ["¿De cuánto es el gasto en construcción?"],
     "Homeownership": ["¿Qué porcentaje de familias tiene casa propia?"],
     "Producer prices": ["¿Cómo van los precios al productor?"],
+    "Poverty": [
+        "¿Cuál es la tasa de pobreza?",
+        "¿Cuál es la línea de pobreza?",
+        "¿Cuántos niños viven en la pobreza?",
+    ],
+    "Health insurance": [
+        "¿Cuánta gente no tiene seguro de salud?",
+        "¿Cuántas personas están sin seguro médico?",
+    ],
     "Industrial production": ["¿Está creciendo la producción industrial?"],
     "Consumer credit": ["¿Cuánta deuda de tarjetas de crédito hay?"],
     "Unemployment": [
@@ -122,7 +131,6 @@ GAPS = {
     "Minimum wage": "¿Cuál es el salario mínimo?",
     "GDP": "¿Cuánto creció el PIB?",
     "Personal income": "¿Cuál es el ingreso personal en Iowa?",
-    "The official poverty rate": "¿Cuál es la tasa de pobreza?",
     "Trade in services": "¿Cuánto suman las exportaciones de servicios?",
     "Tariff rates": "¿Qué arancel paga el acero?",
     "Mortgage rates": "¿Cuánto subió la tasa hipotecaria?",

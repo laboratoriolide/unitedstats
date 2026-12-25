@@ -77,6 +77,14 @@ def rows(reply: Any, above: Row | None = None) -> list[Row]:
         return found
 
     line = (above or {}) | flat(reply)
+    if isinstance(reply.get("columns"), list) and isinstance(reply.get("rows"), list):
+        # A printed table: the headings once, and the values of each row in a list.
+        named = [
+            {**row, **dict(zip(reply["columns"], row["values"], strict=True))}
+            for row in reply["rows"]
+            if isinstance(row.get("values"), list)
+        ]
+        reply = {**reply, "rows": named or reply["rows"]}
     lists = [
         item
         for value in reply.values()
@@ -1184,7 +1192,22 @@ QUESTIONS = (
         58,
         "What is the poverty rate in the United States?",
         CENSUS,
-        "https://www.census.gov/topics/income-poverty/poverty.html",
+        "https://www.census.gov/library/publications/2026/demo/p60-290.html",
+        "census_get_report_table",
+        {"report": "poverty", "table": 1, "row_contains": "Total"},
+        (
+            Figure(
+                "Official rate, 2025, %",
+                10.2,
+                one("2025 | Below poverty | Percent", section="PEOPLE", label="Total"),
+            ),
+            Figure(
+                "People in poverty, 2025, thousands",
+                34_510,
+                one("2025 | Below poverty | Number", section="PEOPLE", label="Total"),
+            ),
+        ),
+        "never compare one with another",
     ),
     WideQuestion(
         59,
