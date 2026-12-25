@@ -113,6 +113,7 @@ BANK_FAILURES = Source("fdic_get_failures", BANKS_FIRST_YEAR)
 BANKS = Source("fdic_get_industry", BANKS_FIRST_YEAR)
 LOCAL_DEPOSITS = Source("fdic_get_local_deposits", 1994)
 CLIMATE = Source("The NOAA tools", 1895)
+DROUGHT = Source("The Drought Monitor tools", 2000)
 BIRTH_RATES = Source("cdc_get_birth_rates", 2019)
 BIRTH_COUNTS = Source("cdc_get_birth_death_counts", 2023, 2024)
 DEATHS = Source("cdc_get_deaths", 2020)
@@ -1204,6 +1205,66 @@ def _climate(question: str) -> tuple[PlanStep, ...]:
             "noaa_get_climate",
             "The value, its difference from normal and its rank among all years",
             {"places": places, **arguments},
+            note,
+        ),
+    )
+
+
+def _drought(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    counties = questions.counties(question)
+    states = questions.states(question)
+    when, note = DROUGHT.dates(question, "day")
+    where = re.search(r"\bwhere\b", text)
+    counted = where or re.search(
+        r"\b(states|which state|count(y|ies))\b", questions.without_us(question)
+    )
+    if counted and not counties:
+        ranking: dict[str, Any] = {}
+        # "Where in Texas" asks for its counties.
+        if re.search(r"\bcount(y|ies)\b", text) or (where and len(states) == 1):
+            ranking["level"] = "county"
+            if len(states) == 1:
+                ranking["state"] = states[0]
+        if "exceptional" in text:
+            ranking["at_least"] = "D4"
+        elif "extreme" in text:
+            ranking["at_least"] = "D3"
+        elif "severe" in text:
+            ranking["at_least"] = "D2"
+        elif "abnormally dry" in text:
+            ranking["at_least"] = "D0"
+        if re.search(r"\b(least|lowest|no|without|free)\b", text):
+            ranking["order"] = "lowest"
+        if when:
+            end = when.get("end", f"{today()}")
+            ranking |= {"date": end} if end < f"{today()}" else {}
+            note += " The ranking is of one week. Say which, or repeat it for others."
+        return (
+            PlanStep(
+                "usdm_rank_places",
+                "The places in order, and how many have any drought",
+                ranking,
+                note.strip(),
+            ),
+        )
+    arguments = {f"{end}_date": day for end, day in when.items()}
+    long = re.search(r"\b(?:record|ever|history|worst)\b", text) and not when
+    if long:
+        arguments["start_date"] = "2000-01-04"
+    first = arguments.get("start_date", "9999")[:4]
+    last = arguments.get("end_date", f"{today()}")[:4]
+    # More than two years of weeks are too many to read.
+    if int(last) - int(first) > 1:
+        arguments["frequency"] = "year"
+    if re.search(r"\b(?:people|population|residents|live|living)\b", text):
+        arguments["measure"] = "people"
+    states = questions.states_alone(question) if counties else states
+    return (
+        PlanStep(
+            "usdm_get_drought",
+            "The part in drought (d1_or_worse) and at each level",
+            {"places": counties + states or ["US", "lower 48"], **arguments},
             note,
         ),
     )
@@ -3285,6 +3346,26 @@ TOPICS = (
         asks=said(wording.HOW_HOT),
     ),
     Topic(
+        "Drought levels",
+        ("drought", "abnormally dry", "drought monitor"),
+        (),
+        (
+            (
+                "In drought means D1 or worse (d1_or_worse). D0 is dry, not in drought. "
+                "Say if a figure is for one level alone."
+            ),
+            (
+                "Say if a national figure is for the whole country or for the lower 48 "
+                "states, and give the date of the map. There is one map a week."
+            ),
+            (
+                "Credit the authors as the citation does: the Drought Monitor is not of "
+                "NOAA alone. It gives no cause and no forecast."
+            ),
+        ),
+        _drought,
+    ),
+    Topic(
         "Past estimates of GDP growth",
         (),
         (),
@@ -3453,12 +3534,6 @@ NOT_COVERED = (
         ("forecast", "snow", "snowfall", "weather today"),
         "National Weather Service",
         "https://www.weather.gov/",
-    ),
-    Gap(
-        "Drought levels",
-        ("drought",),
-        "U.S. Drought Monitor",
-        "https://droughtmonitor.unl.edu/",
     ),
     Gap(
         "Home sales",

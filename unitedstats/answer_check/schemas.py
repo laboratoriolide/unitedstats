@@ -64,6 +64,8 @@ SERIES_IDS = (
     "frb: the series name, such as IP.B50001.S or RIFLGFCY10_N.B. "
     "noaa: 'average_temperature/month/Texas' (measure, span and place of "
     "noaa_get_climate); add -departure or -percent_of_normal to the measure. "
+    "usdm: 'area_percent/D1/Texas' for D1 or worse, 'area_percent/D1-only/Texas' for "
+    "D1 alone (or people, people_percent), by the date of the map. "
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
     "years'; 'infant-mortality/Infant mortality'; 'state-death-rate/Suicide/Texas'; "
     "'births/Texas'; 'final-deaths/Cancer/Texas'; 'life-expectancy/Texas' (add /Male or /Female). "
@@ -121,7 +123,7 @@ class CitedFigure(BaseModel):
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
-        "'phillyfed' or 'fna'.",
+        "'phillyfed', 'fna' or 'usdm'.",
     )
     unit: str | None = Field(
         default=None,

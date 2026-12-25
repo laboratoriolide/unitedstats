@@ -36,6 +36,7 @@ from unitedstats.phillyfed.gdp_scripts import growth_scripts
 from unitedstats.reproduce.schemas import Language, ReproductionCode, Script
 from unitedstats.treasury import scripts as treasury
 from unitedstats.usaspending import scripts as usaspending
+from unitedstats.usdm import scripts as usdm
 
 # Data tool -> function that takes the tool's own arguments and writes its scripts.
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
@@ -90,6 +91,8 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "fna_get_snap_costs": fna.cost_scripts,
     "noaa_get_climate": noaa.climate_scripts,
     "noaa_rank_places": noaa.ranking_scripts,
+    "usdm_get_drought": usdm.drought_scripts,
+    "usdm_rank_places": usdm.ranking_scripts,
     "phillyfed_get_payroll_revisions": phillyfed.revisions_scripts,
     "phillyfed_get_gdp_revisions": growth_scripts,
 }

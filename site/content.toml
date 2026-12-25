@@ -82,6 +82,12 @@ en = "Temperature and precipitation since 1895, by month, state and county, comp
 es = "Temperatura y precipitación desde 1895, por mes, estado y condado, comparadas con lo normal."
 
 [[sources]]
+prefix = "usdm_"
+name = "U.S. Drought Monitor"
+en = "How much of the country, a state or a county is in drought, by level, every week since 2000."
+es = "Qué parte del país, de un estado o de un condado está en sequía, por nivel, cada semana desde 2000."
+
+[[sources]]
 prefix = "ers_"
 name = "USDA Economic Research Service"
 en = "Food prices and their forecast, farm income and finances, and food security."

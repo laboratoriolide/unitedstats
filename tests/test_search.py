@@ -65,6 +65,7 @@ def test_a_tool_name_finds_that_tool_first(name):
         ("hogares con hambre", "ers_get_food_security"),
         ("lluvia por condado", "noaa_get_climate"),
         ("temperatura en Texas", "noaa_get_climate"),
+        ("sequía en Texas", "usdm_get_drought"),
         ("pasar los datos a Excel", "export_excel"),
     ],
 )

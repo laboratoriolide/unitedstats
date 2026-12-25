@@ -320,8 +320,7 @@ def test_plans_run(question, tool, arguments):
         asyncio.run(getattr(tools, tool)(**step.arguments))
 
 
-def test_forecasts_and_drought_are_not_covered():
-    assert plan_query("Is there a drought in Texas?").not_covered
+def test_forecasts_are_not_covered():
     assert plan_query("What is the weather forecast?").not_covered
 
 

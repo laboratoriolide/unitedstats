@@ -32,6 +32,7 @@ from unitedstats.nyfed.checks import read_series as read_nyfed
 from unitedstats.phillyfed.checks import read_series as read_phillyfed
 from unitedstats.treasury.checks import read_series as read_treasury
 from unitedstats.usaspending.checks import read_series as read_usaspending
+from unitedstats.usdm.checks import read_series as read_usdm
 
 MAX_FIGURES = 20
 
@@ -44,6 +45,7 @@ READERS: dict[str, Reader] = {
     "fhfa": read_fhfa,
     "frb": read_frb,
     "noaa": read_noaa,
+    "usdm": read_usdm,
     "cdc": read_cdc,
     "dhs": read_dhs,
     "fema": read_fema,

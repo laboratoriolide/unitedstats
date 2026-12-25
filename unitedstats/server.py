@@ -45,6 +45,7 @@ from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code_tool
 from unitedstats.treasury import tools as treasury
 from unitedstats.usaspending import tools as usaspending
+from unitedstats.usdm import tools as usdm
 
 
 def _logo(file: str, kind: str, size: str) -> Icon:
@@ -73,7 +74,8 @@ mcp = FastMCP(
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
         "contracts, grants and other awards), NOAA (temperature and "
-        "precipitation), the USDA Economic Research Service (food prices, farm "
+        "precipitation), the U.S. Drought Monitor (drought levels), "
+        "the USDA Economic Research Service (food prices, farm "
         "income, food insecurity) and the USDA Food and Nutrition Administration "
         "(SNAP, or food stamps). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
@@ -168,6 +170,8 @@ for function in (
     fna.fna_get_snap_costs,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
+    usdm.usdm_get_drought,
+    usdm.usdm_rank_places,
     phillyfed.phillyfed_get_payroll_revisions,
     phillyfed.phillyfed_get_gdp_revisions,
     archive.us_list_archive,
