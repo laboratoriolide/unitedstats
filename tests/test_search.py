@@ -54,6 +54,8 @@ def test_a_tool_name_finds_that_tool_first(name):
         ("deuda pública", "treasury_get_debt"),
         ("déficit fiscal", "treasury_get_budget"),
         ("producción industrial", "frb_get_series"),
+        ("lluvia por condado", "noaa_get_climate"),
+        ("temperatura en Texas", "noaa_get_climate"),
         ("pasar los datos a Excel", "export_excel"),
     ],
 )

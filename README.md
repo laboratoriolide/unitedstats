@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), and federal contracts, grants and other awards from USAspending.gov. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, and temperature and precipitation from NOAA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -66,6 +66,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `irs_get_state_income` | Returns income, federal income tax and other lines of tax returns by state and size of income |
 | `irs_get_state_migration` | Returns the taxpayers, and their income, that moved into and out of each state |
 | `irs_get_migration_flows` | Returns where those moving to a state came from and where those leaving went |
+| `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
+| `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `us_search_docs` | Finds how an agency defines or measures something, in its own words, with a citation |
@@ -324,6 +326,21 @@ The tools read the files of the IRS's Statistics of Income, which need no key. T
 - The IRS states no licence for the files. They are works of the U.S. government, with no copyright in the United States.
 
 UnitedStats is not affiliated with or endorsed by the IRS, and does not give tax advice.
+
+## NOAA climate
+
+The tools read the monthly files of the [U.S. Climate Divisional Database](https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc:C00005/html) (NClimDiv), which are in the public domain and need no key. NOAA replaces them once a month and revises the two newest years.
+
+| Places | From | Normal |
+|---|---|---|
+| The 48 contiguous states together, each state, nine climate regions, counties and the District of Columbia | 1895 | 1901-2000 |
+| Alaska and its boroughs | 1925 | 1925-2000 |
+| Hawaii and its counties | 1991 | 1991-2020 |
+
+- NOAA publishes the months. UnitedStats adds them up into seasons and years, and computes normals, departures and ranks. The live check compares them with NOAA's own report.
+- A county file has 40 MB, so the first question about counties takes some seconds. Results are cached for six hours.
+- County names come from Census's list for 2020, with the eight former counties of Connecticut, because NOAA uses those.
+- Cities, stations, daily weather, snowfall and drought are not covered.
 
 ## Past versions of figures
 

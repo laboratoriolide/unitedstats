@@ -29,6 +29,7 @@ from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
+from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -45,8 +46,9 @@ mcp = FastMCP(
         "prices), the CDC (births and deaths), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
-        "returns), the FDIC (banks and bank failures) and USAspending.gov (federal "
-        "contracts, grants and other awards). Start with "
+        "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
+        "contracts, grants and other awards) and NOAA (temperature and "
+        "precipitation). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -113,6 +115,8 @@ for function in (
     irs.irs_get_state_income,
     irs.irs_get_state_migration,
     irs.irs_get_migration_flows,
+    noaa.noaa_get_climate,
+    noaa.noaa_rank_places,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
