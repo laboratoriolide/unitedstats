@@ -14,6 +14,7 @@ from mcp.types import Icon
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
 from unitedstats.bls import tools as bls
+from unitedstats.bts import tools as bts
 from unitedstats.calc.adjust import calc_per_person, calc_real_values
 from unitedstats.calc.survey import calc_acs_total
 from unitedstats.calc.tools import calc_difference_test
@@ -75,7 +76,8 @@ mcp = FastMCP(
         "contracts, grants and other awards), NOAA (temperature and "
         "precipitation), the USDA Economic Research Service (food prices, farm "
         "income, food insecurity) and the USDA Food and Nutrition Administration "
-        "(SNAP, or food stamps). Start with "
+        "(SNAP, or food stamps), and the Bureau of Transportation Statistics (traffic "
+        "deaths, air travel, driving, transit and fuel prices). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -108,6 +110,7 @@ for function in (
     bls.bls_search_series,
     bls.bls_get_series,
     bls.bls_get_latest,
+    bts.bts_get_transport,
     cdc.cdc_get_birth_rates,
     cdc.cdc_get_death_rates,
     cdc.cdc_get_infant_maternal_mortality,

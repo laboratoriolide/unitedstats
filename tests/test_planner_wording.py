@@ -613,6 +613,80 @@ def test_life_expectancy(tool, arguments, asked):
         assert (first.tool, first.arguments) == (tool, arguments), question
 
 
+TRANSPORT = "bts_get_transport"
+
+
+@pytest.mark.parametrize(
+    "arguments, asked",
+    [
+        (
+            {
+                "series": ["traffic_deaths"],
+                "yearly": True,
+                "start": "2024",
+                "end": "2024",
+            },
+            [
+                "How many traffic deaths were there in 2024?",
+                "How many people died in car crashes in 2024?",
+                "How many drunk driving deaths were there in 2024?",
+            ],
+        ),
+        (
+            {"series": ["traffic_deaths"], "start": "2025-Q3", "end": "2025-Q3"},
+            ["How many people were killed on the roads in the third quarter of 2025?"],
+        ),
+        (
+            {"series": ["air_passengers"], "start": "2026-08", "end": "2026-08"},
+            ["How many people flew in August 2026?", "Air passengers in August 2026"],
+        ),
+        (
+            {"series": ["flights_on_time"]},
+            ["What share of flights arrive on time?", "Are flights delayed more?"],
+        ),
+        (
+            {
+                "series": ["vehicle_miles"],
+                "yearly": True,
+                "start": "2019",
+                "end": "2019",
+            },
+            ["How many miles did Americans drive in 2019?", "Vehicle miles in 2019"],
+        ),
+        (
+            {"series": ["transit_trips"]},
+            ["Has transit ridership recovered?", "How many people ride the subway?"],
+        ),
+        ({"series": ["freight_index"]}, ["Is freight traffic rising?"]),
+        (
+            {"series": ["gasoline_price"]},
+            ["What is the price of gas?", "How much is a gallon of gasoline?"],
+        ),
+        ({"series": ["diesel_price"]}, ["Diesel prices"]),
+    ],
+)
+def test_transport(arguments, asked):
+    for question in asked:
+        plan = plan_query(question)
+        assert not plan.not_covered, question
+        first = steps(question)[0]
+        assert (first.tool, first.arguments) == (TRANSPORT, arguments), question
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "How many people take the bus to work?",
+        "What do air traffic controllers earn?",
+        "What is the price of natural gas?",
+        "How much do bus drivers make?",
+        "How much is a gallon of milk?",
+    ],
+)
+def test_words_of_transport_that_ask_for_something_else(question):
+    assert TRANSPORT not in {s.tool for s in steps(question)}
+
+
 @pytest.mark.parametrize(
     "label, asked",
     [
@@ -626,12 +700,6 @@ def test_life_expectancy(tool, arguments, asked):
             "Weekly claims",
             [
                 "How many people filed for unemployment last week?",
-            ],
-        ),
-        (
-            "Deaths in traffic crashes",
-            [
-                "How many traffic deaths were there in 2024?",
             ],
         ),
     ],

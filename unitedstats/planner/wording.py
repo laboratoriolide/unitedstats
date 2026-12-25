@@ -109,11 +109,50 @@ _CRASH = (
 TRAFFIC_DEATHS = (
     rf"\b{_CRASH} (?:death|fatalit|crash|accident|collision)\w*"
     rf"|\b(?:die[sd]?|dying|deaths?|killed)\b{NEAR}\b(?:on the roads?|in traffic|driving)\b"
+    r"|\bdriving (?:deaths?|fatalit\w+)\b"
 )
 # What a question about traffic deaths leaves for the causes of death: nothing.
 DIED_IN_TRAFFIC = (
     rf"\b(?:die[sd]?|dying|deaths?|killed|kill)\b{NEAR}(?:{TRAFFIC_DEATHS})"
     rf"|{TRAFFIC_DEATHS}"
+)
+DEATHS_PER_MILE = r"\b(?:rate|per (?:\w+ ){0,2}miles?|safer|deadlier|more dangerous)\b"
+PEOPLE_FLY = (
+    r"\bair (?:passengers?|travel(?:ers?)?|traffic(?! control\w*))\b"
+    r"|\bairline (?:passengers?|travel(?:ers?)?|traffic)\b|\b(?:passengers|people) on flights\b"
+    rf"|\b(?:people|passengers?|travell?ers?|americans)\b{NEAR}\b(?:fly|flies|flew|flying|flown)\b"
+)
+FLIGHTS_LATE = (
+    rf"\b(?:flights?|airlines?|planes?)\b{NEAR}\b(?:late|delay(?:s|ed)?|on[- ]time|punctual\w*)\b"
+    r"|\b(?:late|delayed|on[- ]time) (?:flights?|planes?)\b|\bflight delays?\b"
+)
+PEOPLE_DRIVE = (
+    r"\bvehicle[- ]miles\b|\bmiles (?:driven|travell?ed)\b|\bvmt\b|\btraffic volumes?\b"
+    rf"|\b(?:how much|how far|how many miles)\b{NEAR}\b(?:drives?|drove|driven|driving)\b"
+    r"|\b(?:driving|drives?|drove|driven) (?:more|less|fewer)\b"
+    r"(?! (?:deadly|dangerous|safe|expensive))"
+)
+RIDE_TRANSIT = (
+    r"\b(?:transit|subway|bus|metro|commuter rail|light rail) "
+    r"(?:ridership|riders?|passengers?|trips?|rides?|use)\b"
+    r"|\bridership\b|\bpublic trans(?:it|port|portation)\b"
+    rf"|\b(?:ride|rode|riding|take|took|use)\b{NEAR}\b(?:subways?|bus(?:es)?|transit)\b"
+)
+# The American Community Survey has how people get to work.
+RIDE_TO_WORK = (
+    rf"(?:{RIDE_TRANSIT}){NEAR}\b(?:to (?:get to )?work|commut\w+)\b"
+    rf"|\bcommut\w+\b{NEAR}(?:{RIDE_TRANSIT})"
+)
+FREIGHT_MOVES = (
+    r"\bfreight (?:index|activity|shipments?|volumes?|transportation|traffic)\b"
+    r"|\btransportation services index\b|\bhow much freight\b"
+)
+_FUEL = r"(?:gas(?:oline)?|diesel|petrol|(?:motor )?fuel)"
+FUEL_PRICES = (
+    rf"(?<!natural )\b{_FUEL} (?:prices?|costs?)\b|\bprices? at the pump\b"
+    rf"|\b(?:prices?|costs?) (?:of|for) (?:a gallon of |regular )?(?!natural ){_FUEL}\b"
+    rf"|\bgallon of (?:regular )?{_FUEL}\b"
+    rf"|\bhow (?:much|expensive) (?:is|was|does|did) {_FUEL}\b"
 )
 # With the word before it, so that it is not read as an origin in the population.
 STOPPED_AT_THE_BORDER = (

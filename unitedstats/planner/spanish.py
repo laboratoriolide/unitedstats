@@ -507,6 +507,22 @@ bebe | babies
 muerte | deaths
 mat(?:a|an|o|aron) | killed
 accidentes? (?:de|en) (?:transito|trafico|carretera|auto|carro|coche)s? | traffic accidents
+(?:precio|costo)s? (?:de la |del? )?(?:gasolina|nafta) | gasoline prices
+(?:precio|costo)s? (?:del? )?diesel | diesel prices
+(?:precio|costo)s? (?:de los |del? )?combustibles? | fuel prices
+gasolina | gasoline
+galon | gallon
+(?:pasajer[oa]s|viajer[oa]s) (?:aere[oa]s|de (?:avion|aerolineas?|vuelos?)) | air passengers
+(?:viajes|trafico|transporte) aereos? | air travel
+vol(?:o|aron|aba|aban) | flew
+vuela[n]? | fly
+vuelos? | flights
+(?:se )?retras(?:o|os|ado|ados|an|aron) | delayed
+a tiempo | on time
+transporte publico | public transit
+millas (?:que )?(?:recorridas|recorren|manejadas|manejan|manejaron|conducidas|conducen) | miles driven
+(?:manej|conduc)(?:a|e|an|en|o|io|aron|ieron) | drove
+transporte de carga | freight transportation
 muertes? (?:de|en) (?:bebes?|infantes?) | infant deaths
 defuncion | deaths
 fallecimiento | deaths

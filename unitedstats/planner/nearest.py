@@ -144,6 +144,14 @@ HINTS: dict[str, str] = {
     "SNAP (food stamps): people, benefits and cost": (
         "snap stamp ebt food benefit assistance recipient"
     ),
+    "Deaths in traffic crashes": (
+        "crash wreck collision road highway driver pedestrian motorcycle drunk killed"
+    ),
+    "Travel: flights, driving and transit": (
+        "travel traveler airport airline plane flight passenger delay fly drive mile "
+        "road highway traffic subway bus train metro transit rider freight"
+    ),
+    "Gasoline and diesel prices": "gasoline gas diesel fuel pump gallon fill tank",
     "Temperature and precipitation": (
         "temperature hot heat hotter warm warmer cold colder cool rain rainy dry wet "
         "weather climate summer winter spring normal degree record heatwave"

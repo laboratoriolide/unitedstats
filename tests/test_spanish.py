@@ -61,6 +61,9 @@ FIRST_TOPIC = {
     "Farm income": "¿Cuál fue el ingreso agrícola en Iowa?",
     "Food insecurity": "¿Cuántos hogares sufren inseguridad alimentaria?",
     "SNAP": "¿Cuánta gente recibe cupones de alimentos?",
+    "Deaths in traffic crashes": "¿Cuántas muertes por accidentes de tránsito hubo?",
+    "Travel": "¿Cuántos pasajeros aéreos hubo en agosto?",
+    "Gasoline": "¿A cuánto está el precio de la gasolina?",
     "Amounts per person": "¿Cuánta deuda pública hay por habitante?",
     "Real values": "¿Los sueldos reales son más altos que en 2019?",
     "Sums and shares": "¿Cuánta gente pobre suman Texas y Ohio?",
@@ -69,7 +72,6 @@ FIRST_TOPIC = {
     "Education, rent and age": "¿Cuántas personas tienen título universitario en Texas?",
 }
 GAPS = {
-    "Deaths in traffic crashes": "¿Cuántas muertes por accidentes de tránsito hubo?",
     "Weekly claims": "¿Cuántas personas solicitaron el seguro de desempleo?",
     "Recessions": "¿Está la economía en recesión?",
     "Home sales": "¿Cuántas ventas de casas hubo el mes pasado?",
@@ -154,6 +156,14 @@ def steps(question):
         (
             "¿Cuántas personas cruzaron la frontera con México?",
             "How many people crossed the southwest border?",
+        ),
+        (
+            "¿Cuántas millas manejaron los estadounidenses en 2024?",
+            "How many miles did Americans drive in 2024?",
+        ),
+        (
+            "¿Cuántos vuelos se retrasaron en 2025?",
+            "How many flights were delayed in 2025?",
         ),
         (
             "¿Qué estados recibieron más ayuda por desastres?",

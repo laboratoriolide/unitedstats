@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, SNAP (food stamps) from its Food and Nutrition Administration (FNA), and traffic deaths, air travel, driving, transit and fuel prices from the Bureau of Transportation Statistics (BTS). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -84,6 +84,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `ers_get_food_security` | Returns the share of households that are food insecure, by group or state |
 | `fna_get_snap` | Returns the people and households in SNAP (food stamps) and their benefits, for the nation or states, by month or fiscal year |
 | `fna_get_snap_costs` | Returns what SNAP costs the federal government by fiscal year: benefits, other costs and the total |
+| `bts_get_transport` | Returns national traffic deaths, airline passengers, flights on time, vehicle miles, transit trips, fuel prices or the Transportation Services Index, by month, quarter or year |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `phillyfed_get_payroll_revisions` | Returns the jobs added in a month as BLS first published them, and as revised, since 1964 |
@@ -391,6 +392,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
 | `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them; `gdp-growth/2026-11`, GDP growth as it stood in the middle of that month |
 | `fna` | `snap/persons/Texas`, `snap/benefits/United States`, `snap-costs/total_costs` |
+| `bts` | `traffic_deaths`, `gasoline_price` and the other series of the tool; `air_passengers-adjusted` if seasonally adjusted |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -497,6 +499,28 @@ The `fna_` tools read the [SNAP data tables](https://www.fna.usda.gov/pd/supplem
 - For fiscal 2020 to 2022 the monthly file has 0.3 to 0.8 percent more in benefits than USDA's annual summary. Results say so.
 - Puerto Rico, American Samoa and the Northern Mariana Islands have a separate grant and are not in the file.
 - USDA revises the newest months. The archive below does not keep these files, so an earlier version of a figure is not available.
+
+## Transport
+
+`bts_get_transport` reads two datasets of the Bureau of Transportation Statistics: [Monthly Transportation Statistics](https://data.bts.gov/d/crem-w557) and the one of its [Transportation Services Index](https://data.bts.gov/d/bw6n-ddqk). They need no key and are marked as public domain. Results are cached for six hours. BTS collects many of these figures from other agencies, and results name them.
+
+| Data | Made by | From | Seasonally adjusted |
+|---|---|---|---|
+| Airline passengers: all, domestic, international | BTS | 2000 | Both |
+| Vehicle miles on all roads | Federal Highway Administration | 2000 | Both |
+| Transportation Services Index for freight and passengers | BTS | 2000 | Only adjusted |
+| Flights on time | BTS | 2018 | No |
+| Transit trips: all, rail, bus | Federal Transit Administration | 2002 | No |
+| Traffic deaths by quarter | National Highway Traffic Safety Administration (NHTSA) | 2008 | No |
+| Traffic deaths per 100 million vehicle miles by quarter | NHTSA | 2013 | No |
+| Regular gasoline and on-highway diesel prices | Energy Information Administration | 1990 and 1994 | No |
+
+- All figures are national.
+- NHTSA's figures for the two newest years are projections, and BTS adds them late. In December 2026 it had no deaths for the second quarter of 2025, so there is no total for 2025. Results say so and link to [NHTSA's report](https://rosap.ntl.bts.gov/view/dot/94374), which has it.
+- BTS listed April 2023 twice, with two numbers of deaths. The tool gives the one in NHTSA's report. For any other month listed twice with different values it gives none, and says so.
+- Transit trips are 0.2 to 0.4 percent below the Federal Transit Administration's own file, which is revised first.
+- If BTS stops updating a series, results say that its newest figure is not current.
+- Not covered: traffic deaths by state or cause, single airports, airlines or transit systems, and other columns of the first dataset. Truck tonnage and rail carloads belong to private associations, some columns have no stated source, and others have missing months.
 
 ## NOAA climate
 

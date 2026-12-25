@@ -246,6 +246,9 @@ NEWEST = [
     ("fna", "snap/benefits/United States"),
     ("fna", "snap/benefit_per_person/Guam"),
     ("fna", "snap-costs/total_costs"),
+    ("bts", "traffic_deaths"),
+    ("bts", "air_passengers-adjusted"),
+    ("bts", "gasoline_price"),
 ]
 
 

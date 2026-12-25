@@ -127,6 +127,10 @@ INFANT_RATES = Source("cdc_get_infant_maternal_mortality", 2019)
 FOOD_PRICES = Source("ers_get_food_prices", 1974)
 SNAP = Source("fna_get_snap", 1989)
 SNAP_COSTS = Source("fna_get_snap_costs", 1969)
+CRASH_DEATHS = Source("bts_get_transport", 2008)
+CRASH_RATE = Source("This rate", 2013)
+TRAVEL = Source("bts_get_transport", 2000)
+FUEL = Source("bts_get_transport", 1991)
 HOUSE_PRICES = Source("fhfa_get_house_prices", 1991)
 DEBT = Source("treasury_get_debt", 1789)
 BUDGET = Source("treasury_get_budget", 2014)
@@ -1160,6 +1164,87 @@ def _snap(question: str) -> tuple[PlanStep, ...]:
         note,
     )
     return (costs,) if early else (costs, people)
+
+
+def _traffic_deaths(question: str) -> tuple[PlanStep, ...]:
+    if _within_a_year(question):
+        when, note = CRASH_DEATHS.dates(question, "quarter")
+    else:
+        when, note = CRASH_DEATHS.dates(question, "year")
+        when |= {"yearly": True}
+    deaths = PlanStep(
+        "bts_get_transport",
+        "People killed in motor vehicle crashes, by year or quarter",
+        {"series": ["traffic_deaths"]} | when,
+        note,
+    )
+    if not re.search(wording.DEATHS_PER_MILE, question.lower()):
+        return (deaths,)
+    when, note = CRASH_RATE.dates(question, "quarter")
+    rate = PlanStep(
+        "bts_get_transport",
+        "Deaths per 100 million vehicle miles, by quarter only",
+        {"series": ["traffic_death_rate"]} | when,
+        note,
+    )
+    return (rate, deaths)
+
+
+def _travel(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    wanted = {
+        "air_passengers": wording.PEOPLE_FLY,
+        "vehicle_miles": wording.PEOPLE_DRIVE,
+        "transit_trips": wording.RIDE_TRANSIT,
+    }
+    series = [name for name, words in wanted.items() if re.search(words, text)]
+    others = {
+        "flights_on_time": wording.FLIGHTS_LATE,
+        "freight_index": wording.FREIGHT_MOVES,
+    }
+    monthly = [name for name, words in others.items() if re.search(words, text)]
+    steps = []
+    if series or not monthly:
+        yearly = questions.dates(question) and not _within_a_year(question)
+        when, note = TRAVEL.dates(question, "year" if yearly else "month")
+        if yearly:
+            when |= {"yearly": True}
+        steps.append(
+            PlanStep(
+                "bts_get_transport",
+                "Airline passengers, vehicle miles or transit trips, by month or year",
+                {"series": series or list(wanted)} | when,
+                note,
+            )
+        )
+    if monthly:
+        when, note = TRAVEL.dates(question, "month")
+        steps.append(
+            PlanStep(
+                "bts_get_transport",
+                "Flights on time (since 2018) or the index of freight, by month only",
+                {"series": monthly} | when,
+                note,
+            )
+        )
+    return tuple(steps)
+
+
+def _fuel_prices(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    series = ["gasoline_price"]
+    if "diesel" in text:
+        others = re.search(r"\bgas(?:oline)?\b|\bfuel\b", text)
+        series = ["gasoline_price", "diesel_price"] if others else ["diesel_price"]
+    when, note = FUEL.dates(question, "month")
+    return (
+        PlanStep(
+            "bts_get_transport",
+            "The average price of a gallon at the pump, by month",
+            {"series": series} | when,
+            note,
+        ),
+    )
 
 
 def _climate(question: str) -> tuple[PlanStep, ...]:
@@ -3247,6 +3332,61 @@ TOPICS = (
         takes=("state",),
     ),
     Topic(
+        "Deaths in traffic crashes",
+        (),
+        (),
+        (
+            (
+                "The figures are those of the National Highway Traffic Safety "
+                "Administration (NHTSA), collected by BTS. Name both."
+            ),
+            (
+                "The newest quarters are projections that NHTSA revises. Say so, and "
+                "do not give the sum of a part of a year as the year."
+            ),
+            "States, causes such as alcohol, and types of road user are at NHTSA only.",
+        ),
+        build=_traffic_deaths,
+        asks=said(wording.TRAFFIC_DEATHS),
+    ),
+    Topic(
+        "Travel: flights, driving and transit",
+        (),
+        (),
+        (
+            (
+                "These months are not adjusted for season: compare a month with the "
+                "same one a year earlier. For a change from the month before, ask for "
+                "`seasonally_adjusted`, which air passengers and vehicle miles have."
+            ),
+            (
+                "They count boardings and miles, not different people. A traveler who "
+                "changes planes counts twice."
+            ),
+            "There are no figures by airport, airline, city or foreign country.",
+        ),
+        build=_travel,
+        asks=said(
+            f"{wording.PEOPLE_FLY}|{wording.FLIGHTS_LATE}|{wording.PEOPLE_DRIVE}"
+            f"|{wording.RIDE_TRANSIT}|{wording.FREIGHT_MOVES}"
+        ),
+        unless=wording.RIDE_TO_WORK,
+    ),
+    Topic(
+        "Gasoline and diesel prices",
+        (),
+        (),
+        (
+            (
+                "Prices are national averages for regular gasoline or on-highway "
+                "diesel, with taxes, from the Energy Information Administration. BTS "
+                "adds a month after it ends, so they are not today's price."
+            ),
+        ),
+        build=_fuel_prices,
+        asks=said(wording.FUEL_PRICES),
+    ),
+    Topic(
         "Temperature and precipitation",
         (
             "temperature",
@@ -3465,13 +3605,6 @@ NOT_COVERED = (
         ("home sale", "house sale", "homes sold", "houses sold"),
         "Census Bureau (new homes) and National Association of Realtors (existing)",
         "https://www.census.gov/construction/nrs/",
-    ),
-    Gap(
-        "Deaths in traffic crashes",
-        (),
-        "National Highway Traffic Safety Administration",
-        "https://www.nhtsa.gov/",
-        asks=said(wording.TRAFFIC_DEATHS),
     ),
     Gap(
         "Weekly claims for unemployment insurance, and who gets it",

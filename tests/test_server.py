@@ -113,6 +113,9 @@ def test_three_entry_tools():
         ("hungry families", "ers_get_food_security"),
         ("food stamps", "fna_get_snap"),
         ("administrative cost of food stamps", "fna_get_snap_costs"),
+        ("traffic deaths", "bts_get_transport"),
+        ("airline passengers", "bts_get_transport"),
+        ("gas prices", "bts_get_transport"),
     ],
 )
 def test_search_finds_tools(query, expected):

@@ -87,7 +87,9 @@ SERIES_IDS = (
     "rate as it stood in the middle of that month, as a level. "
     "fna: 'snap/persons/Texas' (or households, benefits, benefit_per_person, "
     "benefit_per_household), by month or fiscal year; 'snap-costs/total_costs' (or "
-    "benefits, other_costs)."
+    "benefits, other_costs). "
+    "bts: the series of bts_get_transport, such as 'traffic_deaths' (by quarter) or "
+    "'gasoline_price'; 'air_passengers-adjusted' if seasonally adjusted."
 )
 
 
@@ -121,7 +123,7 @@ class CitedFigure(BaseModel):
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
-        "'phillyfed' or 'fna'.",
+        "'phillyfed', 'fna' or 'bts'.",
     )
     unit: str | None = Field(
         default=None,

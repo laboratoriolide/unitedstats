@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from unitedstats.archive import store
 from unitedstats.archive.pins import Pins
 from unitedstats.bls import scripts as bls
+from unitedstats.bts import scripts as bts
 from unitedstats.calc import scripts as calc
 from unitedstats.cdc import life_scripts
 from unitedstats.cdc import scripts as cdc
@@ -88,6 +89,7 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "ers_get_food_security": ers.security_scripts,
     "fna_get_snap": fna.snap_scripts,
     "fna_get_snap_costs": fna.cost_scripts,
+    "bts_get_transport": bts.transport_scripts,
     "noaa_get_climate": noaa.climate_scripts,
     "noaa_rank_places": noaa.ranking_scripts,
     "phillyfed_get_payroll_revisions": phillyfed.revisions_scripts,

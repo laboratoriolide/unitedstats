@@ -146,6 +146,7 @@ REQUIRED = {
     "fhfa_get_house_prices": {"places": ["TX"]},
     "fdic_get_bank_financials": {"certs": [628]},
     "fdic_get_local_deposits": {"state": "TX"},
+    "bts_get_transport": {"series": ["traffic_deaths"]},
     "frb_get_series": {"series_names": ["IP.B50001.S"]},
     "dhs_get_immigration": {"measure": "naturalizations"},
     "irs_get_state_income": {"years": [2023]},
