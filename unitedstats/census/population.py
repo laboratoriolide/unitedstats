@@ -24,6 +24,10 @@ from unitedstats.core.errors import InvalidInput, NotFound
 
 FIRST_VINTAGE = 2021
 FIRST_YEAR = 2020
+# The newest years when this was written, 2026-12-25: counties come out in March. The
+# server looks for later ones itself.
+KNOWN_YEAR = 2026
+COUNTY_KNOWN_YEAR = 2025
 MAX_OBSERVATIONS = 600
 # Census ranks counties by percent only from this size on, in its press release of
 # March 26, 2026: "Population of 20,000 or more in 2024 and 2025".

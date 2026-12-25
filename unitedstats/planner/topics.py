@@ -7,21 +7,34 @@ every tool named here exists and that this server can describe every series ID.
 import re
 from calendar import month_name
 from collections.abc import Callable
+from datetime import date, timedelta
 from typing import Any, NamedTuple
 
 from unitedstats.bls import search
+from unitedstats.bls.constants import V1
 from unitedstats.bls.series import BY_ID
-from unitedstats.calc.adjust import MAX_PERIODS
+from unitedstats.calc.adjust import LATEST, MAX_PERIODS
 from unitedstats.census import questions
-from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR
+from unitedstats.census.acs import MAX_OBSERVATIONS
+from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR, STATE_FIPS
+from unitedstats.census.population import COUNTY_KNOWN_YEAR
 from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
-from unitedstats.dhs.constants import DEMONYMS
+from unitedstats.census.population import KNOWN_YEAR as POPULATION_KNOWN_YEAR
+from unitedstats.census.questions import Unit
+from unitedstats.dhs.constants import DEMONYMS, EDITION
+from unitedstats.fdic.constants import FIRST_YEAR as BANKS_FIRST_YEAR
 from unitedstats.irs.constants import (
     INCOME_FIRST_YEAR,
+    INCOME_KNOWN_YEAR,
     MIGRATION_FIRST_YEAR,
+    MIGRATION_KNOWN_YEAR,
     STATES,
 )
+from unitedstats.planner import wording
+from unitedstats.planner.dates import Source, write
+from unitedstats.planner.wording import said
 from unitedstats.usaspending import places
+from unitedstats.usaspending.client import fiscal_year, today
 from unitedstats.usaspending.constants import FIRST_YEAR as AWARDS_FIRST_YEAR
 
 
@@ -29,6 +42,8 @@ class PlanStep(NamedTuple):
     tool: str
     purpose: str
     arguments: dict[str, Any]
+    # What the question asks for that this step cannot give. Goes to the guidance.
+    note: str = ""
 
 
 class Topic(NamedTuple):
@@ -38,6 +53,14 @@ class Topic(NamedTuple):
     caveats: tuple[str, ...] = ()
     # For steps whose arguments depend on the question. Added after `steps`.
     build: Callable[[str], tuple[PlanStep, ...]] | None = None
+    # Finds a question that has none of the terms, and returns the words it went by.
+    asks: Callable[[str], str] | None = None
+    # A pattern of words that hold a term and mean something else here.
+    unless: str = ""
+    # Places the caller can add to the steps by hand: "state", "city" or one by name.
+    takes: tuple[str, ...] = ()
+    # The steps give one total, even if the question names a group or an industry.
+    overall: bool = False
 
 
 class Gap(NamedTuple):
@@ -45,10 +68,62 @@ class Gap(NamedTuple):
     terms: tuple[str, ...]
     agency: str
     url: str
+    # As in Topic.
+    asks: Callable[[str], str] | None = None
+    unless: str = ""
 
 
 def _series(purpose: str, *series_ids: str) -> PlanStep:
     return PlanStep("bls_get_series", purpose, {"series_ids": list(series_ids)})
+
+
+# The first year of each source, and the last one if a plan has to name it.
+TRADE = Source("census_get_trade", 1985)
+IMMIGRATION = Source("dhs_get_immigration", 2015, EDITION)
+ENCOUNTERS = Source("dhs_get_border_encounters", 2021)
+ACS = Source("census_get_acs", ACS_FIRST_YEAR, REPORT_YEAR)
+INCOME_REPORT = Source("census_get_report_table", 1967, REPORT_YEAR)
+POPULATION = Source(
+    "census_get_population", POPULATION_FIRST_YEAR, POPULATION_KNOWN_YEAR
+)
+DISASTERS = Source("The FEMA tools", 1953)
+TAX_RETURNS = Source("irs_get_state_income", INCOME_FIRST_YEAR, INCOME_KNOWN_YEAR)
+MOVES = Source("The IRS migration tools", MIGRATION_FIRST_YEAR, MIGRATION_KNOWN_YEAR)
+BANK_FAILURES = Source("fdic_get_failures", BANKS_FIRST_YEAR)
+BANKS = Source("fdic_get_industry", BANKS_FIRST_YEAR)
+LOCAL_DEPOSITS = Source("fdic_get_local_deposits", 1994)
+CLIMATE = Source("The NOAA tools", 1895)
+BIRTH_RATES = Source("cdc_get_birth_rates", 2019)
+BIRTH_COUNTS = Source("cdc_get_birth_death_counts", 2023, 2024)
+DEATHS = Source("cdc_get_deaths", 2020)
+DEATH_RATES = Source("cdc_get_death_rates", 2019)
+STATE_DEATH_RATES = Source("cdc_get_state_death_rates", 2023, 2025)
+FARM_FINANCES = Source("ers_get_farm_finances", 1910)
+FOOD_SECURITY = Source("ers_get_food_security", 2001, 2024)
+LEADING_CAUSES = Source("cdc_get_leading_causes", 1999, 2017)
+INFANT_RATES = Source("cdc_get_infant_maternal_mortality", 2019)
+FOOD_PRICES = Source("ers_get_food_prices", 1974)
+HOUSE_PRICES = Source("fhfa_get_house_prices", 1991)
+DEBT = Source("treasury_get_debt", 1789)
+BUDGET = Source("treasury_get_budget", 2014)
+STATEMENTS = Source("treasury_get_budget_breakdown", 2015)
+INTEREST_PAID = Source("treasury_get_interest_expense", 2011)
+DEBT_RATES = Source("treasury_get_interest_rates", 2001)
+FED = Source("The New York Fed tools", 2000)
+MARKET_RATES = Source("frb_get_series", 1919)
+POVERTY_REPORT = Source("The poverty report", 1959, REPORT_YEAR)
+SUPPLEMENTAL_REPORT = Source("The supplemental measure", 2009, REPORT_YEAR)
+INSURANCE_REPORT = Source("The health insurance report", 2013, REPORT_YEAR)
+PER_PERSON = Source("calc_per_person", POPULATION_FIRST_YEAR)
+HOURLY_EARNINGS = Source("The series of hourly earnings", 2006)
+# Tools that take the years the same way in every topic: see `steps_for`.
+SERIES_TOOLS = {
+    "bls_get_series": Source("bls_get_series", 1913),
+    "frb_get_series": Source("frb_get_series", 1919),
+    "census_get_indicators": Source("census_get_indicators", 1956),
+}
+# The newest year of state unemployment when this was written.
+LOCAL_KNOWN_YEAR = 2026
 
 
 def _calendar(question: str) -> tuple[PlanStep, ...]:
@@ -72,112 +147,183 @@ def _documentation(question: str) -> tuple[PlanStep, ...]:
     )
 
 
+def _within_a_year(question: str) -> bool:
+    """Whether it names a month, a quarter or a day."""
+    asked = questions.dates(question)
+    return asked is not None and asked.unit != "year"
+
+
 def _trade(question: str) -> tuple[PlanStep, ...]:
-    arguments: dict[str, Any] = {"partners": questions.partners(question)}
-    years = questions.years(question)
-    if years:
-        arguments |= {"start_year": years[0], "end_year": years[-1]}
-    return (PlanStep("census_get_trade", "Goods trade by partner", arguments),)
+    when, note = TRADE.span(question)
+    arguments = {"partners": questions.partners(question)} | when
+    if when and _within_a_year(question):
+        arguments["frequency"] = "monthly"
+    return (PlanStep("census_get_trade", "Goods trade by partner", arguments, note),)
 
 
 def _countries(question: str) -> list[str] | None:
-    text = question.lower()
     for people, country in DEMONYMS.items():
-        text = re.sub(rf"\b{people}s?\b", country.lower(), text)
-    found = questions.partners(text)
-    return None if found == ["World"] else found
+        question = re.sub(rf"\b{people}s?\b", country, question, flags=re.IGNORECASE)
+    return questions.countries(question) or None
 
 
 def _immigration(question: str) -> tuple[PlanStep, ...]:
     chosen = _countries(question)
-    where: dict[str, Any] = {"countries": chosen} if chosen else {}
-    return (
-        PlanStep(
-            "dhs_get_immigration",
-            "New green cards by country of birth",
-            {"measure": "permanent_residents"} | where,
-        ),
-        PlanStep(
-            "dhs_get_immigration",
-            "New citizens by country of birth",
-            {"measure": "naturalizations"} | where,
-        ),
-        PlanStep(
-            "dhs_get_green_card_classes",
-            "Only if the question asks how they got the green card",
-            where,
-        ),
+    # The total too: "how many green cards, and how many to people from Mexico?"
+    where: dict[str, Any] = {"countries": ["Total", *chosen]} if chosen else {}
+    when, note = IMMIGRATION.span(questions.in_fiscal_years(question))
+    cards = PlanStep(
+        "dhs_get_immigration",
+        "New green cards by country of birth",
+        {"measure": "permanent_residents"} | where | when,
+        note,
     )
+    citizens = PlanStep(
+        "dhs_get_immigration",
+        "New citizens by country of birth",
+        {"measure": "naturalizations"} | where | when,
+        note,
+    )
+    classes = PlanStep(
+        "dhs_get_green_card_classes",
+        "Only if the question asks how they got the green card",
+        {"countries": chosen} if chosen else {},
+    )
+    text = question.lower()
+    if re.search(r"citizen|naturaliz", text) and "green card" not in text:
+        return (citizens,)
+    return (cards, citizens, classes)
 
 
 def _encounters(question: str) -> tuple[PlanStep, ...]:
-    text = question.lower()
     # On this topic Mexico is usually the border, not the citizenship.
-    text = re.sub(r"\b(us|u\.s\.)?[- ]?mexic(o|an) border", "southwest border", text)
-    text = re.sub(r"\bcanad(a|ian) border", "northern border", text)
-    chosen = _countries(text)
+    question = re.sub(
+        r"\b(us|u\.s\.)?[- ]?mexic(o|an) border",
+        "southwest border",
+        question,
+        flags=re.IGNORECASE,
+    )
+    question = re.sub(
+        r"\bcanad(a|ian) border", "northern border", question, flags=re.IGNORECASE
+    )
+    text = question.lower()
+    chosen = _countries(question)
     arguments: dict[str, Any] = {"citizenships": chosen} if chosen else {}
     if re.search(r"south(west|ern)? (land )?border", text):
         arguments["border"] = "southwest"
     elif re.search(r"north(ern)? (land )?border", text):
         arguments["border"] = "northern"
-    return (PlanStep("dhs_get_border_encounters", "By fiscal year", arguments),)
+    monthly = _within_a_year(question)
+    question = questions.in_fiscal_years(question)
+    when, note = ENCOUNTERS.span(question, fiscal_year(today()))
+    if when:
+        arguments["start_fiscal_year"] = when["start_year"]
+    if not (when and monthly):
+        purpose = "By fiscal year"
+        return (PlanStep("dhs_get_border_encounters", purpose, arguments, note),)
+    # Every month of the ten main citizenships is too long an answer.
+    arguments = {"citizenships": ["Total"]} | arguments | {"frequency": "month"}
+    purpose = "By month, from the first month of that fiscal year"
+    return (PlanStep("dhs_get_border_encounters", purpose, arguments, note),)
 
 
-def _survey_places(question: str) -> list[str]:
-    """Places for the ACS: counties, states or a whole group; empty for the nation."""
-    counties = questions.counties(question)
-    if counties:
-        return counties
-    states = questions.states(question)
-    text = question.lower().replace("united states", "")
-    # A question in Spanish arrives as "that Texas County has most poverty?".
-    if any(f"{state.lower()} county" in text for state in states) or (
-        states and re.search(r"\bcounties\b|\b(which|what|each|every) county\b", text)
-    ):
-        return [f"all counties in {state}" for state in states]
-    if not states and re.search(
-        r"\b(which|each|every|by|per) state\b|\b(which|what|all|the|across) states\b",
-        text,
-    ):
-        return ["all states"]
-    return states
+# How many places a group can hold: the counties are those of Texas.
+LISTED = {"all states": 52, "all counties": 254}
 
 
 def _acs(purpose: str, variables: list[str], question: str) -> PlanStep:
-    places = _survey_places(question)
+    places = questions.survey_places(question)
+    when, note = ACS.years(question)
+    if questions.cities(question):
+        note += (
+            " The ACS has a city only if 65,000 people or more live there. If "
+            "census_get_acs does not find it, look at the names it suggests: Census "
+            "may call it a town. Do not give the state's figure instead."
+        )
     arguments: dict[str, Any] = {
         "variables": variables,
         "geographies": places or ["United States"],
     }
-    # The 1-year files leave out counties under 65,000 people.
-    if any(
-        re.search(r"\b(county|parish|counties)\b", place.lower()) for place in places
-    ):
+    # The 1-year files leave out counties under 65,000 people, and the 5-year ones cities.
+    local = re.search(r"\b(?:County|Parish|counties)\b", " ".join(places))
+    if local and not questions.cities(question):
         arguments["dataset"] = "5-year"
-    years = [y for y in questions.years(question) if y >= ACS_FIRST_YEAR]
-    if years:
-        arguments["years"] = years
-    return PlanStep("census_get_acs", purpose, arguments)
+    figures = sum(LISTED.get(" ".join(place.split()[:2]), 1) for place in places)
+    figures *= len(variables) * len(when.get("years", [""]))
+    if figures > MAX_OBSERVATIONS:
+        note += (
+            f" census_get_acs gives up to {MAX_OBSERVATIONS} figures per call. If it "
+            "refuses, ask for one or two variables, or one year, at a time."
+        )
+    return PlanStep("census_get_acs", purpose, arguments | when, note.strip())
+
+
+def _acs_search(words: str, question: str) -> PlanStep:
+    """For a figure whose ACS line this map does not hold."""
+    figure = _acs("", [], question)
+    then = {k: v for k, v in figure.arguments.items() if k != "variables"}
+    year = {"year": then["years"][-1]} if "years" in then else {}
+    return PlanStep(
+        "census_search_acs",
+        "Finds the line of the ACS that has it. Then call census_get_acs with that "
+        f"line in `variables` and {then}. For a percent, get the line of the total "
+        "too, and say that you computed it",
+        {"query": words, **year},
+        figure.note,
+    )
+
+
+def _acs_facts(question: str) -> tuple[PlanStep, ...]:
+    return (_acs_search(wording.acs_words(question.lower()), question),)
+
+
+# Words that ask whether two figures differ, and not only for the two.
+COMPARES = re.compile(
+    r"\b(?:higher|lower|more|less|fewer|better|worse|poorer|differ\w*|chang\w*|ris\w+|rose"
+    r"|fall\w*|fell|drop\w*|declin\w*|gr[eo]w\w*|increas\w*|decreas\w*)\b"
+)
+
+
+def _acs_counts(
+    purpose: str, lines: list[str], everyone: str, question: str
+) -> PlanStep:
+    """The counts behind a rate, and how to get it with its margin of error."""
+    survey = _acs(purpose, [everyone, *lines], question)
+    share = {"variables": lines, "of_variables": [everyone]}
+    share |= {k: v for k, v in survey.arguments.items() if k == "dataset"}
+    how = f"For a rate and its margin of error, call calc_acs_total with {share}"
+    return survey._replace(purpose=f"{purpose}. {how}, one place and one `year`")
+
+
+def _with_test(survey: PlanStep, question: str) -> tuple[PlanStep, ...]:
+    """The counts of a rate, and a test if the question compares two places or years."""
+    several = any(
+        len(survey.arguments.get(name, [])) > 1 for name in ("geographies", "years")
+    )
+    if not several or not COMPARES.search(question.lower()):
+        return (survey,)
+    test = PlanStep(
+        "calc_difference_test",
+        "Whether two rates really differ. Fill its arguments (first_estimate, "
+        "first_margin_of_error, second_estimate and second_margin_of_error) with the "
+        "rates and margins from the step before",
+        {},
+    )
+    return (survey, test)
 
 
 def _acs_share(
     purpose: str, lines: list[str], everyone: str, question: str
 ) -> tuple[PlanStep, ...]:
-    """The share of `lines` in `everyone`: one calculation for each place named."""
-    survey = _acs(purpose, [everyone, *lines], question)
-    places = survey.arguments["geographies"]
-    if len(places) > 3 or any(place.startswith("all ") for place in places):
-        return (survey,)
-    arguments: dict[str, Any] = {"variables": lines, "of_variables": [everyone]}
-    if "dataset" in survey.arguments:
-        arguments["dataset"] = survey.arguments["dataset"]
-    if "years" in survey.arguments:
-        arguments["year"] = survey.arguments["years"][-1]
-    return tuple(
-        PlanStep("calc_acs_total", purpose, {**arguments, "geographies": [place]})
-        for place in places
-    )
+    """The share of `lines` in `everyone`, in one call if it is for one place."""
+    survey = _acs_counts(purpose, lines, everyone, question)
+    places, years = survey.arguments["geographies"], survey.arguments.get("years", [])
+    if len(places) > 1 or len(years) > 1 or places[0].startswith("all "):
+        return _with_test(survey, question)
+    arguments = {**survey.arguments, "variables": lines, "of_variables": [everyone]}
+    if years:
+        arguments["year"] = arguments.pop("years")[0]
+    return (PlanStep("calc_acs_total", purpose, arguments, survey.note),)
 
 
 def _household_income(question: str) -> tuple[PlanStep, ...]:
@@ -189,7 +335,7 @@ def _household_income(question: str) -> tuple[PlanStep, ...]:
         ["B19013_001"],
         question,
     )
-    if _survey_places(question):
+    if survey.arguments["geographies"] != ["United States"]:
         return (survey,)
     # Table 1 holds the last two years, table 2 every year since 1967.
     report = PlanStep(
@@ -198,69 +344,109 @@ def _household_income(question: str) -> tuple[PlanStep, ...]:
         {"table": 2, "row_contains": "ALL RACES"}
         if _before_report(question)
         else {"table": 1, "row_contains": "All households"},
+        INCOME_REPORT.years(question)[1],
     )
     return (report, survey)
 
 
 def _before_report(question: str) -> bool:
     """Whether a year asked for is older than the two in the main report tables."""
-    return any(year < REPORT_YEAR - 1 for year in questions.years(question))
+    asked = questions.period(question)
+    return asked is not None and (asked.first is None or asked.first < REPORT_YEAR - 1)
 
 
-def _report_step(report: str, purpose: str, table: int, rows: str | None) -> PlanStep:
+def _report_step(
+    source: Source,
+    purpose: str,
+    table: int,
+    question: str,
+    rows: str | None = None,
+    report: str = "poverty",
+) -> PlanStep:
     arguments: dict[str, Any] = {"report": report, "table": table}
     if rows:
         arguments["row_contains"] = rows
-    return PlanStep("census_get_report_table", purpose, arguments)
+    note = source.years(question)[1]
+    if not note and questions.period(question):
+        note = "The report tables hold several years: give those of the question."
+    return PlanStep("census_get_report_table", purpose, arguments, note)
 
 
 def _poverty(question: str) -> tuple[PlanStep, ...]:
     text = question.lower()
     supplemental = bool(re.search(r"\b(supplemental|spm)\b", text))
+    children = bool(re.search(r"\bchild(ren)?\b", text))
     if re.search(r"\b(threshold|poverty (line|level))s?\b", text):
         purpose = "Supplemental thresholds" if supplemental else "The poverty line"
+        lines = POVERTY_REPORT._replace(first=REPORT_YEAR - 1)
         table = 11 if supplemental else 10
-        return (_report_step("poverty", f"{purpose}, in dollars", table, None),)
-    places = _survey_places(question)
+        return (_report_step(lines, f"{purpose}, in dollars", table, question),)
+    places = questions.survey_places(question)
     if places:
-        survey = _acs_share(
+        rates = _acs_share(
             "ACS: people in poverty (B17001_002) among those whose poverty status is "
             "known (B17001_001)",
             ["B17001_002"],
             "B17001_001",
             question,
         )
-        if questions.counties(question) or any("counties" in p for p in places):
-            return survey
-        both = _report_step(
-            "poverty",
+        if children:
+            note = (
+                "The ACS lines planned for poverty are for all ages. For children, find "
+                "their lines with census_search_acs, or say that the rate is for everyone."
+            )
+            rates = (
+                rates[0]._replace(note=f"{rates[0].note} {note}".strip()),
+                *rates[1:],
+            )
+        average = _report_step(
+            SUPPLEMENTAL_REPORT._replace(first=REPORT_YEAR - 2),
             "Official+ and supplemental rates of the states, as a 3-year average",
             17,
+            question,
             places[0] if len(places) == 1 and places != ["all states"] else None,
         )
-        return (both, *survey) if supplemental else (*survey, both)
+        if not {*places} <= {*STATE_FIPS, "all states"}:
+            return rates
+        if supplemental:
+            return (average, *rates)
+        # An average of three years does not answer for one, nor compare states.
+        one = len(places) == 1 and not questions.period(question)
+        return (*rates, average) if one else rates
     history = _before_report(question)
-    children = re.search(r"\bchild(ren)?\b", text)
+    age = "Under 18" if children else None
     official = _report_step(
-        "poverty",
+        POVERTY_REPORT,
         "The official poverty rate, since 1959"
         if history
         else "The official poverty rate and the number of people in poverty",
         3 if history else 1,
-        "ALL RACES" if history else "Under 18" if children else "Total",
+        question,
+        "ALL RACES" if history else age or "Total",
     )
     other = _report_step(
-        "poverty",
+        SUPPLEMENTAL_REPORT,
         "The Supplemental Poverty Measure (SPM), "
         + ("since 2009" if history else "which is not the official rate"),
         8 if history else 4,
-        "ALL RACES" if history else "Under 18" if children else "All people",
+        question,
+        "ALL RACES" if history else age or "All people",
     )
-    return (other, official) if supplemental else (official, other)
+    if history and children:
+        note = (
+            "The tables planned for the history of poverty are for all ages. Table 1 has "
+            "children, for the last two years. Do not give one as the other."
+        )
+        official = official._replace(note=f"{official.note} {note}")
+    if supplemental:
+        return (other, official)
+    asked = questions.period(question)
+    too_old = asked and asked.last and asked.last < SUPPLEMENTAL_REPORT.first
+    return (official,) if too_old else (official, other._replace(note=""))
 
 
 def _health_insurance(question: str) -> tuple[PlanStep, ...]:
-    if _survey_places(question):
+    if questions.survey_places(question):
         return _acs_share(
             "ACS: people without insurance under 19, 19 to 34, 35 to 64, and 65 and "
             "over, among everyone (B27010_001)",
@@ -268,29 +454,39 @@ def _health_insurance(question: str) -> tuple[PlanStep, ...]:
             "B27010_001",
             question,
         )
-    return (
-        _report_step(
-            "health_insurance",
-            "The uninsured rate since 2013, by age",
-            6,
-            None,
-        ),
-        _report_step(
-            "health_insurance",
-            "People with each type of coverage and without any, in the last two years",
-            1,
-            None,
-        ),
+    rates = _report_step(
+        INSURANCE_REPORT,
+        "The uninsured rate since 2013, by age",
+        6,
+        question,
+        report="health_insurance",
     )
+    counts = _report_step(
+        INSURANCE_REPORT,
+        "People with each type of coverage and without any, in the last two years",
+        1,
+        question,
+        report="health_insurance",
+    )
+    return (rates,) if _before_report(question) else (rates, counts)
 
 
 def _population(question: str) -> tuple[PlanStep, ...]:
     origins = questions.origins(question)
     if origins:
         return (_acs("People of that Hispanic origin", origins, question),)
+    text = question.lower()
+    abroad = said(rf"{wording.BORN_ABROAD}|\bimmigrants?\b")(text)
+    if abroad and not said(wording.CROSSED_THE_BORDER)(text):
+        country = questions.countries(question)[:1]
+        return (_acs_search(" ".join(["foreign born", *country]), question),)
     named = questions.counties(question)
+    if questions.cities(question) and not named:
+        # census_get_population has no cities.
+        return (_acs("Total population, a survey estimate", ["B01003_001"], question),)
     places = named or questions.states(question)
-    arguments: dict[str, Any] = {"geographies": places or ["United States"]}
+    everyone = "all states" if questions.asks_each_state(question) else "United States"
+    arguments: dict[str, Any] = {"geographies": places or [everyone]}
     ranking = None if named else questions.ranking(question)
     if ranking:
         by_county = re.search(r"\bcount(y|ies)\b", question.lower())
@@ -301,65 +497,175 @@ def _population(question: str) -> tuple[PlanStep, ...]:
             else [group],
             **ranking,
         }
-    years = [y for y in questions.years(question) if y >= POPULATION_FIRST_YEAR]
-    if years:
-        arguments["years"] = years[-1:] if ranking else years
-    return (
-        PlanStep(
-            "census_get_population",
-            "Population each July 1, with births, deaths and migration",
-            arguments,
-        ),
-        PlanStep(
-            "census_search_acs",
-            "Only if the question is about a group: find its line first",
-            {"query": " ".join(question.split())[:200]},
-        ),
+    counties = named or (ranking and re.search(r"\bcount(y|ies)\b", text))
+    source = POPULATION._replace(known=COUNTY_KNOWN_YEAR) if counties else POPULATION
+    if ranking and ranking["rank_by"] != "population":
+        # The changes of the first year cover three months only, and are not ranked.
+        source = source._replace(first=POPULATION_FIRST_YEAR + 1)
+    when, note = source.one_year(question) if ranking else source.years(question)
+    total = PlanStep(
+        "census_get_population",
+        "Population each July 1, with births, deaths and migration. Net international "
+        "migration is those who came to the country minus those who left",
+        arguments | when,
+        note,
     )
+    origin = re.search(r"\b(\w+) (?:ancestry|descent|origins?)\b", text)
+    if origin:
+        return (_acs_search(f"{origin[1]} ancestry", question), total)
+    return (total,)
 
 
-def _indicators(
-    *steps: tuple[str, list[str]],
-) -> Callable[[str], tuple[PlanStep, ...]]:
-    """Steps for Census's monthly and quarterly indicators, in the years asked for."""
-
-    def build(question: str) -> tuple[PlanStep, ...]:
-        years = questions.years(question)
-        # A change over 12 months needs the year before too.
-        when = {"start_year": years[0] - 1, "end_year": years[-1]} if years else {}
-        return tuple(
-            PlanStep("census_get_indicators", purpose, {"indicators": names, **when})
-            for purpose, names in steps
-        )
-
-    return build
+def _indicators(purpose: str, *names: str) -> PlanStep:
+    return PlanStep("census_get_indicators", purpose, {"indicators": list(names)})
 
 
 def _homeownership(question: str) -> tuple[PlanStep, ...]:
-    if questions.states(question):
-        purpose = (
-            "Households, and those that own their home. Their ratio is the rate in the "
-            "American Community Survey (ACS)"
-        )
-        return (_acs(purpose, ["B25003_001", "B25003_002"], question),)
-    return _indicators(
-        (
-            (
-                "The homeownership rate, not adjusted (the headline) and adjusted for "
-                "season, and the rental and homeowner vacancy rates. NE, MW, SO or WE in "
-                "place of US gives a region of the ones that are not adjusted"
-            ),
-            [
-                "HV/RATE/HOR/US/NSA",
-                "HV/RATE/SAHOR/US/SA",
-                "HV/RATE/RVR/US/NSA",
-                "HV/RATE/HVR/US/NSA",
-            ],
-        )
-    )(question)
+    owners = _acs_counts(
+        "Households, and those that own their home, in the American Community Survey "
+        "(ACS)",
+        ["B25003_002"],
+        "B25003_001",
+        question,
+    )
+    if questions.survey_places(question):
+        return _with_test(owners, question)
+    rates = _indicators(
+        "The homeownership rate, not adjusted (the headline) and adjusted for season, "
+        "and the rental and homeowner vacancy rates. NE, MW, SO or WE in place of US "
+        "gives a region of the ones that are not adjusted",
+        "HV/RATE/HOR/US/NSA",
+        "HV/RATE/SAHOR/US/SA",
+        "HV/RATE/RVR/US/NSA",
+        "HV/RATE/HVR/US/NSA",
+    )
+    # The official figure is a rate only.
+    counts = re.search(r"\bhow many\b", question.lower())
+    return (rates, owners) if counts else (rates,)
 
 
 # Words of a question -> the names FEMA gives those incidents.
+def _dated_first(question: str, steps: list[PlanStep]) -> tuple[PlanStep, ...]:
+    """The steps that hold the years asked for, before those of a source without them."""
+    asked = questions.period(question) is not None
+    return tuple(sorted(steps, key=lambda s: asked and "start" not in s.arguments))
+
+
+# How a question names a birth rate, and CDC's name for it.
+BIRTH_TOPICS = (
+    (r"\bteen", "Teen Birth Rates"),
+    (r"\b(?:preterm|premature)", "Preterm Birth Rates"),
+    (r"\b(?:ca?esarean|c-section)", "Cesarean Delivery Rates"),
+    (r"\blow birth ?weight", "Low Birthweight Rates"),
+    (r"\b(?:older|age of) mothers?\b", "Age-specific Birth Rates"),
+)
+
+
+def _births(question: str) -> tuple[PlanStep, ...]:
+    states = questions.states(question)
+    where = {"states": states} if states else {}
+    when, note = BIRTH_COUNTS.dates(question, "month")
+    counts = PlanStep(
+        "cdc_get_birth_death_counts",
+        "Number of births by month. `states` takes full state names",
+        {"measure": "births"} | where | when,
+        note,
+    )
+    when, note = BIRTH_RATES.dates(question, "month")
+    text = question.lower()
+    topics = [name for words, name in BIRTH_TOPICS if re.search(words, text)]
+    rates = PlanStep(
+        "cdc_get_birth_rates",
+        f"{', '.join(topics)} by month, for the nation"
+        if topics
+        else "The general fertility rate by month, for the nation. `topics` has rates "
+        "by age of mother, preterm births and others",
+        ({"topics": topics} if topics else {}) | when,
+        note,
+    )
+    # Only the counts have states.
+    return (counts, rates) if states else _dated_first(question, [rates, counts])
+
+
+# How a question names a cause, CDC's name for it, and its name in the yearly tables,
+# which hold ten causes only.
+CAUSES = (
+    (r"overdos\w*|opioids?|fentanyl", "Drug overdose", None),
+    (r"heart (?:disease|attack)s?", "Heart disease", "Heart disease"),
+    (r"cancers?", "Cancer", "Cancer"),
+    (r"covid(?:-19)?|coronavirus", "COVID-19", None),
+    (r"suicides?", "Suicide", "Suicide"),
+    (r"homicides?|murder(?:s|ed)?", "Homicide", None),
+    (r"guns?|firearms?|shootings?", "Firearm-related injury", None),
+    (r"strokes?", "Stroke", "Stroke"),
+    (r"diabetes", "Diabetes", "Diabetes"),
+    (r"alzheimer\w*", "Alzheimer disease", "Alzheimer's disease"),
+    (r"flu|influenza|pneumonia", "Influenza and pneumonia", "Influenza and pneumonia"),
+    (r"kidney disease", "Kidney disease", "Kidney disease"),
+    (r"accidents?|accidental", "Unintentional injuries", "Unintentional injuries"),
+    (r"parkinson\w*", "Parkinson disease", None),
+    (r"hiv", "HIV disease", None),
+)
+
+
+def _deaths(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    found = [row for row in CAUSES if re.search(rf"\b(?:{row[0]})\b", text)]
+    causes = {"causes": [cause for _, cause, _ in found]} if found else {}
+    states = questions.states_alone(question)
+    where = {"states": states} if states else {}
+    city = [c for c in questions.cities(question) if c.acs_names == questions.NEW_YORK]
+    places = states + (["New York City"] if city else [])
+
+    unit: Unit = "month" if _within_a_year(question) else "year"
+    when, note = DEATHS.dates(question, unit)
+    # cdc_get_deaths has columns for these, besides all causes together.
+    counted = {"COVID-19", "Influenza and pneumonia"}
+    others = [cause for _, cause, _ in found if cause not in counted]
+    if others:
+        note += (
+            f" cdc_get_deaths has no count for {', '.join(others)}. After 2017 this "
+            "server has the rate of a cause and not its number of deaths: say so."
+        )
+    counts = PlanStep(
+        "cdc_get_deaths",
+        "Number of deaths, all causes, COVID-19 and influenza. `states` takes full state names or New York "
+        "City, and `frequency` can be 'month' or 'year'",
+        ({"states": places} if places else {})
+        | ({"frequency": unit} | when if when else {}),
+        note.strip(),
+    )
+    when, note = DEATH_RATES.dates(question, "month")
+    nation = PlanStep(
+        "cdc_get_death_rates",
+        "National death rates by month. Name the causes in `causes`",
+        causes | when,
+        note,
+    )
+    when, note = STATE_DEATH_RATES.dates(question, "quarter")
+    by_state = PlanStep(
+        "cdc_get_state_death_rates",
+        "Death rates by state, each for the 12 months that end with the quarter: Q4 is "
+        "the calendar year. Name the causes in `causes`",
+        where | causes | when,
+        note,
+    )
+    when, note = LEADING_CAUSES.dates(question, "year")
+    final = [name for _, _, name in found if name]
+    leading = PlanStep(
+        "cdc_get_leading_causes",
+        "Final deaths for the ten leading causes, 1999 to 2017",
+        where | ({"causes": final} if final else {}) | when,
+        note,
+    )
+    # A place's own figures leave no use for the nation's.
+    rates = [by_state] if states else [nation, by_state]
+    steps = [*rates, counts] if others else [counts, *rates]
+    if (when or not questions.period(question)) and (final or not found):
+        steps.append(leading)
+    return _dated_first(question, steps)
+
+
 INCIDENT_TYPES = {
     "hurricane": ["Hurricane", "Tropical Storm"],
     "tropical storm": ["Hurricane", "Tropical Storm"],
@@ -378,18 +684,18 @@ def _disasters(question: str) -> tuple[PlanStep, ...]:
     states = questions.states(question)
     if states:
         arguments["states"] = states
-    years = questions.years(question)
-    if years:
-        arguments |= {"start_year": years[0], "end_year": years[-1]}
+    when, note = DISASTERS.span(question)
+    arguments |= when
     kinds = [k for word, names in INCIDENT_TYPES.items() if word in text for k in names]
     if kinds:
         arguments["incident_types"] = list(dict.fromkeys(kinds))
-    ranking = re.search(r"\b(which|what|top|most|rank\w*)\b.*\bstates?\b", text)
+    ranking = questions.asks_which(question, "state")
     return (
         PlanStep(
             "fema_get_disaster_totals",
             "Disasters declared and FEMA's aid for them",
             arguments | {"group_by": ["state"] if ranking and not states else ["year"]},
+            note,
         ),
         PlanStep(
             "fema_search_disasters",
@@ -403,24 +709,25 @@ def _disasters(question: str) -> tuple[PlanStep, ...]:
 def _tax_returns(question: str) -> tuple[PlanStep, ...]:
     text = question.lower()
     named = [s for s in questions.states(question) if s in STATES.values()]
-    years = [y for y in questions.years(question) if y >= INCOME_FIRST_YEAR]
-    when = {"years": years} if years else {}
+    when, note = TAX_RETURNS.years(question)
     purpose = "Returns, adjusted gross income and income tax, by tax year"
-    if not named and re.search(r"\b(which|what|top|rank\w*)\b.*\bstates?\b", text):
-        arguments: dict[str, Any] = {"states": ["all states"], "rank_by": "average"}
-        if years:
-            arguments["years"] = years[-1:]
+    if not named and questions.asks_which(question, "state"):
+        one, note = TAX_RETURNS.one_year(question)
+        arguments = {"states": ["all states"], "rank_by": "average", **one}
         return tuple(
             PlanStep(
                 "irs_get_state_income",
                 f"The states by average {what}. `rank_by` amount or percent_of_agi "
                 "orders them otherwise",
                 {**arguments, "items": [item]},
+                note,
             )
             for item, what in (("agi", "income"), ("income_tax", "income tax"))
         )
     steps = [
-        PlanStep("irs_get_state_income", purpose, {"states": named or ["US"], **when})
+        PlanStep(
+            "irs_get_state_income", purpose, {"states": named or ["US"], **when}, note
+        )
     ]
     if re.search(r"\b(millionaires?|rich\w*|wealthy|high.(earner|income)s?)\b", text):
         steps.append(
@@ -435,15 +742,20 @@ def _tax_returns(question: str) -> tuple[PlanStep, ...]:
 
 def _moves(question: str) -> tuple[PlanStep, ...]:
     named = [s for s in questions.states(question) if s in STATES.values()]
-    years = [y for y in questions.years(question) if y >= MIGRATION_FIRST_YEAR]
-    when = {"years": years} if years else {}
+    text = question.lower()
+    asked = questions.period(question)
+    if asked and not asked.listed and asked.first and asked.last == asked.first + 1:
+        # "Between 2021 and 2022" is one IRS period, known by its second year.
+        question = str(asked.last)
+    when, note = MOVES.years(question)
+    one, one_note = MOVES.one_year(question)
     if not named:
-        one = {"years": years[-1:]} if years else {}
         return tuple(
             PlanStep(
                 "irs_get_state_migration",
                 f"The states that {what} the most taxpayers, net",
                 {"rank_by": "net_people", **extra, **one},
+                one_note,
             )
             for what, extra in (("gained", {}), ("lost", {"lowest": True}))
         )
@@ -451,6 +763,7 @@ def _moves(question: str) -> tuple[PlanStep, ...]:
         "irs_get_state_migration",
         "Taxpayers and income that arrived, left and the net",
         {"states": named, **when},
+        note,
     )
     if len(named) > 1:
         between = PlanStep(
@@ -459,18 +772,21 @@ def _moves(question: str) -> tuple[PlanStep, ...]:
             {"state": named[0], "other_states": named[1:], **when},
         )
         return (between, totals)
-    one = {"years": years[-1:]} if years else {}
+    if "how many" in text and not re.search(r"\b(?:where|which|what)\b", text):
+        return (totals,)
     return (
         totals,
         PlanStep(
             "irs_get_migration_flows",
             "Where those who arrived came from",
             {"state": named[0], "rank_by": "people_in", **one},
+            one_note,
         ),
         PlanStep(
             "irs_get_migration_flows",
             "Where those who left went",
             {"state": named[0], "rank_by": "people_out", **one},
+            one_note,
         ),
     )
 
@@ -482,54 +798,70 @@ def _in_state(question: str) -> dict[str, Any]:
 
 
 def _bank_failures(question: str) -> tuple[PlanStep, ...]:
-    arguments = _in_state(question)
-    years = questions.years(question)
-    if years:
-        arguments |= {"start_year": years[0], "end_year": years[-1]}
-    return (
-        PlanStep("fdic_get_failures", "Failures by year, and each bank", arguments),
-    )
+    when, note = BANK_FAILURES.span(question)
+    arguments = _in_state(question) | when
+    purpose = "Failures by year, and each bank"
+    return (PlanStep("fdic_get_failures", purpose, arguments, note),)
 
 
 def _banks(question: str) -> tuple[PlanStep, ...]:
     state = _in_state(question)
+    quarterly = _within_a_year(question)
+    when, note = BANKS.dates(question, "quarter" if quarterly else "year")
     return (
         PlanStep(
             "fdic_get_industry",
             "How many banks there are, with their assets, deposits and profits. "
             "`frequency` year goes back to 1934, for commercial banks",
-            state,
+            state | ({} if quarterly or not when else {"frequency": "year"}) | when,
+            note,
         ),
         PlanStep(
             "fdic_search_banks",
-            "The largest banks. For one bank, add its `name`, then pass its number to "
-            "fdic_get_bank_financials",
+            "The largest banks today. For one bank, add its `name`, then pass its "
+            "number to fdic_get_bank_financials",
             state,
         ),
     )
 
 
 def _bank_deposits(question: str) -> tuple[PlanStep, ...]:
-    national = PlanStep(
-        "fdic_get_industry",
-        "Deposits and branches of all commercial banks, by year",
-        {"frequency": "year"},
-    )
-    places = tuple(
+    counties = [name.partition(", ") for name in questions.counties(question)]
+    spots = [{"state": state, "county": name} for name, _, state in counties if state]
+    spots += [{"state": state} for state in questions.states_alone(question)]
+    # A city says at least which state to look in.
+    spots = spots or [{"state": state} for state in questions.states(question)]
+    if not spots:
+        when, note = BANKS.dates(question, "year")
+        purpose = "Deposits and branches of all commercial banks, by year"
+        arguments = {"frequency": "year"} | when
+        return (PlanStep("fdic_get_industry", purpose, arguments, note),)
+    one, note = LOCAL_DEPOSITS.one_year(question)
+    year = {"year": one["years"][0]} if one else {}
+    return tuple(
         PlanStep(
             "fdic_get_local_deposits",
             "Deposits, branches and market shares. Add `county` for one county",
-            {"state": state},
+            spot | year,
+            note,
         )
-        for state in questions.states(question)
+        for spot in spots
     )
-    return places or (national,)
 
 
 def _awards(question: str) -> tuple[PlanStep, ...]:
-    years = [y for y in questions.years(question) if y >= AWARDS_FIRST_YEAR]
-    span = {"start_year": years[0], "end_year": years[-1]} if years else {}
-    year = {"fiscal_year": years[-1]} if years else {}
+    monthly = _within_a_year(question)
+    question = questions.in_fiscal_years(question)
+    newest = fiscal_year(today())
+    span, note = Source("usaspending_get_awards", AWARDS_FIRST_YEAR).span(
+        question, newest
+    )
+    if span and monthly:
+        span["frequency"] = "month"
+    one, one_note = Source("usaspending_rank_awards", AWARDS_FIRST_YEAR).one_year(
+        question, newest
+    )
+    year = {"fiscal_year": one["years"][0]} if one else {}
     agencies = places.agencies_in(question)[:2]
     spots = [{"country": name} for name in places.countries_in(question)]
     spots = (spots + [{"state": name} for name in questions.states(question)])[:2]
@@ -542,6 +874,7 @@ def _awards(question: str) -> tuple[PlanStep, ...]:
                     "Awards used in that place, by type. Pass location='recipient' for "
                     "awards to recipients located there",
                     spot | who | span,
+                    note,
                 )
             )
         if not agencies:
@@ -550,20 +883,25 @@ def _awards(question: str) -> tuple[PlanStep, ...]:
                     "usaspending_rank_awards",
                     "The agencies behind them",
                     {"by": "agency"} | spot | year,
+                    one_note,
                 )
             )
     if spots:
         return tuple(steps)
-    ranked = re.search(r"\b(state|countr(?:y|ies))s?\b", question.lower())
-    by = "agency"
-    if ranked:
-        by = "state" if ranked[1] == "state" else "country"
+    ranked = True
+    if questions.names_level(question, "state"):
+        by = "state"
+    elif questions.names_level(question, "country"):
+        by = "country"
+    else:
+        by, ranked = "agency", False
     for agency in agencies:
         steps.append(
             PlanStep(
                 "usaspending_get_awards",
                 "The agency's awards by type",
                 {"agency": agency} | span,
+                note,
             )
         )
         if ranked:
@@ -572,6 +910,7 @@ def _awards(question: str) -> tuple[PlanStep, ...]:
                     "usaspending_rank_awards",
                     f"Its awards by {by}",
                     {"by": by, "agency": agency} | year,
+                    one_note,
                 )
             )
     if not agencies:
@@ -581,8 +920,11 @@ def _awards(question: str) -> tuple[PlanStep, ...]:
                 f"Awards of one fiscal year by {by}. `award_type` keeps contracts or "
                 "grants only",
                 {"by": by} | year,
+                one_note,
             ),
-            PlanStep("usaspending_get_awards", "All awards by type and year", span),
+            PlanStep(
+                "usaspending_get_awards", "All awards by type and year", span, note
+            ),
         ]
     return tuple(steps)
 
@@ -595,11 +937,13 @@ def _farm(question: str) -> tuple[PlanStep, ...]:
     }
     if places:
         arguments["places"] = places
+    when, note = FARM_FINANCES.span(question)
     return (
         PlanStep(
             "ers_get_farm_finances",
             "Net farm income, sales of farm products and government payments",
-            arguments,
+            arguments | when,
+            note,
         ),
         PlanStep(
             "ers_search_farm_series",
@@ -613,11 +957,13 @@ def _food_security(question: str) -> tuple[PlanStep, ...]:
     places = questions.states(question)
     if not places and questions.ranking(question):
         places = ["all states"]
+    when, note = FOOD_SECURITY.span(question)
     return (
         PlanStep(
             "ers_get_food_security",
             "The share of households that are food insecure",
-            {"places": places} if places else {},
+            ({"places": places} if places else {}) | when,
+            note,
         ),
     )
 
@@ -636,27 +982,35 @@ def _climate(question: str) -> tuple[PlanStep, ...]:
         arguments["span"] = "year_to_date"
     elif not re.search(r"\bmonth", text):
         arguments["span"] = "year"
-    years = questions.years(question)
     counties = questions.counties(question)
     states = questions.states(question)
-    asks_for = re.search(r"\b(states|which state|count(y|ies))\b", text)
+    asks_for = re.search(
+        r"\b(states|which state|count(y|ies))\b", questions.without_us(question)
+    )
     if asks_for and not counties:
-        ranking = arguments | ({"year": years[-1]} if years else {})
+        one, note = CLIMATE.one_year(question)
+        ranking = arguments | ({"year": one["years"][0]} if one else {})
         if re.search(r"\bcount(y|ies)\b", text):
             ranking["level"] = "county"
             if len(states) == 1 and states[0] != "District of Columbia":
                 ranking["state"] = states[0]
         if re.search(r"\b(cold|cool|dr(y|ie))\w*\b", text):
             ranking["order"] = "lowest"
-        return (PlanStep("noaa_rank_places", "The places in order", ranking),)
-    if years:
-        arguments |= {"start_year": years[0], "end_year": years[-1]}
-    places = counties or states or ["US"]
+        return (PlanStep("noaa_rank_places", "The places in order", ranking, note),)
+    when, note = CLIMATE.span(question)
+    if re.search(r"\b(?:record|ever|history)\b", text) and "month" not in text:
+        # The record can be older than the ten years a call gives without dates.
+        when = {"start_year": CLIMATE.first} | when
+    arguments |= when
+    # With no county, the state of a city is the closest NOAA has.
+    states = questions.states_alone(question) if counties else states
+    places = counties + states or ["US"]
     return (
         PlanStep(
             "noaa_get_climate",
             "The value, its difference from normal and its rank among all years",
             {"places": places, **arguments},
+            note,
         ),
     )
 
@@ -676,14 +1030,268 @@ def _found(
             for series in find(question).series
             if series.series_id not in BY_ID
         ]
-        # A comparison of every state needs the newest figure, not three years of each.
-        tool = "bls_get_latest" if len(ids) > IDS_PER_CALL else "bls_get_series"
+        tool, note = "bls_get_series", ""
+        asked = questions.period(question)
+        when: dict[str, Any] = {}
+        # A comparison of every state needs one figure of each, not three years.
+        if len(ids) > IDS_PER_CALL:
+            past = asked and asked.last and asked.last < LOCAL_KNOWN_YEAR
+            if asked and past and not ids[0].startswith("OEU"):
+                when = {"start_year": asked.last, "end_year": asked.last}
+            else:
+                tool = "bls_get_latest"
+            if asked and not when:
+                note = (
+                    "bls_get_latest gives the newest figure only. If the question asks "
+                    "about another month, call bls_get_series with the same series_ids "
+                    "and the year as start_year and end_year."
+                )
+            elif asked and asked.first != asked.last:
+                note = (
+                    f"The states are compared in {asked.last} only. Repeat those steps "
+                    "for each other year you need."
+                )
         return tuple(
-            PlanStep(tool, purpose, {"series_ids": ids[i : i + IDS_PER_CALL]})
+            PlanStep(
+                tool, purpose, {"series_ids": ids[i : i + IDS_PER_CALL]} | when, note
+            )
             for i in range(0, len(ids), IDS_PER_CALL)
         )
 
     return build
+
+
+def _with_years(step: PlanStep, question: str) -> PlanStep:
+    """The step with the years of the question, if its tool is one of SERIES_TOOLS."""
+    source = SERIES_TOOLS.get(step.tool)
+    dated = "start_year" in step.arguments
+    if source is None or dated or not questions.period(question):
+        return step
+    if any(name.startswith("OEU") for name in step.arguments.get("series_ids", [])):
+        return step._replace(
+            note="BLS serves the wages of an occupation for the latest year only. If "
+            "that is not the year in the question, say so."
+        )
+    when, note = source.span(question)
+    if when:
+        # Most series are levels: a change needs the year before too.
+        when["start_year"] = max(when["start_year"] - 1, source.first)
+        earliest = when.get("end_year", today().year) - V1.max_years + 1
+        if step.tool == "bls_get_series" and when["start_year"] < earliest:
+            when["start_year"] = earliest
+            note += (
+                f" BLS gives {V1.max_years} years per call, so the steps start in "
+                f"{earliest}. Repeat them for the years before."
+            )
+    return step._replace(arguments=step.arguments | when, note=note.strip())
+
+
+def steps_for(topic: Topic, question: str) -> tuple[PlanStep, ...]:
+    steps = topic.steps + (topic.build(question) if topic.build else ())
+    return tuple(_with_years(step, question) for step in steps)
+
+
+def _fed_rates(question: str) -> tuple[PlanStep, ...]:
+    changes: dict[str, Any] = {}
+    daily: dict[str, Any] = {}
+    asked = questions.dates(question)
+    note = FED.span(question)[1]
+    if asked and not note:
+        first = asked.first or date(FED.first, 7, 3)
+        changes = {"start_date": f"{first}"}
+        if asked.last:
+            changes["end_date"] = f"{asked.last}"
+            # The rate of each day of a year is too long an answer.
+            if asked.last - first > timedelta(days=92):
+                first = asked.last - timedelta(days=7)
+            if first <= today():
+                daily = {"start_date": f"{first}", "end_date": f"{asked.last}"}
+    return (
+        PlanStep(
+            "nyfed_get_rates",
+            "The effective federal funds rate with the Fed's target range, and SOFR. "
+            "For a long period, its last days only",
+            {"rates": ["EFFR", "SOFR"]} | daily,
+            note,
+        ),
+        PlanStep(
+            "nyfed_get_target_changes",
+            "When the Fed raised or lowered its target, and the target as of `covers_to`",
+            changes,
+        ),
+    )
+
+
+def _debt(question: str) -> tuple[PlanStep, ...]:
+    newest = PlanStep("treasury_get_debt", "The newest daily figures", {})
+    asked = questions.dates(question)
+    if asked and asked.unit != "year":
+        if asked.unit == "day" and asked.first and asked.last:
+            # No figure on weekends and holidays, so the days before come along.
+            start = asked.first - timedelta(days=5)
+            arguments = {"start": f"{start}", "end": f"{asked.last}"}
+            purpose = (
+                "The last business day up to the date asked for is the one to give"
+            )
+            return (PlanStep("treasury_get_debt", purpose, arguments),)
+        when, note = DEBT.dates(question, "month")
+        purpose = "The debt on the last day of each month"
+        arguments = {"frequency": "month_end"} | when
+        return (PlanStep("treasury_get_debt", purpose, arguments, note),)
+    when, note = DEBT.dates(question, "year")
+    yearly = PlanStep(
+        "treasury_get_debt",
+        "The total at the end of each fiscal year, in September. `start` and `end` "
+        "reach back to 1789",
+        {"frequency": "fiscal_year"} | when,
+        note,
+    )
+    over = asked and asked.last and asked.last.year < fiscal_year(today())
+    return (yearly,) if over else (newest, yearly)
+
+
+def _budget_period(source: Source, question: str) -> tuple[dict[str, Any], str]:
+    """`frequency`, `start` and `end` for a Treasury tool, by month or fiscal year."""
+    if _within_a_year(question):
+        when, note = source.dates(question, "month")
+        return {"frequency": "month"} | when, note
+    return source.dates(question, "year")
+
+
+def _statement(purpose: str, categories: list[str], question: str) -> PlanStep:
+    """The monthly statement. That of September holds the whole fiscal year."""
+    # It comes out in the second week after the month.
+    last_over = fiscal_year(today() - timedelta(days=20)) - 1
+    arguments: dict[str, Any] = {"categories": categories} if categories else {}
+    asked = questions.dates(question)
+    if asked and asked.unit != "year" and asked.last:
+        months, note = [write(asked.last, "month")], ""
+    elif asked:
+        when, note = STATEMENTS.years(question)
+        years = when.get("years", [])
+        months = [f"{year}-09" for year in years if year <= last_over]
+        if years and years[-1] > last_over:
+            note += (
+                f" Fiscal {years[-1]} is not over. Without `months`, "
+                "treasury_get_budget_breakdown gives its newest month and the year to "
+                "date: say up to which month."
+            )
+    else:
+        months, note = [f"{last_over}-09"], ""
+    return PlanStep(
+        "treasury_get_budget_breakdown",
+        f"{purpose}. In a September, fiscal_year_to_date is the full fiscal year. "
+        "Without `months` you get the newest month and the year so far",
+        ({"months": months} if months else {}) | arguments,
+        note.strip(),
+    )
+
+
+def _budget(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    lines = [
+        name
+        for words, name in (
+            (r"\btariffs?\b|\bcustoms\b", "Customs Duties"),
+            (r"(?<!corporate )\bincome tax", "Individual Income Taxes"),
+        )
+        if re.search(words, text)
+    ]
+    detail = _statement("Receipts by source and outlays by function", lines, question)
+    when, note = _budget_period(BUDGET, question)
+    total = PlanStep(
+        "treasury_get_budget",
+        "Receipts, outlays and the deficit, by fiscal year or month",
+        when,
+        note,
+    )
+    return (detail, total) if lines else (total, detail)
+
+
+def _debt_interest(question: str) -> tuple[PlanStep, ...]:
+    paid, note = _budget_period(INTEREST_PAID, question)
+    rates, rates_note = DEBT_RATES.dates(question, "month")
+    return (
+        _statement(
+            "Net interest, the figure the budget uses", ["Net Interest"], question
+        ),
+        PlanStep(
+            "treasury_get_interest_expense",
+            "Gross interest by fiscal year or month, with what is paid to trust funds",
+            paid,
+            note,
+        ),
+        PlanStep(
+            "treasury_get_interest_rates",
+            "The average rate paid on the debt",
+            {"security": "Total Interest-bearing Debt"} | rates,
+            rates_note,
+        ),
+    )
+
+
+def _house_prices(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    states = questions.states_alone(question)
+    monthly, _ = HOUSE_PRICES.dates(question, "month")
+    quarterly, note = HOUSE_PRICES.dates(question, "quarter")
+    nation = PlanStep(
+        "fhfa_get_house_prices",
+        "The monthly national index, FHFA's headline",
+        {"places": ["USA"], "frequency": "monthly"} | monthly,
+        note,
+    )
+    places = PlanStep(
+        "fhfa_get_house_prices",
+        "The quarterly index. In `places`, put the states or metros of the "
+        "question; fhfa_search_places gives metro codes",
+        {"places": states or ["USA"]} | quarterly,
+        note,
+    )
+    ranking: dict[str, Any] = {"level": "state"}
+    asked = questions.dates(question)
+    # A quarter comes out two months after it ends. Without one, the newest is ranked.
+    out = asked and asked.last and asked.last + timedelta(days=60) <= today()
+    if out and "end" in quarterly:
+        ranking["period"] = quarterly["end"]
+    if re.search(r"\b(?:cheap\w*|fell|fall\w*|drop\w*|declin\w*|lowest|least)\b", text):
+        ranking["order"] = "lowest"
+    if states:
+        # Every state, so that those of the question are in it.
+        ranking["limit"] = 51
+    order = PlanStep(
+        "fhfa_rank_house_prices",
+        "Where prices rose the most. `order` lowest gives the opposite, and `level` "
+        "metro ranks metros",
+        ranking,
+    )
+    return (places, order) if states else (nation, places, order)
+
+
+def _infant_maternal(question: str) -> tuple[PlanStep, ...]:
+    when, note = INFANT_RATES.dates(question, "month")
+    return tuple(
+        PlanStep(
+            "cdc_get_infant_maternal_mortality",
+            f"{kind.title()} mortality by month, for the nation",
+            {"kind": kind} | when,
+            note,
+        )
+        for kind in ("infant", "maternal")
+    )
+
+
+def _food_prices(question: str) -> tuple[PlanStep, ...]:
+    when, note = FOOD_PRICES.span(question)
+    return (
+        PlanStep(
+            "ers_get_food_prices",
+            "Changes so far, and USDA's forecast for this year and next. `items` "
+            "narrows it, such as eggs",
+            when,
+            note,
+        ),
+    )
 
 
 # Words of a question -> the series whose total they name, as calc_ tools write it.
@@ -700,32 +1308,31 @@ def _per_person(question: str) -> tuple[PlanStep, ...]:
     text = question.lower()
     if re.search(r"\bincomes?\b", text):
         return (_acs("Income per person, a survey estimate", ["B19301_001"], question),)
-    # Treasury's totals are national, and other debts are not the government's.
-    if questions.states(question) or CONSUMER_DEBT.search(text):
+    # Other debts are not the government's.
+    if CONSUMER_DEBT.search(text):
         return ()
-    years = [y for y in questions.years(question) if y >= POPULATION_FIRST_YEAR]
+    source, series_id = next(
+        ((source, name) for words, source, name in TOTALS if re.search(words, text)),
+        ("", ""),
+    )
+    if not source:
+        return ()
+    when, note = PER_PERSON.years(question)
     # A total for the year, except the debt, which is an amount on a date.
-    periods = [f"FY{year}" for year in years]
-    for pattern, source, series_id in TOTALS:
-        if re.search(pattern, text):
-            arguments: dict[str, Any] = {"source": source, "series_id": series_id}
-            if periods or series_id != "debt/total":
-                arguments["periods"] = periods or ["latest"]
-            return (
-                PlanStep(
-                    "calc_per_person", "The total divided by the population", arguments
-                ),
-            )
-    return ()
+    periods = [f"FY{year}" for year in when.get("years", [])][-MAX_PERIODS:]
+    if periods and _within_a_year(question):
+        periods = [PER_PERSON.dates(question, "month")[0].get("end", LATEST)]
+    arguments: dict[str, Any] = {"source": source, "series_id": series_id}
+    if periods or series_id != "debt/total":
+        arguments["periods"] = periods or [LATEST]
+    purpose = "The total divided by the population"
+    return (PlanStep("calc_per_person", purpose, arguments, note),)
 
 
 def _sum_of_places(question: str) -> tuple[PlanStep, ...]:
     """Poor people in several counties or states, the usual sum of ACS estimates."""
-    states = questions.states(question)
-    places = questions.counties(question) or states
-    if len(places) == 1:
-        names = re.findall(r"((?:[A-Z][\w.'-]+ ){1,3}(?:County|Parish))\b", question)
-        places = [f"{name}, {states[0]}" for name in dict.fromkeys(names)]
+    counties = questions.counties(question)
+    places = counties or questions.states_alone(question)
     if len(places) < 2 or not re.search(r"\b(poor|poverty)\b", question.lower()):
         return ()
     arguments: dict[str, Any] = {
@@ -733,31 +1340,119 @@ def _sum_of_places(question: str) -> tuple[PlanStep, ...]:
         "geographies": places,
         "of_variables": ["B17001_001"],
         # The 1-year estimates leave out counties under 65,000 people.
-        "dataset": "1-year" if places == states else "5-year",
+        "dataset": "5-year" if counties else "1-year",
     }
-    years = [y for y in questions.years(question) if y >= ACS_FIRST_YEAR]
-    if years:
-        arguments["year"] = years[-1]
+    when, note = ACS.years(question)
+    if when:
+        arguments["year"] = when["years"][-1]
     purpose = "People below the poverty line in all of them, and their share"
-    return (PlanStep("calc_acs_total", purpose, arguments),)
+    return (PlanStep("calc_acs_total", purpose, arguments, note),)
 
 
 def _real_wages(question: str) -> tuple[PlanStep, ...]:
-    if questions.states(question) or not re.search(
+    if questions.survey_places(question) or not re.search(
         r"\b(wages?|pay|earnings|salar(y|ies))\b", question.lower()
     ):
         return ()
-    years = [str(year) for year in questions.years(question)][: MAX_PERIODS - 1]
-    years = years or [str(REPORT_YEAR)]
-    if len(years) < 2:
-        years.append("latest")
+    unit: Unit = "month" if _within_a_year(question) else "year"
+    when, note = HOURLY_EARNINGS.dates(question, unit)
+    periods = list(dict.fromkeys(when.values())) or [str(REPORT_YEAR)]
+    if len(periods) == 2 and re.search(rf"\b(?:than|in) {periods[0][:4]}\b", question):
+        # "In June 2026 than in 2019" is against June 2019.
+        periods[0] = periods[0][:4] + periods[1][4:]
+    if len(periods) < 2:
+        # "Than in 2019" is against now, and "in 2025" against the year before.
+        base = "end" not in when or re.search(r"\bthan\b", question.lower())
+        year, month = int(periods[0][:4]), periods[0][4:]
+        if base or year == HOURLY_EARNINGS.first:
+            periods.append(LATEST)
+        else:
+            periods.insert(0, f"{year - 1}{month}")
     return (
         PlanStep(
             "calc_real_values",
             "Average hourly earnings before and after inflation",
-            {"source": "bls", "series_id": "CES0500000003", "periods": years},
+            {"source": "bls", "series_id": "CES0500000003", "periods": periods},
+            note,
         ),
     )
+
+
+# Maturities of the yields in H.15, by how a question writes them.
+MATURITY = re.compile(
+    r"\b(\d+|one|two|three|five|six|seven|ten|twenty|thirty)[- ](month|year)s?\b"
+)
+NUMBERS = {
+    "one": 1, "two": 2, "three": 3, "five": 5, "six": 6, "seven": 7, "ten": 10,
+    "twenty": 20, "thirty": 30,
+}  # fmt: skip
+MATURITIES = (
+    *("M01", "M03", "M06"),
+    *("Y01", "Y02", "Y03", "Y05", "Y07", "Y10", "Y20", "Y30"),
+)
+BANK_RATES = (
+    (r"\bprime\b", "RIFSPBLP_N"),
+    (r"\bdiscount (?:rate|window)\b", "RIFSRP_F02_N"),
+)
+# Kinds of rates that the map has no names for.
+OTHER_RATES = (
+    (r"\b(?:tips|real|indexed)\b", "10-year inflation-indexed Treasury yield"),
+    (r"\bcommercial paper\b", "commercial paper"),
+)
+
+
+def _rates_when(
+    title: str, names: list[str], daily: str, question: str
+) -> list[PlanStep]:
+    """Rates now, or as averages of the months or years asked for."""
+
+    def step(purpose: str, frequency: str, more: dict[str, Any], note: str) -> PlanStep:
+        series = {"series_names": [f"{name}.{frequency}" for name in names]}
+        return PlanStep("frb_get_series", purpose, series | more, note)
+
+    asked = questions.dates(question)
+    when, note = MARKET_RATES.span(question)
+    if not asked or not when:
+        history = "The same by month, for its history. Write .A for .M to get years"
+        return [
+            step(f"{title}, on the newest days", daily, {"latest": 5}, note),
+            step(history, "M", {}, ""),
+        ]
+    if asked.unit == "day":
+        purpose = f"{title}, by day. If the day has none, give the business day before"
+        return [step(purpose, daily, when, note)]
+    if asked.unit == "year" and asked.last:
+        purpose = f"{title}, as averages of the year. Write .M for months"
+        return [step(purpose, "A", when, note)]
+    purpose = f"{title}, as averages of the month. Write .{daily} for days"
+    return [step(purpose, "M", when, note)]
+
+
+def _market_rates(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    named = [
+        f"{unit[0].upper()}{NUMBERS.get(number) or int(number):02}"
+        for number, unit in MATURITY.findall(text)
+    ]
+    maturities = [m for m in MATURITIES if m in named] or ["M03", "Y02", "Y10", "Y30"]
+    bank = [name for words, name in BANK_RATES if re.search(words, text)]
+    others = [query for words, query in OTHER_RATES if re.search(words, text)]
+    steps = []
+    if bank:
+        title = "The bank prime rate or the Fed's discount rate"
+        steps += _rates_when(title, bank, "D", question)
+    if not (bank or others) or re.search(r"\b(?:treasur|yield|bond)", text):
+        steps += _rates_when(
+            "The market yields of Treasury securities, by maturity",
+            [f"RIFLGFC{maturity}_N" for maturity in maturities],
+            "B",
+            question,
+        )
+    purpose = "Finds the series of that kind, for frb_get_series"
+    steps += [
+        PlanStep("frb_search_series", purpose, {"query": query}) for query in others
+    ]
+    return tuple(steps)
 
 
 TOPICS = (
@@ -819,6 +1514,12 @@ TOPICS = (
             "keep up with inflation",
             "kept up with inflation",
             "outpaced inflation",
+            "outpace inflation",
+            "beat inflation",
+            "keep pace with inflation",
+            "kept pace with inflation",
+            "faster than inflation",
+            "faster than prices",
         ),
         (),
         (
@@ -844,13 +1545,18 @@ TOPICS = (
                 "CUSR0000SA0",
                 "CUUR0000SA0",
             ),
-            _series("The index without food and energy (core)", "CUSR0000SA0L1E"),
+            _series(
+                "The index without food and energy (core), adjusted and not adjusted",
+                "CUSR0000SA0L1E",
+                "CUUR0000SA0L1E",
+            ),
         ),
         (
             (
                 "These are index levels, not rates. Compute a one-month change from "
                 "CUSR0000SA0 and a 12-month change from CUUR0000SA0, as BLS does in its "
-                "headlines, and say it is computed."
+                "headlines, and say it is computed. For core inflation, the same with "
+                "CUSR0000SA0L1E and CUUR0000SA0L1E."
             ),
             # bls.gov/cpi/notices/2026/12m-changes-202610.htm, read 2026-12-22.
             (
@@ -863,8 +1569,19 @@ TOPICS = (
     Topic(
         "Producer prices",
         ("producer price", "ppi", "wholesale price"),
-        (_series("The final-demand index", "WPSFD4"),),
-        ("This is an index level, not a rate.",),
+        (
+            _series(
+                "The final-demand index, adjusted (WPSFD4) and not adjusted (WPUFD4)",
+                "WPSFD4",
+                "WPUFD4",
+            ),
+        ),
+        (
+            (
+                "This is an index level, not a rate. Compute a one-month change from "
+                "WPSFD4 and a 12-month change from WPUFD4, and say it is computed."
+            ),
+        ),
     ),
     Topic(
         "Industrial production and capacity utilization",
@@ -948,11 +1665,12 @@ TOPICS = (
             PlanStep(
                 "frb_get_series",
                 "Student loans, motor vehicle loans, and the interest rates on credit "
-                "cards, 60-month new car loans and personal loans",
+                "cards (all accounts, then those that pay interest), 60-month new car loans and personal loans",
                 {
                     "series_names": [
                         "DTCTLNS_N.M",
                         "DTCTLNV_N.M",
+                        "RIFSPBCICC_N.M",
                         "RIFSPBCICCI_N.M",
                         "RIFLPBCIANM60_N.M",
                         "RIFLPBCIPLM24_N.M",
@@ -1006,6 +1724,8 @@ TOPICS = (
             ),
         ),
         _found("The same measure for the states in the question", search.local_series),
+        overall=True,
+        unless=wording.JOBLESS_CLAIMS,
     ),
     Topic(
         "Payroll jobs",
@@ -1030,6 +1750,7 @@ TOPICS = (
                 "from an earlier release as if it still stood."
             ),
         ),
+        overall=True,
     ),
     Topic(
         "Wages and hours",
@@ -1052,8 +1773,11 @@ TOPICS = (
                 "CES0500000002",
             ),
             _series(
-                "The Employment Cost Index, which holds the mix of jobs fixed",
+                "The Employment Cost Index: what an hour of work costs employers, with "
+                "benefits and the mix of jobs fixed. Adjusted (CIS) and not adjusted "
+                "(CIU), which BLS uses for 12-month changes",
                 "CIS1010000000000I",
+                "CIU1010000000000I",
             ),
         ),
         (
@@ -1070,6 +1794,11 @@ TOPICS = (
             ),
         ),
         _found("Wages of the occupation in the question", search.wage_series),
+        overall=True,
+        asks=lambda text: (
+            said(wording.LABOR_COSTS)(text) or wording.pay_of_an_occupation(text)
+        ),
+        unless=wording.NOT_WAGES,
     ),
     Topic(
         "Job openings and quits",
@@ -1108,6 +1837,7 @@ TOPICS = (
             "The rates, or the industry or state in the question",
             search.turnover_series,
         ),
+        unless=wording.VACANT_HOMES,
     ),
     Topic(
         "Treasury yields and other market interest rates",
@@ -1124,57 +1854,13 @@ TOPICS = (
             "yield curve",
             "tips yield",
             "real yield",
-            *(
-                f"{years}{mark}year {what}"
-                for years in (1, 2, 3, 5, 7, 10, 20, 30, "ten", "thirty")
-                for mark in "- "
-                for what in ("treasury", "yield", "note", "bond")
-            ),
             "prime rate",
             "discount rate",
             "discount window",
             "commercial paper",
             "h.15",
         ),
-        (
-            PlanStep(
-                "frb_get_series",
-                "The newest yields of 3-month, 2-year, 10-year and 30-year Treasury "
-                "securities, by day",
-                {
-                    "series_names": [
-                        "RIFLGFCM03_N.B",
-                        "RIFLGFCY02_N.B",
-                        "RIFLGFCY10_N.B",
-                        "RIFLGFCY30_N.B",
-                    ],
-                    "latest": 5,
-                },
-            ),
-            PlanStep(
-                "frb_get_series",
-                "The 10-year yield by month, for its history. Replace the years, or "
-                "write .A for .M to get years",
-                {"series_names": ["RIFLGFCY10_N.M"]},
-            ),
-            PlanStep(
-                "frb_get_series",
-                "The bank prime rate and the Fed's discount rate now",
-                {"series_names": ["RIFSPBLP_N.D", "RIFSRP_F02_N.D"], "latest": 1},
-            ),
-            PlanStep(
-                "frb_search_series",
-                "Other maturities, inflation-indexed yields, Treasury bills and "
-                "commercial paper. Replace the query",
-                {"query": "10-year inflation-indexed Treasury yield"},
-            ),
-            PlanStep(
-                "treasury_get_interest_rates",
-                "Only if the question is about the average rate the government pays on "
-                "its bonds, notes or bills",
-                {},
-            ),
-        ),
+        (),
         (
             (
                 "These are market yields: what buyers earn at that day's price. The "
@@ -1195,6 +1881,8 @@ TOPICS = (
                 "which gives a lower number. Do not compare them with these yields."
             ),
         ),
+        _market_rates,
+        asks=said(wording.TREASURY_YIELDS),
     ),
     Topic(
         "Federal funds and overnight interest rates",
@@ -1220,18 +1908,7 @@ TOPICS = (
             "repo rate",
             "overnight rate",
         ),
-        (
-            PlanStep(
-                "nyfed_get_rates",
-                "The effective federal funds rate with the Fed's target range, and SOFR",
-                {"rates": ["EFFR", "SOFR"]},
-            ),
-            PlanStep(
-                "nyfed_get_target_changes",
-                "When the Fed raised or lowered its target, and the target now",
-                {},
-            ),
-        ),
+        (),
         (
             (
                 "The target range is what the Fed sets. The effective rate (EFFR) is what "
@@ -1242,10 +1919,16 @@ TOPICS = (
                 "its date, and do not call it today's rate."
             ),
             (
+                "A new target shows in these tools about two days after the Fed decides "
+                "it. Say up to which day the figures go."
+            ),
+            (
                 "Pass on the notice in provenance and the copyright line in the citation: "
                 "the New York Fed requires both."
             ),
         ),
+        _fed_rates,
+        unless=wording.NOT_A_FED_RATE,
     ),
     Topic(
         "Productivity",
@@ -1277,7 +1960,12 @@ TOPICS = (
     ),
     Topic(
         "Household income",
-        ("household income", "median income", "income inequality", "gini"),
+        (
+            "household income",
+            "median income",
+            "income inequality",
+            "gini",
+        ),
         (),
         (
             (
@@ -1290,6 +1978,7 @@ TOPICS = (
             ),
         ),
         _household_income,
+        asks=said(wording.RICHER_PLACE),
     ),
     Topic(
         "Poverty",
@@ -1313,6 +2002,11 @@ TOPICS = (
                 "this server does not have: "
                 "https://www.census.gov/programs-surveys/saipe.html"
             ),
+            (
+                "Compare rates, not numbers of poor people, unless the question asks for "
+                "numbers. Say that one is higher, or rose, only if calc_difference_test "
+                "finds it significant."
+            ),
         ),
         _poverty,
     ),
@@ -1323,14 +2017,6 @@ TOPICS = (
             "health coverage",
             "medicaid coverage",
             "without insurance",
-            "uninsured rate",
-            "uninsured people",
-            "people uninsured",
-            "uninsured american",
-            "uninsured children",
-            "is uninsured",
-            "are uninsured",
-            "were uninsured",
         ),
         (),
         (
@@ -1342,6 +2028,68 @@ TOPICS = (
             "People can have several types of coverage, so the types do not add up.",
         ),
         _health_insurance,
+        asks=said(wording.UNINSURED),
+        unless=wording.UNINSURED_DEPOSITS,
+    ),
+    # Before the population, whose births and deaths run from July to June.
+    Topic(
+        "Births and fertility",
+        (
+            "birth",
+            "birth rate",
+            "born",
+            "fertility",
+            "teen birth",
+            "teen pregnancy",
+            "preterm",
+            "premature",
+            "cesarean",
+            "c-section",
+            "low birthweight",
+        ),
+        (),
+        (
+            (
+                "The counts stop well before the rates do. Say which month a count is "
+                "for, and do not present it as current. For newer births by state, "
+                "census_get_population has yearly ones, from July to June."
+            ),
+            "These are provisional figures. Say so.",
+        ),
+        _births,
+        unless=wording.BORN_ABROAD,
+    ),
+    Topic(
+        "Deaths and causes of death",
+        (
+            "death",
+            "death rate",
+            "die",
+            "died",
+            "mortality",
+            "cause of death",
+            "causes of death",
+            "heart disease",
+            "cancer",
+            "covid",
+            "overdose",
+            "drug overdose",
+            "suicide",
+            "homicide",
+            "gun death",
+        ),
+        (),
+        (
+            "All but the 1999 to 2017 figures are provisional. Say so.",
+            (
+                "Compare places and years with the rates adjusted for age, not with the "
+                "number of deaths."
+            ),
+            "Do not add causes: some deaths are counted under two of them.",
+        ),
+        _deaths,
+        asks=said(wording.KILLED),
+        unless=wording.DIED_IN_TRAFFIC,
     ),
     Topic(
         "Population and origin",
@@ -1382,6 +2130,10 @@ TOPICS = (
             ),
         ),
         _population,
+        asks=said(
+            f"{wording.GAINED_PEOPLE}|{wording.CROSSED_THE_BORDER}|{wording.BORN_ABROAD}"
+        ),
+        unless=f"{wording.HOW_LONG_WE_LIVE}|{wording.DIED_IN_TRAFFIC}",
     ),
     Topic(
         "Moves between states, from tax returns",
@@ -1398,9 +2150,6 @@ TOPICS = (
             "people move",
             "people leaving",
             "people leave",
-            "people left",
-            "taxpayers leaving",
-            *(f"leaving {name.lower()}" for name in STATES.values()),
         ),
         (),
         (
@@ -1423,6 +2172,8 @@ TOPICS = (
             ),
         ),
         _moves,
+        asks=said(wording.LEFT_A_STATE),
+        unless=wording.CROSSED_THE_BORDER,
     ),
     Topic(
         "National debt",
@@ -1438,15 +2189,7 @@ TOPICS = (
             "debt held by the public",
             "government owe",
         ),
-        (
-            PlanStep("treasury_get_debt", "The newest daily figures", {}),
-            PlanStep(
-                "treasury_get_debt",
-                "The total at the end of each fiscal year. `start` and `end` reach "
-                "back to 1789",
-                {"frequency": "fiscal_year"},
-            ),
-        ),
+        (),
         (
             (
                 "Say which debt it is. The total includes what the government owes its "
@@ -1457,6 +2200,7 @@ TOPICS = (
                 "tools do not have."
             ),
         ),
+        _debt,
     ),
     Topic(
         "Federal budget: receipts, spending and the deficit",
@@ -1472,24 +2216,10 @@ TOPICS = (
             "government revenue",
             "tax revenue",
             "tariff revenue",
-            "customs duty",
-            "customs duties",
             "income tax",
             "corporate tax",
         ),
-        (
-            PlanStep(
-                "treasury_get_budget",
-                "Receipts, outlays and the deficit by fiscal year",
-                {},
-            ),
-            PlanStep(
-                "treasury_get_budget_breakdown",
-                "Receipts by source and outlays by function. Pass a September in "
-                "`months` for a full fiscal year",
-                {},
-            ),
-        ),
+        (),
         (
             "This is the federal budget deficit, not the trade deficit.",
             (
@@ -1497,6 +2227,8 @@ TOPICS = (
                 "is not over with a full one."
             ),
         ),
+        _budget,
+        asks=said(wording.TARIFFS_COLLECTED),
     ),
     Topic(
         "Income and tax on tax returns, by state",
@@ -1528,6 +2260,8 @@ TOPICS = (
             ),
         ),
         _tax_returns,
+        asks=said(wording.TAXES_FILED),
+        unless=wording.TAXPAYERS_WHO_MOVED,
     ),
     Topic(
         "Federal contracts, grants and aid",
@@ -1571,6 +2305,9 @@ TOPICS = (
             ),
         ),
         _awards,
+        asks=lambda text: (
+            said(wording.CONTRACTS_AWARDED)(text) or wording.aid_to_a_country(text)
+        ),
     ),
     Topic(
         "Interest on the national debt",
@@ -1587,26 +2324,12 @@ TOPICS = (
             "net interest",
             "debt service",
         ),
-        (
-            PlanStep(
-                "treasury_get_budget_breakdown",
-                "Net interest, the figure the budget uses",
-                {"categories": ["Net Interest"]},
-            ),
-            PlanStep(
-                "treasury_get_interest_expense",
-                "Gross interest by fiscal year, with what is paid to trust funds",
-                {},
-            ),
-            PlanStep(
-                "treasury_get_interest_rates",
-                "The average rate paid on the debt",
-                {"security": "Total Interest-bearing Debt"},
-            ),
-        ),
+        (),
         (
             "Net and gross interest differ by hundreds of billions. Say which one it is.",
         ),
+        _debt_interest,
+        asks=said(wording.INTEREST_THE_US_PAYS),
     ),
     Topic(
         "Retail sales",
@@ -1619,7 +2342,15 @@ TOPICS = (
             "online sale",
             "e-commerce",
         ),
-        (),
+        (
+            _indicators(
+                "Total retail and food services sales and their monthly percent "
+                "change, adjusted for season. census_search_indicators finds one kind "
+                "of store",
+                "MARTS/44X72/SM/US/SA",
+                "MARTS/44X72/MPCSM/US/SA",
+            ),
+        ),
         (
             (
                 "Sales are in millions of dollars and are not adjusted for prices, so "
@@ -1628,16 +2359,6 @@ TOPICS = (
             (
                 "Use the adjusted series (SA) to compare months. Never mix SA and NSA "
                 "in one change."
-            ),
-        ),
-        _indicators(
-            (
-                (
-                    "Total retail and food services sales and their monthly percent "
-                    "change, adjusted for season. census_search_indicators finds one kind "
-                    "of store"
-                ),
-                ["MARTS/44X72/SM/US/SA", "MARTS/44X72/MPCSM/US/SA"],
             ),
         ),
     ),
@@ -1659,7 +2380,15 @@ TOPICS = (
             "homes being built",
             "houses being built",
         ),
-        (),
+        (
+            _indicators(
+                "Units started, authorized by permits and completed, in thousands, at "
+                "annual rates. SINGLE in place of TOTAL gives single-family homes",
+                "RESCONST/ASTARTS/TOTAL/US/SA",
+                "RESCONST/APERMITS/TOTAL/US/SA",
+                "RESCONST/ACOMPLETIONS/TOTAL/US/SA",
+            ),
+        ),
         (
             (
                 "The adjusted figures are annual rates: the month's pace kept up for a "
@@ -1675,19 +2404,6 @@ TOPICS = (
                 "sampling error, so give it with them."
             ),
         ),
-        _indicators(
-            (
-                (
-                    "Units started, authorized by permits and completed, in thousands, at "
-                    "annual rates. SINGLE in place of TOTAL gives single-family homes"
-                ),
-                [
-                    "RESCONST/ASTARTS/TOTAL/US/SA",
-                    "RESCONST/APERMITS/TOTAL/US/SA",
-                    "RESCONST/ACOMPLETIONS/TOTAL/US/SA",
-                ],
-            ),
-        ),
     ),
     Topic(
         "Construction spending",
@@ -1700,24 +2416,23 @@ TOPICS = (
             "factory construction",
             "highway construction",
         ),
-        (),
+        (
+            _indicators(
+                "Total, residential and nonresidential, in millions of dollars at "
+                "annual rates. V in place of T gives private and P public spending",
+                "VIP/AXXXX/T/US/SA",
+                "VIP/A00XX/T/US/SA",
+                "VIP/ANRXX/T/US/SA",
+            ),
+            _indicators(
+                "The monthly percent change of the total",
+                "VIP/XXXX/MPCT/US/SA",
+            ),
+        ),
         (
             (
                 "The adjusted dollar figures are annual rates, not the month's spending, "
                 "and are not adjusted for prices. The newest month is preliminary."
-            ),
-        ),
-        _indicators(
-            (
-                (
-                    "Total, residential and nonresidential, in millions of dollars at "
-                    "annual rates. V in place of T gives private and P public spending"
-                ),
-                ["VIP/AXXXX/T/US/SA", "VIP/A00XX/T/US/SA", "VIP/ANRXX/T/US/SA"],
-            ),
-            (
-                "The monthly percent change of the total",
-                ["VIP/XXXX/MPCT/US/SA"],
             ),
         ),
     ),
@@ -1725,11 +2440,7 @@ TOPICS = (
         "Homeownership and vacant homes",
         (
             "homeownership",
-            "home ownership",
             "homeowner",
-            "own their home",
-            "own a home",
-            "own their own home",
             "vacancy rate",
             "rental vacancy",
             "vacant home",
@@ -1744,6 +2455,7 @@ TOPICS = (
             ),
         ),
         _homeownership,
+        asks=said(wording.OWN_A_HOME),
     ),
     Topic(
         "House prices",
@@ -1762,25 +2474,7 @@ TOPICS = (
             "hpi",
             "fhfa",
         ),
-        (
-            PlanStep(
-                "fhfa_get_house_prices",
-                "The monthly national index, FHFA's headline",
-                {"places": ["USA"], "frequency": "monthly"},
-            ),
-            PlanStep(
-                "fhfa_get_house_prices",
-                "The quarterly index. In `places`, put the states or metros of the "
-                "question; fhfa_search_places gives metro codes",
-                {"places": ["USA"]},
-            ),
-            PlanStep(
-                "fhfa_rank_house_prices",
-                "Where prices rose the most. `order` lowest gives the opposite, and "
-                "`level` metro ranks metros",
-                {"level": "state"},
-            ),
-        ),
+        (),
         (
             (
                 "The index measures how prices changed, not what a house costs. It has "
@@ -1791,94 +2485,9 @@ TOPICS = (
                 "includes appraisals and is not seasonally adjusted, so the two differ."
             ),
         ),
-    ),
-    Topic(
-        "Births and fertility",
-        (
-            "birth",
-            "birth rate",
-            "born",
-            "fertility",
-            "teen birth",
-            "teen pregnancy",
-            "preterm",
-            "premature",
-            "cesarean",
-            "c-section",
-            "low birthweight",
-        ),
-        (
-            PlanStep(
-                "cdc_get_birth_rates",
-                "The general fertility rate by month, for the nation. `topics` has "
-                "rates by age of mother, preterm births and others",
-                {},
-            ),
-            PlanStep(
-                "cdc_get_birth_death_counts",
-                "Number of births by month. `states` takes full state names",
-                {"measure": "births"},
-            ),
-        ),
-        (
-            (
-                "The counts stop well before the rates do. Say which month a count is "
-                "for, and do not present it as current. For newer births by state, "
-                "census_get_population has yearly ones, from July to June."
-            ),
-            "These are provisional figures. Say so.",
-        ),
-    ),
-    Topic(
-        "Deaths and causes of death",
-        (
-            "death",
-            "death rate",
-            "die",
-            "died",
-            "mortality",
-            "cause of death",
-            "causes of death",
-            "heart disease",
-            "cancer",
-            "covid",
-            "overdose",
-            "drug overdose",
-            "suicide",
-            "homicide",
-            "gun death",
-        ),
-        (
-            PlanStep(
-                "cdc_get_deaths",
-                "Number of deaths by month, all causes. `states` takes full state "
-                "names, and `frequency` can be 'year'",
-                {},
-            ),
-            PlanStep(
-                "cdc_get_death_rates",
-                "National death rates by month. Name the causes in `causes`",
-                {},
-            ),
-            PlanStep(
-                "cdc_get_state_death_rates",
-                "Death rates for every state. Name the causes in `causes`",
-                {},
-            ),
-            PlanStep(
-                "cdc_get_leading_causes",
-                "Final deaths for the ten leading causes, 1999 to 2017",
-                {},
-            ),
-        ),
-        (
-            "All but the 1999 to 2017 figures are provisional. Say so.",
-            (
-                "Compare places and years with the rates adjusted for age, not with the "
-                "number of deaths."
-            ),
-            "Do not add causes: some deaths are counted under two of them.",
-        ),
+        _house_prices,
+        takes=("state", "city"),
+        asks=said(wording.HOME_COSTS),
     ),
     Topic(
         "Infant and maternal mortality",
@@ -1891,19 +2500,9 @@ TOPICS = (
             "maternal mortality",
             "maternal death",
         ),
-        (
-            PlanStep(
-                "cdc_get_infant_maternal_mortality",
-                "Infant mortality by month, for the nation",
-                {"kind": "infant"},
-            ),
-            PlanStep(
-                "cdc_get_infant_maternal_mortality",
-                "Maternal mortality by month, for the nation",
-                {"kind": "maternal"},
-            ),
-        ),
+        (),
         ("These are provisional figures. Say so.",),
+        _infant_maternal,
     ),
     Topic(
         "Green cards and naturalizations",
@@ -1933,6 +2532,7 @@ TOPICS = (
             ),
         ),
         _immigration,
+        asks=said(wording.NEW_CITIZENS),
     ),
     Topic(
         "Border encounters",
@@ -2012,6 +2612,7 @@ TOPICS = (
             "bank fail",
             "bank failed",
             "banks failed",
+            "banks have failed",
             "how many banks failed",
             "bank collapse",
             "bank collapsed",
@@ -2063,6 +2664,7 @@ TOPICS = (
             ),
         ),
         _banks,
+        asks=said(wording.BANKS_EARNED),
     ),
     Topic(
         "Bank deposits and branches by place",
@@ -2096,20 +2698,14 @@ TOPICS = (
             "milk price",
             "price of milk",
         ),
-        (
-            PlanStep(
-                "ers_get_food_prices",
-                "Changes so far, and USDA's forecast for this year and next. `items` "
-                "narrows it, such as eggs",
-                {},
-            ),
-        ),
+        (),
         (
             (
                 "A forecast is not a published price. Give its interval, and do not "
                 "mix the 12-month change with the change in the yearly average."
             ),
         ),
+        _food_prices,
     ),
     Topic(
         "Farm income, sales, costs and subsidies",
@@ -2151,6 +2747,7 @@ TOPICS = (
             "State figures average three years. The national figure is for one year.",
         ),
         build=_food_security,
+        asks=said(wording.CANNOT_AFFORD_FOOD),
     ),
     Topic(
         "Temperature and precipitation",
@@ -2188,6 +2785,7 @@ TOPICS = (
             ),
         ),
         _climate,
+        asks=said(wording.HOW_HOT),
     ),
     Topic(
         "Revisions and past versions of a figure",
@@ -2214,6 +2812,7 @@ TOPICS = (
                 "say so instead of giving the current figure."
             ),
         ),
+        takes=("state", "city", "country"),
     ),
     Topic(
         "Dates of the next releases",
@@ -2278,6 +2877,19 @@ TOPICS = (
         ),
         _documentation,
     ),
+    Topic(
+        "Education and rent",
+        (),
+        (),
+        (
+            (
+                "These are survey estimates of the American Community Survey (ACS). Give "
+                "the margin of error, and name the survey."
+            ),
+        ),
+        _acs_facts,
+        asks=said(wording.ACS_FACTS),
+    ),
 )
 
 NOT_COVERED = (
@@ -2304,6 +2916,21 @@ NOT_COVERED = (
         ("life expectancy",),
         "National Center for Health Statistics (CDC)",
         "https://www.cdc.gov/nchs/",
+        asks=said(wording.HOW_LONG_WE_LIVE),
+    ),
+    Gap(
+        "Deaths in traffic crashes",
+        (),
+        "National Highway Traffic Safety Administration",
+        "https://www.nhtsa.gov/",
+        asks=said(wording.TRAFFIC_DEATHS),
+    ),
+    Gap(
+        "Weekly claims for unemployment insurance, and who gets it",
+        (),
+        "Department of Labor",
+        "https://www.dol.gov/ui/data.pdf",
+        asks=said(wording.JOBLESS_CLAIMS),
     ),
     Gap(
         "Deportations, asylum, refugees and the unauthorized population",
@@ -2337,6 +2964,7 @@ NOT_COVERED = (
         ),
         "Bureau of Economic Analysis",
         "https://www.bea.gov/",
+        asks=said(wording.THE_ECONOMY_GREW),
     ),
     Gap(
         "Personal income and price levels by state",
@@ -2367,6 +2995,7 @@ NOT_COVERED = (
         ("tariff",),
         "U.S. International Trade Commission",
         "https://hts.usitc.gov/",
+        unless=wording.TARIFFS_COLLECTED,
     ),
     Gap(
         "Corporate bond yields",

@@ -8,7 +8,7 @@ import pytest
 from benchmark.questions import QUESTIONS
 from unitedstats.bls.search import named_occupations
 from unitedstats.census.constants import STATE_FIPS
-from unitedstats.census.questions import PARTNERS
+from unitedstats.census.questions import PARTNERS, counties
 from unitedstats.planner import spanish
 from unitedstats.planner.spanish import to_english
 from unitedstats.planner.tools import plan_query
@@ -35,15 +35,20 @@ FIRST_TOPIC = {
         "¿Están bajando los permisos de construcción?",
     ],
     "Construction spending": ["¿De cuánto es el gasto en construcción?"],
-    "Homeownership": ["¿Qué porcentaje de familias tiene casa propia?"],
+    "Homeownership": [
+        "¿Qué porcentaje de familias tiene casa propia?",
+        "¿Cuántas familias tienen casa propia?",
+    ],
     "Producer prices": ["¿Cómo van los precios al productor?"],
     "Poverty": [
         "¿Cuál es la tasa de pobreza?",
+        "¿Cuál es la tasa de pobreza en el condado de Harris?",
         "¿Cuál es la línea de pobreza?",
         "¿Cuántos niños viven en la pobreza?",
     ],
     "Health insurance": [
         "¿Cuánta gente no tiene seguro de salud?",
+        "¿Cuántas personas no tienen seguro de salud?",
         "¿Cuántas personas están sin seguro médico?",
     ],
     "Industrial production": ["¿Está creciendo la producción industrial?"],
@@ -123,8 +128,11 @@ FIRST_TOPIC = {
         "¿Cuál es la definición de alquiler bruto?",
         "¿Cómo se calcula la tasa de desempleo?",
     ],
+    "Education and rent": ["¿Cuántas personas tienen título universitario en Texas?"],
 }
 GAPS = {
+    "Deaths in traffic crashes": "¿Cuántas muertes por accidentes de tránsito hubo?",
+    "Weekly claims": "¿Cuántas personas solicitaron el seguro de desempleo?",
     "Home sales": "¿Cuántas ventas de casas hubo el mes pasado?",
     "Life expectancy": "¿Cuál es la esperanza de vida?",
     "Deportations": "¿Cuántas personas fueron deportadas?",
@@ -336,3 +344,8 @@ def test_a_long_question_does_not_stall_the_server():
     start = time.monotonic()
     to_english("¿ingresos por de la " * 100)
     assert time.monotonic() - start < 2
+
+
+def test_counties_that_share_a_state():
+    read = to_english("¿Qué pobreza hay en los condados de Harris y Dallas, Texas?")
+    assert counties(read) == ["Harris County, Texas", "Dallas County, Texas"]

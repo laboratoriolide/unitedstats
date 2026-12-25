@@ -20,6 +20,7 @@ from unitedstats.bls.catalogue import (
 )
 from unitedstats.bls.occupations import OCCUPATIONS
 from unitedstats.bls.series import SERIES, Series
+from unitedstats.census import questions
 
 MAX_OCCUPATIONS = 6
 # With more places than this, only the main measure of each is returned.
@@ -27,7 +28,7 @@ FEW_PLACES = 3
 
 PLACES = {
     name.lower(): code for code, name in {**STATES, **PUERTO_RICO, **REGIONS}.items()
-} | {"washington dc": "11", "washington, dc": "11", "washington d.c": "11"}
+}
 EVERY_STATE = re.compile(
     r"\b(?:all|by|each|every|which|what|across|among|per)\s+(?:us\s+|u\.s\.\s+)?"
     r"states?\b(?!\s+of\b)"
@@ -221,7 +222,7 @@ def _described(series_ids: list[str]) -> list[Series]:
 
 def turnover_series(text: str) -> Found:
     """Job openings, hires, quits and layoffs, by industry or by state."""
-    text = text.lower()
+    text = questions.only_states(text).lower()
     every_state = bool(EVERY_STATE.search(text))
     text, places = _places(text)
     measures = []
@@ -271,7 +272,7 @@ def turnover_series(text: str) -> Found:
 
 def local_series(text: str) -> Found:
     """Unemployment and the labor force by state. Empty when no state is named."""
-    text = text.lower()
+    text = questions.only_states(text).lower()
     every_state = bool(EVERY_STATE.search(text))
     text, places = _places(text)
     measures = []
@@ -307,6 +308,7 @@ def _wage_ids(codes: list[str], text: str) -> list[str]:
 
 def wage_series(text: str) -> Found:
     """Wages and employment of the occupations a text names outright."""
+    text = questions.only_states(text)
     codes = named_occupations(text)[:MAX_OCCUPATIONS]
     return Found(_described(_wage_ids(codes, text.lower())), [])
 
@@ -320,7 +322,8 @@ STATE_TURNOVER_NOTE = (
 
 def find(query: str) -> Found:
     """Every series that fits the query, closest first."""
-    text = query.lower()
+    named = [city.name for city in questions.cities(query)]
+    text = questions.only_states(query).lower()
     headline = _headline(text)
     if not text.strip():
         return Found(headline, [])
@@ -337,6 +340,8 @@ def find(query: str) -> Found:
     if turnover.series and not asks_wages:
         codes = []
     notes = turnover.notes + local.notes
+    if named:
+        notes.append(f"None of these is for {'; '.join(named)}: there are no cities.")
     if len(codes) > MAX_OCCUPATIONS:
         others = [f"{c} {OCCUPATIONS[c]}" for c in codes[MAX_OCCUPATIONS:][:20]]
         notes.append("More occupations fit: " + "; ".join(others) + ".")

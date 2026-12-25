@@ -6,7 +6,10 @@ from pydantic import BaseModel, Field
 class Step(BaseModel):
     tool: str = Field(description="Tool to run with call_tool.")
     purpose: str
-    arguments: dict[str, Any] = Field(description="Pass these to call_tool as given.")
+    arguments: dict[str, Any] = Field(
+        description="Pass these to call_tool as given. Where they are empty and "
+        "`purpose` says so, fill them from the step before."
+    )
 
 
 class TopicMatch(BaseModel):

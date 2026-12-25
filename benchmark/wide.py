@@ -876,7 +876,7 @@ QUESTIONS = (
             Figure(
                 "District of Columbia, third quarter of 2026, % in a year",
                 -4.2,
-                one("change_year", 1, 1, name="District of Columbia"),
+                one("change_year", 1, 1, name="District of Columbia", period="2026-Q3"),
                 revised_on=date(2027, 2, 23),
             ),
         ),
