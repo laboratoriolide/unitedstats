@@ -109,6 +109,8 @@ async def figures() -> None:
     expect("All awards, fiscal 2025", everything.total, 5_316_393_877_248, 0.01)
     parts = sum(getattr(everything, kind) for kind in KINDS)
     expect("  sum of the types", parts, everything.total, 1e-9)
+    # The ranking filters by the code of each action. The yearly totals sort them in
+    # another way, which client.TWO_SORTINGS explains, so compare the same codes.
     for kind in WORDS:
         ranked = await tools.usaspending_rank_awards("agency", 2025, award_type=kind)
         request = resolve_spending(
