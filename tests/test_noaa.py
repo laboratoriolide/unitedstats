@@ -239,8 +239,14 @@ def test_archive_reads_a_copy():
     assert file.read(content, "Paris") is None and file.read(content, "OH") is None
 
 
-def check(series_id, value, period, question="In 2026?"):
-    figure = CitedFigure(source="noaa", series_id=series_id, value=value, period=period)
+def check(series_id, value, period, question="In 2026?", geography=None):
+    figure = CitedFigure(
+        source="noaa",
+        series_id=series_id,
+        value=value,
+        period=period,
+        geography=geography,
+    )
     return asyncio.run(check_answer(question, [figure]))
 
 
@@ -252,6 +258,10 @@ def test_check_answer():
         ("average_temperature/month/Harris County, Texas", "69.7"),
     ]:
         assert check(series_id, value, "2026-11").confirmed == [0]
+    region = check(
+        "average_temperature/month/Southwest region", "1", "2026-11", geography="Texas"
+    )
+    assert "geography" in [p.check for p in region.problems]
     wrong = check("average_temperature/month/Texas", "57.2", "2026-11")
     assert wrong.problems[0].check == "value" and "64.7" in wrong.problems[0].problem
     for series_id in (
