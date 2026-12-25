@@ -121,6 +121,10 @@ FIRST_TOPIC = {
         "¿Cuáles son las principales causas de muerte?",
     ],
     "Infant and maternal": ["¿Cuál es la mortalidad infantil?"],
+    "Life expectancy": [
+        "¿Cuál es la esperanza de vida?",
+        "¿Cuántos años viven las mujeres en Texas?",
+    ],
     "Green cards": ["¿Cuántos ecuatorianos recibieron la tarjeta verde?"],
     "Border encounters": ["¿Cuántos encuentros hubo en la frontera sur en 2026?"],
     "Disasters": ["¿Cuánto pagó FEMA en Florida por huracanes en 2022?"],
@@ -148,7 +152,6 @@ GAPS = {
     "Weekly claims": "¿Cuántas personas solicitaron el seguro de desempleo?",
     "Recessions": "¿Está la economía en recesión?",
     "Home sales": "¿Cuántas ventas de casas hubo el mes pasado?",
-    "Life expectancy": "¿Cuál es la esperanza de vida?",
     "Deportations": "¿Cuántas personas fueron deportadas?",
     "Minimum wage": "¿Cuál es el salario mínimo?",
     "GDP": "¿Cuánto creció el PIB?",

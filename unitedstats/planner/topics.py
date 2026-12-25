@@ -21,6 +21,7 @@ from unitedstats.bls.catalogue import (
 from unitedstats.bls.constants import V1
 from unitedstats.bls.series import BY_ID
 from unitedstats.calc.adjust import LATEST, MAX_PERIODS
+from unitedstats.cdc.life import FIRST_NATION, FIRST_STATES, LAST_NATION, LAST_STATES
 from unitedstats.census import questions
 from unitedstats.census.acs import MAX_OBSERVATIONS
 from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR, STATE_FIPS
@@ -116,6 +117,8 @@ DEATH_RATES = Source("cdc_get_death_rates", 2019)
 STATE_DEATH_RATES = Source("cdc_get_state_death_rates", 2023, 2025)
 FARM_FINANCES = Source("ers_get_farm_finances", 1910)
 FOOD_SECURITY = Source("ers_get_food_security", 2001, 2024)
+LIFE = Source("cdc_get_life_expectancy", FIRST_NATION, LAST_NATION)
+STATE_LIFE = Source("cdc_get_state_life_expectancy", FIRST_STATES, LAST_STATES)
 LEADING_CAUSES = Source("cdc_get_leading_causes", 1999, 2017)
 INFANT_RATES = Source("cdc_get_infant_maternal_mortality", 2019)
 FOOD_PRICES = Source("ers_get_food_prices", 1974)
@@ -1409,6 +1412,41 @@ def _infant_maternal(question: str) -> tuple[PlanStep, ...]:
             note,
         )
         for kind in ("infant", "maternal")
+    )
+
+
+def _life_expectancy(question: str) -> tuple[PlanStep, ...]:
+    states = questions.states_alone(question)
+    words = r"\b(?:wom[ae]n|m[ae]n|males?|females?|sex|sexes|gender)\b"
+    sexes = ["Both sexes", "Male", "Female"]
+    by_sex = {"sexes": sexes} if re.search(words, question.lower()) else {}
+    when, note = LIFE.dates(question, "year")
+    nation = PlanStep(
+        "cdc_get_life_expectancy",
+        "Life expectancy at birth for the nation, by year: both sexes, men and women",
+        when,
+        note,
+    )
+    when, note = STATE_LIFE.dates(question, "year")
+    by_state = PlanStep(
+        "cdc_get_state_life_expectancy",
+        "Life expectancy at birth by state, from highest to lowest. `states` takes full "
+        "state names, and without it every state comes",
+        # Every state when it asks which one leads, so that all are compared.
+        ({"states": states} if states and not _asks_for_a_state(question) else {})
+        | by_sex
+        | when,
+        note,
+    )
+    if states or _asks_for_a_state(question):
+        return (by_state, nation)
+    return (nation, by_state)
+
+
+def _asks_for_a_state(question: str) -> bool:
+    by_state = r"\b(?:by|each|every|per|across|between|among) (?:the )?states?\b"
+    return questions.asks_which(question, "state") or bool(
+        re.search(by_state, question.lower())
     )
 
 
@@ -2743,6 +2781,24 @@ TOPICS = (
         _infant_maternal,
     ),
     Topic(
+        "Life expectancy",
+        ("life expectancy",),
+        (),
+        (
+            (
+                "Life expectancy at birth describes the death rates of one year. Do not "
+                "present it as how long someone alive today will live."
+            ),
+            (
+                "This server has it at birth only, for the nation and the states, by "
+                "sex. If the question asks for another age, a race, a county or another "
+                "country, say that it is missing."
+            ),
+        ),
+        _life_expectancy,
+        asks=said(wording.HOW_LONG_WE_LIVE),
+    ),
+    Topic(
         "Green cards and naturalizations",
         (
             "green card",
@@ -3175,13 +3231,6 @@ NOT_COVERED = (
         ("home sale", "house sale", "homes sold", "houses sold"),
         "Census Bureau (new homes) and National Association of Realtors (existing)",
         "https://www.census.gov/construction/nrs/",
-    ),
-    Gap(
-        "Life expectancy",
-        ("life expectancy",),
-        "National Center for Health Statistics (CDC)",
-        "https://www.cdc.gov/nchs/",
-        asks=said(wording.HOW_LONG_WE_LIVE),
     ),
     Gap(
         "Deaths in traffic crashes",

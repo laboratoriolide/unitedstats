@@ -224,6 +224,8 @@ NEWEST = [
     ("cdc", "infant-mortality/Infant mortality"),
     ("cdc", "state-death-rate/Heart disease/Ohio"),
     ("cdc", "final-death-rate/Cancer/Texas"),
+    ("cdc", "life-expectancy/United States/Female"),
+    ("cdc", "life-expectancy/Texas"),
     ("dhs", "naturalizations/Ecuador"),
     ("dhs", "green-card-class/Diversity/Ecuador"),
     ("dhs", "encounters/southwest/Ecuador"),

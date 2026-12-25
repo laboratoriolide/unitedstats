@@ -1,6 +1,7 @@
 """How a plan reads the places and years of a question."""
 
 import asyncio
+import contextlib
 
 import httpx
 import pytest
@@ -387,6 +388,10 @@ class Sent(BaseException):
     """The tool accepted its arguments and went on to the network."""
 
 
+# The newest years come from copies, so a planned call may download nothing.
+COPIED = {"cdc_get_life_expectancy", "cdc_get_state_life_expectancy"}
+
+
 def assert_accepted(asked, monkeypatch):
     async def send(*_, **__):
         raise Sent
@@ -404,6 +409,10 @@ def assert_accepted(asked, monkeypatch):
     async def run():
         for step in steps.values():
             tool = await mcp.get_tool(step.tool)
+            if step.tool in COPIED:
+                with contextlib.suppress(Sent):
+                    await tool.run(step.arguments)
+                continue
             with pytest.raises(BaseException) as caught:
                 await tool.run(step.arguments)
             assert "Sent" in repr(caught.value), (step, caught.value)
