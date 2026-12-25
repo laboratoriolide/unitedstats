@@ -204,7 +204,7 @@ def test_planned_call(question, tool, arguments):
     [
         ("Disasters in Oklahoma City", "not for Oklahoma City"),
         ("Federal grants in Richmond, VA", "not for Richmond, Virginia"),
-        ("Unemployment in Cook County, Illinois", "not for Cook County, Illinois"),
+        ("House prices in Cook County, Illinois", "not for Cook County, Illinois"),
         ("What did Georgia export to China?", "names Georgia, but"),
         ("Green cards in Georgia in 2023", "names Georgia, but"),
         ("What is the unemployment rate in Canada?", "not for Canada"),

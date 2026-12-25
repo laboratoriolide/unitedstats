@@ -3,7 +3,7 @@
 - Job openings and turnover (JOLTS):   JT S 000000 00 00000 00 JO L
   adjustment, industry, state or region, area, size class, measure, level or rate
 - Local area unemployment (LAUS):      LA S ST4800000000000 03
-  adjustment, area, measure
+  adjustment, area, measure. A county is CN4820100000000 and is never adjusted
 - Wages by occupation (OEWS):          OE U S 4800000 000000 291141 13
   adjustment, area type, area, industry, occupation, measure
 - Jobs and wages by county (QCEW):    EN U 48201 1 0 5 1013
@@ -182,6 +182,8 @@ SECTORS = {
 COUNTY_JOBS_ID = re.compile(r"ENU(US000|\d{5})([1-5])0(\d{3,5})")
 TURNOVER_ID = re.compile(r"JT([SU])(\d{6})(\d\d|MW|NE|SO|WE)0000000([A-Z]{2})([LR])")
 LOCAL_ID = re.compile(r"LA([SU])ST(\d\d)0{11}(\d\d)")
+# Counties have no participation rate and no employment-population ratio.
+COUNTY_LOCAL_ID = re.compile(r"LAUCN(\d{5})0{8}(0[3-6])")
 WAGES_ID = re.compile(r"OEU(?:N00|S(\d\d))0{11}(\d{6})(\d\d)")
 
 
@@ -194,6 +196,13 @@ def turnover_id(
 
 def local_id(measure: str, state: str) -> str:
     return f"LASST{state}{'0' * 11}{measure}"
+
+
+def county_local_id(measure: str, area: str) -> str:
+    """`area` is five digits: a county, or a state followed by 000."""
+    if area[2:] == "000":
+        return f"LAUST{area[:2]}{'0' * 11}{measure}"
+    return f"LAUCN{area}{'0' * 8}{measure}"
 
 
 def wages_id(measure: str, occupation: str, state: str | None = None) -> str:
@@ -214,6 +223,12 @@ def area_name(area: str) -> str | None:
     if state is None or area[2:] == "000" or area == "11001":
         return state
     return f"{COUNTIES[area]}, {state}" if area in COUNTIES else None
+
+
+def county_of(series_id: str) -> str | None:
+    """The place of a series on jobs, wages or unemployment by county."""
+    match = COUNTY_JOBS_ID.fullmatch(series_id) or COUNTY_LOCAL_ID.fullmatch(series_id)
+    return area_name(match[1]) if match else None
 
 
 def _county_jobs(series_id: str) -> Series | None:
@@ -247,6 +262,21 @@ def _turnover(series_id: str) -> Series | None:
         adjustment == "S",
         "",
     )
+
+
+def former_connecticut_county(area: str) -> bool:
+    """Its codes end below 100, and those of the planning regions do not."""
+    return area.startswith("090")
+
+
+def _county_local(series_id: str) -> Series | None:
+    match = COUNTY_LOCAL_ID.fullmatch(series_id)
+    name = area_name(match[1]) if match else None
+    # The other programs have the former counties of Connecticut, and this one does not.
+    if match is None or name is None or former_connecticut_county(match[1]):
+        return None
+    label, units = LOCAL[match[2]]
+    return Series(series_id, f"{label}, {name}", units, "monthly", False, "")
 
 
 def _local(series_id: str) -> Series | None:
@@ -290,6 +320,7 @@ def describe(series_id: str) -> Series | None:
         BY_ID.get(series_id)
         or _turnover(series_id)
         or _local(series_id)
+        or _county_local(series_id)
         or _wages(series_id)
         or _county_jobs(series_id)
     )

@@ -8,7 +8,7 @@ import re
 from typing import Any, NamedTuple
 
 from unitedstats.bls import search
-from unitedstats.bls.catalogue import COUNTY_JOBS_ID, describe
+from unitedstats.bls.catalogue import county_of, describe
 from unitedstats.census import questions
 from unitedstats.planner.topics import PlanStep, Topic
 
@@ -56,7 +56,7 @@ def _series_ids(planned: Planned) -> set[str]:
 
 
 def _has_county_series(planned: Planned) -> bool:
-    return any(COUNTY_JOBS_ID.fullmatch(name) for name in _series_ids(planned))
+    return any(county_of(name) for name in _series_ids(planned))
 
 
 def _gives(planned: Planned, place: Place) -> bool:
@@ -162,15 +162,14 @@ def county_notes(question: str, plan: list[Planned]) -> list[str]:
         return []
     labels = "; ".join(planned.topic.label for planned in national)
     found = search.county_series(question)
-    if found.series:
-        return []
-    reasons = list(found.notes)
+    # With series, their own steps carry the notes.
+    reasons = [] if found.series else list(found.notes)
     if not reasons and not questions.counties(question):
         return []
     return [
         *reasons,
         (
-            f"So the steps of {labels} are not for the counties of the question. Say so, "
+            f"The steps of {labels} are not for the counties of the question. Say so, "
             "and do not give the figure of the state or of the country in their place."
         ),
     ]

@@ -72,7 +72,7 @@ def test_describe(series_id, title, units, adjusted):
 @pytest.mark.parametrize(
     "series_id",
     [
-        "LAUCN281070000000003",  # a county
+        "LAUMT482642000000003",  # a metropolitan area
         "JTS000000990000000JOL",  # no such state
         "OEUN000000000000099999901",  # no such occupation
         "OEUM000040000000000000001",  # a metropolitan area

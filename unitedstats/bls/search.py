@@ -314,12 +314,25 @@ def wage_series(text: str) -> Found:
     return Found(_described(_wage_ids(codes, text.lower())), [])
 
 
-def county_series(text: str) -> Found:
+def county_jobs_series(text: str) -> Found:
     """Jobs, wages and establishments of the counties a text names."""
     # The "Cook" in "Cook County" is no occupation.
     occupation = bool(named_occupations(county_search.without_places(text)))
-    ids, notes = county_search.find(text, occupation=occupation)
+    ids, notes = county_search.find_jobs(text, occupation=occupation)
     return Found(_described(ids), notes)
+
+
+def county_unemployment_series(text: str) -> Found:
+    """Unemployment and the labor force of the counties a text names."""
+    ids, notes = county_search.find_unemployment(text)
+    return Found(_described(ids), notes)
+
+
+def county_series(text: str) -> Found:
+    """All that BLS has here on the counties a text names."""
+    people, jobs = county_unemployment_series(text), county_jobs_series(text)
+    notes = list(dict.fromkeys(people.notes + jobs.notes))
+    return Found(people.series + jobs.series, notes)
 
 
 # Live replies of 2026-12-23: regions reach 2026-10, states 2025-12.

@@ -1,6 +1,7 @@
-"""Finds the jobs and wages of the counties that a text names.
+"""Finds the jobs, wages and unemployment of the counties that a text names.
 
-The figures are those of the Quarterly Census of Employment and Wages (QCEW).
+Jobs and wages are those of the Quarterly Census of Employment and Wages (QCEW), and
+unemployment that of the Local Area Unemployment Statistics (LAUS).
 """
 
 import re
@@ -19,6 +20,8 @@ from unitedstats.bls.catalogue import (
     WEEKLY_WAGE,
     area_name,
     county_jobs_id,
+    county_local_id,
+    former_connecticut_county,
 )
 from unitedstats.bls.counties import COUNTIES
 from unitedstats.census import questions
@@ -84,10 +87,20 @@ EVERY_INDUSTRY = re.compile(
     r"\b(?:(?:by|each|every|which|what|biggest|largest|main|top) (?:\w+ )?"
     r"(?:industry|industries|sectors?))\b"
 )
-# What the QCEW does not have.
-OTHER_SUBJECT = re.compile(
-    r"\b(?:un(?:der)?employment|unemployed|jobless\w*|labou?r force|participation)\b"
+# What neither program has for counties. "Unemployment benefits" are no survey figure.
+NOT_BY_COUNTY = re.compile(
+    r"\b(?:(?:labou?r force )?participation(?: rates?)?|underemploy\w*"
+    r"|employment[- ](?:to[- ])?population(?: ratio)?"
+    r"|(?:unemployment|jobless) (?:insurance|benefits?|claims?|checks?))\b"
 )
+# In LAUS. The nation has only the rate here, from its own survey.
+UNEMPLOYMENT = {
+    "03": r"unemployment(?: rates?)?|jobless(?:ness)?(?: rates?)?",
+    "04": r"unemployed(?: people| persons| workers?| residents)?",
+    "05": r"employed residents|residents (?:employed|with (?:a )?jobs?|who work)",
+    "06": r"labou?r force",
+}
+NATIONAL_RATE = "LNU04000000"
 
 # What a county may be compared with.
 ITS_STATE = re.compile(
@@ -105,9 +118,26 @@ COVERAGE_NOTE = (
     "release can differ, because BLS corrects them for employers that changed county."
 )
 RANKING_NOTE = (
-    "This server cannot rank the counties by jobs or wages: BLS gives up to 25 series per "
-    "call. Ask for counties by name, or point to the BLS table of the largest counties, "
-    "https://www.bls.gov/news.release/cewqtr.t01.htm."
+    "This server cannot rank the counties: BLS gives up to 25 series per call. Ask for "
+    "counties by name, or point to the tables of BLS, "
+)
+JOBS_TABLE = "https://www.bls.gov/news.release/cewqtr.t01.htm for the largest counties."
+UNEMPLOYMENT_TABLES = "https://www.bls.gov/lau/."
+RESIDENCE_NOTE = (
+    "County unemployment is from the Local Area Unemployment Statistics: people by where "
+    "they live, not where the jobs are. It is not seasonally adjusted, so compare a month "
+    "with the same one of another year. The newest month is preliminary, and October 2025 "
+    "has no figure."
+)
+NO_PARTICIPATION_NOTE = (
+    "For counties BLS has the unemployment rate, the unemployed, the employed and the "
+    "labor force. It has no participation rate, no employment-population ratio and no "
+    "underemployment. Claims for "
+    "unemployment benefits come from the Department of Labor."
+)
+CONNECTICUT_REGIONS_NOTE = (
+    "BLS gives the unemployment of Connecticut by planning region, not by county. Name "
+    "the region, as in 'Capitol Planning Region, Connecticut'."
 )
 CONNECTICUT_NOTE = (
     "BLS has Connecticut's eight counties up to 2023, and its nine planning regions from "
@@ -222,32 +252,81 @@ def without_places(text: str) -> str:
     return text.lower()
 
 
-def find(text: str, *, occupation: bool) -> tuple[list[str], list[str]]:
-    """Series IDs of the counties a text names, and what to know about them.
+def _unclear_note(names: list[str]) -> list[str]:
+    if not names:
+        return []
+    return [
+        (
+            f"No single county fits {', '.join(names)}. Write it with its state, as in "
+            "'Harris County, Texas'."
+        )
+    ]
+
+
+def _asks_to_rank(text: str) -> bool:
+    return questions.asks_which(text, "county") or questions.names_level(text, "county")
+
+
+def _unemployment_measures(subject: str) -> tuple[list[str], str]:
+    """The measures a text asks for, and the text without them."""
+    found = []
+    subject = NOT_BY_COUNTY.sub(" ", subject)
+    for measure, words in UNEMPLOYMENT.items():
+        subject, hits = re.subn(rf"\b(?:{words})\b", " ", subject)
+        if hits:
+            found.append(measure)
+    return found, subject
+
+
+def find_unemployment(text: str) -> tuple[list[str], list[str]]:
+    """Series IDs on the unemployment of the counties a text names, and notes."""
+    codes, unclear = named_counties(text)
+    subject = without_places(text)
+    missing = [NO_PARTICIPATION_NOTE] if NOT_BY_COUNTY.search(subject) else []
+    measures, _ = _unemployment_measures(subject)
+    if not codes and not unclear:
+        if not _asks_to_rank(text) or not (measures or missing):
+            return [], []
+        return [], missing or [RANKING_NOTE + UNEMPLOYMENT_TABLES]
+    if not measures:
+        return [], missing
+    kept = [code for code in codes if not former_connecticut_county(code)]
+    notes = ([RESIDENCE_NOTE] if kept else []) + missing + _unclear_note(unclear)
+    if kept != codes:
+        notes.append(CONNECTICUT_REGIONS_NOTE)
+    if not kept:
+        return [], notes
+    areas = [*kept[:MAX_COUNTIES], *_wider_areas(text, subject, kept)]
+    ids = [
+        county_local_id(measure, area)
+        for area in areas
+        for measure in measures
+        if area != "US000"
+    ]
+    if "US000" in areas and "03" in measures:
+        ids.append(NATIONAL_RATE)
+    return ids, notes
+
+
+def find_jobs(text: str, *, occupation: bool) -> tuple[list[str], list[str]]:
+    """Series IDs on the jobs and wages of the counties a text names, and notes.
 
     `occupation`: the text names one, whose pay the QCEW does not have.
     """
     codes, unclear = named_counties(text)
-    subject = without_places(text)
-    if OTHER_SUBJECT.search(subject):
-        return [], []
+    whole = without_places(text)
+    of_people, subject = _unemployment_measures(whole)
     measures = _measures(subject)
+    if not measures and (of_people or NOT_BY_COUNTY.search(whole)):
+        return [], []
     if not codes and not unclear:
-        ranks = measures and (
-            questions.asks_which(text, "county")
-            or questions.names_level(text, "county")
-        )
-        return [], [RANKING_NOTE] if ranks else []
+        ranks = measures and _asks_to_rank(text)
+        return [], [RANKING_NOTE + JOBS_TABLE] if ranks else []
     if occupation:
         measures = [m for m in measures if m not in (WEEKLY_WAGE, ANNUAL_PAY)]
         if not measures:
             return [], [OCCUPATION_NOTE]
-    notes = [COVERAGE_NOTE] if codes else []
-    if unclear:
-        notes.append(
-            f"No single county fits {', '.join(unclear)}. Write it with its state, as in "
-            "'Harris County, Texas'."
-        )
+    notes = ([COVERAGE_NOTE] if codes else []) + _unclear_note(unclear)
     if any(code.startswith("09") for code in codes):
         notes.append(CONNECTICUT_NOTE)
     sectors, wider = _sectors(subject)
