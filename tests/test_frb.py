@@ -107,6 +107,7 @@ def test_titles_units_and_periods():
 def test_values_citation_and_cache(downloads):
     result = get(["ip.b50001.s", "DTCTL.M"], 2026, 2026)
     production, credit = result.series
+    assert "newest months are preliminary" in result.warnings[-1]
     assert [(o.period, o.value) for o in production.observations] == [
         ("2026-11", 102.2902)
     ]

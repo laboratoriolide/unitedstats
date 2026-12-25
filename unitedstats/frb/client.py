@@ -20,6 +20,15 @@ from unitedstats.frb.schemas import (
     SeriesInfo,
 )
 
+# G.17: "subject to revision in each of the subsequent five months"
+# (federalreserve.gov/releases/g17/IpNotes.htm). G.19: its performance evaluation of
+# December 2025. Both read 2026-12-25. The files do not mark which values are new.
+REVISIONS = (
+    "The newest months are preliminary. The Board revises each month of G.17 in the "
+    "next five releases and G.19 regularly, and at times both further back. Give the "
+    "date of the release with a recent figure."
+)
+
 
 class Loaded(NamedTuple):
     series: dict[str, Series]
@@ -174,7 +183,7 @@ async def get_series(
         )
     return DataResult(
         series=result,
-        warnings=warnings,
+        warnings=[*warnings, REVISIONS],
         provenance=Provenance(
             source="federal-reserve-board-releases",
             url=" ".join(RELEASES[release].url for release in releases),
