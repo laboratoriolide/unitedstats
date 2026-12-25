@@ -40,6 +40,7 @@ from unitedstats.irs.constants import (
     MIGRATION_KNOWN_YEAR,
     STATES,
 )
+from unitedstats.nces.constants import SCALES, Grade, Subject
 from unitedstats.phillyfed.constants import MAX_MONTHS as MAX_REVISED_MONTHS
 from unitedstats.phillyfed.constants import MAX_QUARTERS as MAX_REVISED_QUARTERS
 from unitedstats.planner import wording
@@ -127,6 +128,7 @@ INFANT_RATES = Source("cdc_get_infant_maternal_mortality", 2019)
 FOOD_PRICES = Source("ers_get_food_prices", 1974)
 SNAP = Source("fna_get_snap", 1989)
 SNAP_COSTS = Source("fna_get_snap_costs", 1969)
+TEST_SCORES = Source("nces_get_test_scores", 1990)
 HOUSE_PRICES = Source("fhfa_get_house_prices", 1991)
 DEBT = Source("treasury_get_debt", 1789)
 BUDGET = Source("treasury_get_budget", 2014)
@@ -1160,6 +1162,83 @@ def _snap(question: str) -> tuple[PlanStep, ...]:
         note,
     )
     return (costs,) if early else (costs, people)
+
+
+def _test_years(question: str, tests: list[int]) -> tuple[dict[str, Any], str]:
+    """The years asked for, moved to years that had a test."""
+    when, note = TEST_SCORES.span(question)
+    if not when and re.search(wording.PANDEMIC, question.lower()):
+        return {"start_year": 2019}, "2019 was the last test before the pandemic."
+    if not when:
+        return {}, note
+    listed = f"The tests were in {', '.join(map(str, tests[-8:]))}"
+    first, last = when["start_year"], when.get("end_year")
+    if first > tests[-1]:
+        return {}, (
+            f"{listed}, as far as this plan knows. Without a year the call gives the "
+            "newest: say which year it is."
+        )
+    moved = {"start_year": max(y for y in tests if y <= max(first, tests[0]))}
+    if last is not None:
+        moved["end_year"] = max(y for y in tests if y <= max(last, tests[0]))
+    if moved != when:
+        note = f"{listed}, so this takes the last one before: say so. {note}".strip()
+    return moved, note
+
+
+def _test_scores(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    subjects: list[Subject] = []
+    if re.search(r"\bmath", text):
+        subjects.append("mathematics")
+    if re.search(r"\b(?:read(?:ing|ers?)?|literacy)\b", text):
+        subjects.append("reading")
+    grades: list[Grade] = []
+    if re.search(wording.FOURTH_GRADE, text):
+        grades.append(4)
+    if re.search(wording.EIGHTH_GRADE, text):
+        grades.append(8)
+    states = questions.states(question)
+    ranked = not states and (
+        questions.asks_which(question, "state") or questions.asks_each_state(question)
+    )
+    if re.search(wording.TWELFTH_GRADE, text) and not (states or ranked):
+        grades.append(12)
+    level = {}
+    if "below basic" in text:
+        level = {"measure": "below_basic"}
+    elif re.search(r"\bproficien", text):
+        level = {"measure": "at_or_above_proficient"}
+    steps = []
+    for subject in subjects or ["reading", "mathematics"]:
+        for grade in grades or [4, 8]:
+            tests = sorted({int(s[:4]) for s in SCALES[subject, grade].samples})
+            when, note = _test_years(question, tests)
+            what: dict[str, Any] = {"subject": subject, "grade": grade} | level
+            first, last = when.get("start_year"), when.get("end_year")
+            if ranked or (states and re.search(wording.SETS_AGAINST, text)):
+                if last or first == tests[-1]:
+                    what["year"] = last or first
+                if first and first not in (last, tests[-1]):
+                    what["change_since"] = first
+                if len(states) > 1:
+                    what["compare_with"] = states[0]
+                purpose = (
+                    f"Every state's {subject} scores in grade {grade}, and which are "
+                    "significantly higher or lower"
+                )
+                steps.append(PlanStep("nces_compare_states", purpose, what, note))
+                continue
+            what |= {"places": states[:5]} if states else {}
+            what |= when
+            if first and first not in (last, tests[-1]):
+                what["compare_year"] = first
+            purpose = (
+                f"Scores in {subject}, grade {grade}, and whether their change is "
+                "significant"
+            )
+            steps.append(PlanStep("nces_get_test_scores", purpose, what, note))
+    return tuple(steps)
 
 
 def _climate(question: str) -> tuple[PlanStep, ...]:
@@ -3247,6 +3326,37 @@ TOPICS = (
         takes=("state",),
     ),
     Topic(
+        "School test scores in reading and mathematics",
+        (
+            "test score",
+            "math score",
+            "reading score",
+            "naep",
+            "nation's report card",
+            "student achievement",
+            "learning loss",
+        ),
+        (),
+        (
+            (
+                "These are samples of students: say that scores rose, fell or differ "
+                "only where `verdict` says higher or lower."
+            ),
+            (
+                "Each subject and grade has its own scale. Do not compare reading with "
+                "mathematics, or one grade with another."
+            ),
+            (
+                "NAEP Proficient is a high standard. It does not mean being at grade "
+                "level."
+            ),
+        ),
+        build=_test_scores,
+        asks=said(wording.HOW_STUDENTS_DO),
+        unless=wording.OTHER_SCORES,
+        takes=("state",),
+    ),
+    Topic(
         "Temperature and precipitation",
         (
             "temperature",
@@ -3443,10 +3553,11 @@ NOT_COVERED = (
         "https://bjs.ojp.gov/",
     ),
     Gap(
-        "Schools: enrollment, test scores and graduation rates",
-        ("test score", "enrollment", "enrolled", "graduation rate", "american student"),
+        "Schools: enrollment, graduation rates and other tests (SAT, ACT, PISA)",
+        ("enrollment", "enrolled", "graduation rate", "sat score", "act score", "pisa"),
         "National Center for Education Statistics",
         "https://nces.ed.gov/",
+        asks=said(wording.HOW_MANY_STUDENTS),
     ),
     Gap(
         "Weather forecasts, daily or city weather, and snowfall",

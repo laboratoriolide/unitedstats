@@ -246,6 +246,9 @@ NEWEST = [
     ("fna", "snap/benefits/United States"),
     ("fna", "snap/benefit_per_person/Guam"),
     ("fna", "snap-costs/total_costs"),
+    ("nces", "scores/reading/4/average_score/Texas"),
+    ("nces", "scores/mathematics/8/at_or_above_proficient/United States"),
+    ("nces", "change/reading/4/average_score/2019/Texas"),
 ]
 
 

@@ -38,6 +38,7 @@ from unitedstats.fna import tools as fna
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
+from unitedstats.nces import tools as nces
 from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.phillyfed import tools as phillyfed
@@ -74,8 +75,9 @@ mcp = FastMCP(
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
         "contracts, grants and other awards), NOAA (temperature and "
         "precipitation), the USDA Economic Research Service (food prices, farm "
-        "income, food insecurity) and the USDA Food and Nutrition Administration "
-        "(SNAP, or food stamps). Start with "
+        "income, food insecurity), the USDA Food and Nutrition Administration "
+        "(SNAP, or food stamps) and the National Center for Education Statistics "
+        "(school test scores). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -166,6 +168,8 @@ for function in (
     ers.ers_get_food_security,
     fna.fna_get_snap,
     fna.fna_get_snap_costs,
+    nces.nces_get_test_scores,
+    nces.nces_compare_states,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
     phillyfed.phillyfed_get_payroll_revisions,

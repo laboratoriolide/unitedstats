@@ -121,11 +121,21 @@ FIRST = (
         ("irs_get_state_income",),
         ("Connecticut", "2021"),
     ),
+    Fresh(
+        "Which states have the best schools?",
+        ("nces_compare_states",),
+        ("reading", "4"),
+    ),
     Fresh("How much do Iowa farmers earn?", ("ers_get_farm_finances",), ("Iowa",)),
     Fresh("Which crimes are most common in the US?"),
     Fresh("¿Cuánto subió el alquiler en el último año?", BLS, ("SEHA|SAH",)),
     Fresh("¿Qué condado de Texas es el más pobre?", COUNTY, ("Texas",)),
     Fresh("¿Cuántas personas reciben cupones de alimentos?", ("fna_get_snap",)),
+    Fresh(
+        "¿Cómo van los estudiantes de cuarto grado en lectura?",
+        ("nces_get_test_scores",),
+        ("reading", "4"),
+    ),
     Fresh(
         "¿Cuántos años vive en promedio una persona en Hawái?",
         ("cdc_get_state_life_expectancy",),

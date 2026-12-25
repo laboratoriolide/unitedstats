@@ -153,6 +153,8 @@ REQUIRED = {
     "irs_get_migration_flows": {"state": "TX", "years": [2024]},
     "ers_get_food_price_forecasts": {"item": "All food", "year": 2025},
     "ers_get_farm_finances": {"series_ids": ["FIANTFI--P"]},
+    "nces_get_test_scores": {"subject": "reading", "grade": 4},
+    "nces_compare_states": {"subject": "reading", "grade": 4},
     "noaa_get_climate": {"places": ["TX"]},
     "calc_real_values": {
         "source": "bls",

@@ -113,6 +113,8 @@ def test_three_entry_tools():
         ("hungry families", "ers_get_food_security"),
         ("food stamps", "fna_get_snap"),
         ("administrative cost of food stamps", "fna_get_snap_costs"),
+        ("math test scores of students", "nces_get_test_scores"),
+        ("states with the best schools", "nces_compare_states"),
     ],
 )
 def test_search_finds_tools(query, expected):

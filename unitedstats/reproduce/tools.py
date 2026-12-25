@@ -29,6 +29,7 @@ from unitedstats.fhfa import scripts as fhfa
 from unitedstats.fna import scripts as fna
 from unitedstats.frb import scripts as frb
 from unitedstats.irs import scripts as irs
+from unitedstats.nces import scripts as nces
 from unitedstats.noaa import scripts as noaa
 from unitedstats.nyfed import scripts as nyfed
 from unitedstats.phillyfed import scripts as phillyfed
@@ -88,6 +89,8 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "ers_get_food_security": ers.security_scripts,
     "fna_get_snap": fna.snap_scripts,
     "fna_get_snap_costs": fna.cost_scripts,
+    "nces_get_test_scores": nces.scores_scripts,
+    "nces_compare_states": nces.states_scripts,
     "noaa_get_climate": noaa.climate_scripts,
     "noaa_rank_places": noaa.ranking_scripts,
     "phillyfed_get_payroll_revisions": phillyfed.revisions_scripts,
