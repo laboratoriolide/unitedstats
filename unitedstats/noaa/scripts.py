@@ -10,6 +10,7 @@ from typing import Any
 
 from pydantic import ConfigDict, validate_call
 
+from unitedstats.archive.pins import Pins
 from unitedstats.census.constants import STATE_FIPS
 from unitedstats.core.errors import InvalidInput
 from unitedstats.noaa import client, constants, places
@@ -17,7 +18,8 @@ from unitedstats.noaa.client import COMPUTED, Months, Order, RankBy
 from unitedstats.noaa.constants import MEASURES, STATES, Level, MeasureName, Span
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
-STRICT = ConfigDict(extra="forbid")
+# Pins is a class of our own, so a caller cannot send one.
+STRICT = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
 
 PYTHON = """\
 {header}
@@ -37,7 +39,7 @@ CODES = {codes}
 
 def download(name):
     request = urllib.request.Request(
-        f"{{URL}}/{{name}}", headers={{"User-Agent": "unitedstats-script"}}
+        {python_address}, headers={{"User-Agent": "unitedstats-script"}}
     )
     with urllib.request.urlopen(request, timeout=300) as response:
         return response.read()
@@ -47,7 +49,7 @@ def download(name):
 
 folder = Path("data/raw")
 folder.mkdir(parents=True, exist_ok=True)
-date = download("procdate.txt").decode().strip()
+date = {python_date}
 rows = []
 for kind, width in WIDTHS.items():
     path = folder / f"climdiv-{{FILE}}{{kind}}-v1.0.0-{{date}}"
@@ -136,7 +138,7 @@ widths <- {widths_r}
 codes <- {codes_r}
 
 download <- function(name, path = NULL) {{
-  request(paste0(url, "/", name)) |>
+  request({r_address}) |>
     req_user_agent("unitedstats-script") |>
     req_perform(path = path)
 }}
@@ -144,7 +146,7 @@ download <- function(name, path = NULL) {{
 # 1. Fetch, keeping the files as published ----
 
 dir.create("data/raw", recursive = TRUE, showWarnings = FALSE)
-date <- trimws(rawToChar(resp_body_raw(download("procdate.txt"))))
+date <- {r_date}
 read_months <- function(kind) {{
   name <- sprintf("climdiv-%s%s-v1.0.0-%s", file, kind, date)
   path <- file.path("data/raw", name)
@@ -276,6 +278,32 @@ def _wrapped(values: list[str], indent: str = "    ") -> str:
     return ",\n".join(lines)
 
 
+def _access(
+    measure: MeasureName, kinds: dict[str, int], pins: Pins | None
+) -> dict[str, str]:
+    """The parts of the scripts that depend on where the files are."""
+    if pins is None:
+        return {
+            "url": constants.FILES,
+            "python_address": 'f"{URL}/{name}"',
+            "python_date": 'download("procdate.txt").decode().strip()',
+            "r_address": 'paste0(url, "/", name)',
+            "r_date": 'trimws(rawToChar(resp_body_raw(download("procdate.txt"))))',
+        }
+    if "cy" in kinds:
+        raise InvalidInput("No dated copies are kept of NOAA's county figures.")
+    name = measure.replace("_", " ")
+    copy = pins.url(f"noaa-state-{measure.replace('_', '-')}", f"NOAA's {name}")
+    date = f'"copy-{copy.rsplit("-", 1)[1].partition("T")[0]}"'
+    return {
+        "url": copy,
+        "python_address": "URL",
+        "python_date": date,
+        "r_address": "url",
+        "r_date": date,
+    }
+
+
 def _scripts(
     tool: str,
     measure: MeasureName,
@@ -284,6 +312,7 @@ def _scripts(
     kinds: dict[str, int],
     codes: list[str] | str,
     ends: tuple[str, str],
+    pins: Pins | None,
     extra_notes: tuple[str, ...] = (),
 ) -> ReproductionCode:
     """`codes` is a list of places, or the start of the codes of a whole group."""
@@ -310,7 +339,7 @@ def _scripts(
             "doi:10.7289/V5M32STR\n"
             "# Output: `data`, and the published files in data/raw/\n"
         ),
-        "url": constants.FILES,
+        **_access(measure, kinds, pins),
         "file": MEASURES[measure].file,
         "missing": -999 if rain else -9990,
         "back": 1 if span == "winter" else 0,
@@ -363,7 +392,7 @@ def _scripts(
         ),
         end_r=ends[1],
     )
-    return ReproductionCode(
+    result = ReproductionCode(
         tool=tool,
         source_url=constants.DATE_FILE,
         scripts=[
@@ -372,6 +401,7 @@ def _scripts(
         ],
         notes=[f"Units: {MEASURES[measure].units}.", COMPUTED, *extra_notes],
     )
+    return pins.fix(result) if pins else result
 
 
 @validate_call(config=STRICT)
@@ -382,6 +412,7 @@ def climate_scripts(
     month: int | None = None,
     start_year: int | None = None,
     end_year: int | None = None,
+    pins: Pins | None = None,
 ) -> ReproductionCode:
     client.check_span(span, month)
     client.check_years(start_year, end_year)
@@ -443,6 +474,7 @@ def climate_scripts(
                 years=r_years,
             ),
         ),
+        pins,
         (
             client.RANKED_NORMALS,
             *([client.CONTIGUOUS] if constants.NATION in ids else []),
@@ -475,6 +507,7 @@ def ranking_scripts(
     rank_by: RankBy = "departure",
     order: Order = "highest",
     limit: int = 10,
+    pins: Pins | None = None,
 ) -> ReproductionCode:
     inside = client.check_ranking(
         level, state, measure, span, month, year, rank_by, limit
@@ -544,6 +577,7 @@ def ranking_scripts(
                 limit=limit,
             ),
         ),
+        pins,
         (
             client.RANKED_NORMALS,
             (

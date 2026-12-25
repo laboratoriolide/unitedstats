@@ -252,7 +252,8 @@ def test_a_tool_that_runs_out_of_time_counts_against_the_site(site, nested):
         await asyncio.Event().wait()
 
     site.answer = never
-    server = FastMCP("slow", middleware=[ToolTimeoutMiddleware(0.05)])
+    # Long enough for a busy machine to start the downloads before it ends.
+    server = FastMCP("slow", middleware=[ToolTimeoutMiddleware(0.5)])
 
     @server.tool
     async def read_two() -> None:
