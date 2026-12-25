@@ -2,6 +2,7 @@
 
 import re
 from calendar import month_name
+from collections.abc import Iterable
 from io import BytesIO
 from typing import Literal, NamedTuple
 
@@ -14,8 +15,14 @@ from unitedstats.core.errors import InvalidInput, NotFound
 MONTHS = [name[:3].upper() for name in month_name[1:]]
 WORLD = "0015"  # World, not seasonally adjusted, like every country row
 WORLD_ADJUSTED = "0004"
+WORLDS = {WORLD, WORLD_ADJUSTED}
 MAX_OBSERVATIONS = 600
-UNITS = "Millions of U.S. dollars, nominal, not seasonally adjusted"
+UNITS = "Millions of U.S. dollars, nominal, goods on a Census basis"
+HEADLINE = (
+    "This is not the headline trade deficit, which covers goods and services on a "
+    "balance-of-payments basis, seasonally adjusted. These figures are for goods only, "
+    "on a Census basis."
+)
 ALL = "all countries"
 ALIASES = {
     "world": WORLD,
@@ -64,6 +71,17 @@ def parse(content: bytes) -> TradeFile:
     world = rows[WORLD][latest_year]
     latest_month = max(m for m in range(12) if world.exports[m]) + 1
     return TradeFile(rows, latest_year, latest_month)
+
+
+def adjustment(code: str) -> str:
+    return ("" if code == WORLD_ADJUSTED else "not ") + "seasonally adjusted"
+
+
+def units(codes: Iterable[str]) -> str:
+    kinds = {adjustment(code) for code in codes}
+    if len(kinds) > 1:
+        return f"{UNITS}, not seasonally adjusted except code {WORLD_ADJUSTED}"
+    return f"{UNITS}, {kinds.pop()}"
 
 
 def _words(text: str) -> frozenset[str]:
@@ -174,8 +192,14 @@ async def get_trade(
                 name=name,
                 observations=rows,
                 citation=(
-                    f"U.S. Census Bureau, U.S. Trade in Goods with {name}, not "
-                    f"seasonally adjusted, {page}, "
+                    f"U.S. Census Bureau, U.S. Trade in Goods with {name}, "
+                    # Census names a row "World, Not Seasonally Adjusted".
+                    + (
+                        ""
+                        if "seasonally adjusted" in name.lower()
+                        else f"{adjustment(code)}, "
+                    )
+                    + f"{page}, "
                     f"retrieved {loaded.retrieved_at:%Y-%m-%d}."
                 ),
             )
@@ -194,12 +218,14 @@ async def get_trade(
             f"{month_name[data.latest_month]} only. Do not compare it with a "
             "full year; use frequency='monthly' for the same months of another year."
         )
+    if WORLDS & set(codes):
+        warnings.append(HEADLINE)
     if WORLD_ADJUSTED in codes:
         warnings.append(
             f"Code {WORLD_ADJUSTED} is the one row that is seasonally adjusted."
         )
     return TradeResult(
-        units=UNITS,
+        units=units(p.code for p in results),
         partners=results,
         warnings=warnings,
         provenance=loaded.provenance(

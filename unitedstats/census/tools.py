@@ -27,8 +27,9 @@ async def census_get_trade(
 
     `partners` takes country names, Census country codes, regions such as "European
     Union", "World", or "all countries" to rank partners. Data start in 1985 or
-    later. Defaults to the last five years, or the last two when monthly. Goods only:
-    no services and no detail by product.
+    later. Defaults to the last five years, or the last two when monthly. Goods only, on
+    a Census basis: no services, so "World" is not the headline trade deficit, and no
+    detail by product.
     Keywords: trade deficit, surplus, trading partner, exports to, imports from,
     Ecuador, China, Mexico, Canada, foreign trade, international trade.
     """
@@ -95,7 +96,7 @@ async def census_get_population(
     geographies: list[str] | None = None,
     years: list[int] | None = None,
     rank_by: RankBy | None = None,
-    top: int = 10,
+    top: int | None = None,
     lowest: bool = False,
     min_population: int = 0,
     vintage: int | None = None,
@@ -106,7 +107,7 @@ async def census_get_population(
     regions, states and counties. `geographies` takes names ("Texas", "Harris County,
     Texas"), GEO_IDs, "all states", "all counties" or "all counties in Texas"; the
     default is the United States. `years` defaults to the latest. `rank_by` orders the
-    places in one year and keeps the first `top`; `lowest` starts from the other end,
+    places in one year and keeps the first `top` (10); `lowest` starts from the other end,
     for the biggest losses. Census leaves counties under 20,000 people out of its
     percent rankings: use `min_population` for that. `vintage` reads the estimates as
     published in an earlier year. These are not survey estimates and have no margin

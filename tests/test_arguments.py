@@ -9,6 +9,7 @@ from fastmcp import Client
 from unitedstats.census import acs, trade
 from unitedstats.core import arguments
 from unitedstats.core.errors import InvalidInput
+from unitedstats.reproduce.tools import reproduce_code
 from unitedstats.server import mcp
 
 
@@ -75,3 +76,19 @@ def test_acs_search_takes_few_words():
 def test_repeated_acs_places_are_read_once():
     selection = acs.read_geographies(["Texas", "all counties"] * 100)
     assert selection == acs.Selection([], ["Texas"], [("050", "")])
+
+
+@pytest.mark.parametrize(
+    "tool, choice, years",
+    [
+        ("census_get_population", "percent_change", {"years": [2023], "vintage": 2025}),
+        ("irs_get_state_income", "percent_of_agi", {"years": [2023]}),
+        ("irs_get_state_migration", "net_people", {"years": [2023]}),
+    ],
+)
+@pytest.mark.parametrize("cut", [{"top": 1}, {"lowest": True}])
+def test_a_cut_without_a_ranking_is_refused(tool, choice, years, cut):
+    text = error(tool, **cut)
+    assert "need rank_by" in text and choice in text
+    with pytest.raises(InvalidInput, match="need rank_by"):
+        reproduce_code(tool, years | cut)
