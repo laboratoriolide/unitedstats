@@ -38,6 +38,9 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_get_report_table` | Returns a table of the yearly reports on income, poverty and health insurance |
 | `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
+| `calc_acs_total` | Adds up ACS estimates over places or lines, or divides them, with the margin of error of the result |
+| `calc_real_values` | Puts dollar figures of any agency in the prices of one period, and gives the change before and after inflation |
+| `calc_per_person` | Divides a total of any agency by the population of its year, for the nation, a state or a county |
 | `check_answer` | Reads the figures a draft answer cites again and reports the wrong ones, each with a fix |
 | `nyfed_get_rates` | Returns the effective federal funds rate with its target range, SOFR and related overnight rates, by day |
 | `nyfed_get_target_changes` | Lists every change in the federal funds target since July 2000 |
@@ -75,6 +78,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
+| `us_get_release_calendar` | Lists when the next figures come out: BLS, BEA, Census indicators, and the main Federal Reserve releases and meetings |
 | `us_search_docs` | Finds how an agency defines or measures something, in its own words, with a citation |
 | `us_read_doc` | Returns the full text of a section that `us_search_docs` found |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -284,6 +288,21 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, shares, sums or other calculations.
 
+## Calculations
+
+The `calc_` tools read their inputs from the agencies again, so no number is copied by hand. Each result has the formula and a citation for every input. `calc_difference_test` is the exception: it takes the numbers you give it.
+
+| Tool | Formula | Limits |
+|---|---|---|
+| `calc_acs_total` | The Census Bureau's, from [chapter 8 of its ACS handbook](https://www.census.gov/content/dam/Census/library/publications/2018/acs/acs_general_handbook_2018_ch08.pdf). Of several estimates of zero, only the largest margin counts | Refuses medians and averages, places of different levels, and a line together with its own parts |
+| `calc_real_values` | Figure × index of the chosen period / index of its own period, with the CPI-U or the chained C-CPI-U | Dollar figures, house price indexes and employment cost indexes only |
+| `calc_per_person` | Total / population on July 1 of the same year | From 2020. Refuses averages, rates and indexes |
+
+- An amount for a year uses the average index of its months. An amount on a date, such as the debt, uses the index of that month.
+- A monthly figure adjusted for season uses the adjusted CPI-U, as BLS does in [Real Earnings](https://www.bls.gov/news.release/realer.tn.htm). The others use the one not adjusted.
+- BLS has no index for October 2025. Averages leave it out, [as BLS's own do](https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm), and a figure for that month alone cannot be adjusted.
+- Series are written as in the table of `check_answer` above.
+
 ## Immigration data
 
 The DHS tools read published pages and files and need no key.
@@ -377,6 +396,12 @@ Agencies replace old figures when they revise them. The `Archive` workflow downl
 - If a file fails to download or its layout changes, the workflow run fails. The other files are still kept.
 
 To keep copies in your own folder, run `uv run python -m unitedstats.archive.collect FOLDER` and set `UNITEDSTATS_ARCHIVE_DIR` to that folder.
+
+## Release calendar
+
+`us_get_release_calendar` reads the calendars of BEA and of the Census economic indicators as they stand, with no key. BLS refuses cloud machines on its website, so its dates are a copy, in `unitedstats/calendar/dates.py`, with those of the Federal Reserve. Every answer with a copied date says so.
+
+Each November, copy the next year there from the [BLS](https://www.bls.gov/schedule/), [FOMC](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) and OMB ("Principal Federal Economic Indicators") schedules, and update the OMB address in that file. The "Live calendar check" workflow runs every month, compares the copy with the OMB schedule, and fails once less than two months are left.
 
 ## Definitions and methods
 
