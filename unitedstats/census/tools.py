@@ -2,8 +2,9 @@ from typing import Literal
 
 from fastmcp.tools import tool
 
-from unitedstats.census import acs, population, report, trade, variables
+from unitedstats.census import acs, population, trade, variables
 from unitedstats.census import indicators as economic
+from unitedstats.census import report as reports
 from unitedstats.census.indicator_schemas import (
     IndicatorResult,
     IndicatorSearchResult,
@@ -15,6 +16,7 @@ from unitedstats.census.schemas import (
     DatasetSearchResult,
     PopulationResult,
     RankBy,
+    Report,
     ReportTable,
     TradeResult,
     VariableSearchResult,
@@ -82,20 +84,33 @@ async def census_get_acs(
 
 @tool(annotations=READ_ONLY)
 async def census_get_report_table(
-    table: int = 1, row_contains: str | None = None
+    table: int = 1, row_contains: str | None = None, report: Report = "income"
 ) -> ReportTable:
-    """Get a table of the yearly Census report Income in the United States.
+    """Get a table of the yearly Census reports on income, poverty or health insurance.
 
-    This is the national household income headline, from the Current Population Survey.
-    It differs from the ACS median, so name the survey. Table 1 has median income by
-    household type, race, age, region and education; table 2 its history since 1967 in
-    constant dollars; table 3 income after taxes; tables 5 and 6 inequality (Gini,
-    shares and percentiles). `row_contains` keeps the rows whose label contains the
-    text or whose section is the text, such as "All households" or "ALL RACES".
+    These are the national headline figures, from the Current Population Survey. They
+    differ from the ACS, so name the survey. `row_contains` keeps the rows whose label
+    contains the text or whose section is the text, such as "All households" or "ALL
+    RACES".
+    `report="income"`: 1 median by household type, race, age, region, education; 2 its
+    history since 1967 in constant dollars; 3 income after taxes; 5 and 6 inequality
+    (Gini, shares, percentiles).
+    `report="poverty"`: 1 official poverty rate by age, race, region, work; 2 families;
+    3 history since 1959; 4 Supplemental Poverty Measure (SPM); 5 and 6 effect of
+    Social Security, tax credits, SNAP and other programs on the SPM; 7 both measures;
+    8 SPM since 2009; 10 poverty line (thresholds) in dollars; 15 states, official; 17
+    states, both measures, as a 3-year average. The official rate and the SPM are not
+    the same: say which.
+    `report="health_insurance"`: 1 people by type of coverage (private, Medicare,
+    Medicaid, uninsured); 2 history since 2017 by age; 3 and 4 rates by characteristic;
+    5 uninsured children and adults; 6 uninsured rate since 2013; 7 uninsured by
+    Medicaid expansion.
     Keywords: median household income, real income, income inequality, Gini index,
-    income by race, official income figure.
+    income by race, official poverty rate, people in poverty, child poverty, poverty
+    line, poverty threshold, supplemental poverty, uninsured rate, without health
+    insurance, health coverage, Medicaid coverage.
     """
-    return await report.get_report_table(table, row_contains)
+    return await reports.get_report_table(table, row_contains, report)
 
 
 @tool(annotations=READ_ONLY)

@@ -124,15 +124,60 @@ def _encounters(question: str) -> tuple[PlanStep, ...]:
     return (PlanStep("dhs_get_border_encounters", "By fiscal year", arguments),)
 
 
+def _survey_places(question: str) -> list[str]:
+    """Places for the ACS: counties, states or a whole group; empty for the nation."""
+    counties = questions.counties(question)
+    if counties:
+        return counties
+    states = questions.states(question)
+    text = question.lower().replace("united states", "")
+    # A question in Spanish arrives as "that Texas County has most poverty?".
+    if any(f"{state.lower()} county" in text for state in states) or (
+        states and re.search(r"\bcounties\b|\b(which|what|each|every) county\b", text)
+    ):
+        return [f"all counties in {state}" for state in states]
+    if not states and re.search(
+        r"\b(which|each|every|by|per) state\b|\b(which|what|all|the|across) states\b",
+        text,
+    ):
+        return ["all states"]
+    return states
+
+
 def _acs(purpose: str, variables: list[str], question: str) -> PlanStep:
+    places = _survey_places(question)
     arguments: dict[str, Any] = {
         "variables": variables,
-        "geographies": questions.states(question) or ["United States"],
+        "geographies": places or ["United States"],
     }
+    # The 1-year files leave out counties under 65,000 people.
+    if any(
+        re.search(r"\b(county|parish|counties)\b", place.lower()) for place in places
+    ):
+        arguments["dataset"] = "5-year"
     years = [y for y in questions.years(question) if y >= ACS_FIRST_YEAR]
     if years:
         arguments["years"] = years
     return PlanStep("census_get_acs", purpose, arguments)
+
+
+def _acs_share(
+    purpose: str, lines: list[str], everyone: str, question: str
+) -> tuple[PlanStep, ...]:
+    """The share of `lines` in `everyone`: one calculation for each place named."""
+    survey = _acs(purpose, [everyone, *lines], question)
+    places = survey.arguments["geographies"]
+    if len(places) > 3 or any(place.startswith("all ") for place in places):
+        return (survey,)
+    arguments: dict[str, Any] = {"variables": lines, "of_variables": [everyone]}
+    if "dataset" in survey.arguments:
+        arguments["dataset"] = survey.arguments["dataset"]
+    if "years" in survey.arguments:
+        arguments["year"] = survey.arguments["years"][-1]
+    return tuple(
+        PlanStep("calc_acs_total", purpose, {**arguments, "geographies": [place]})
+        for place in places
+    )
 
 
 def _household_income(question: str) -> tuple[PlanStep, ...]:
@@ -144,19 +189,99 @@ def _household_income(question: str) -> tuple[PlanStep, ...]:
         ["B19013_001"],
         question,
     )
-    if questions.states(question):
+    if _survey_places(question):
         return (survey,)
-    years = questions.years(question)
     # Table 1 holds the last two years, table 2 every year since 1967.
-    history = any(year < REPORT_YEAR - 1 for year in years)
     report = PlanStep(
         "census_get_report_table",
         "The headline median, from the yearly income report",
         {"table": 2, "row_contains": "ALL RACES"}
-        if history
+        if _before_report(question)
         else {"table": 1, "row_contains": "All households"},
     )
     return (report, survey)
+
+
+def _before_report(question: str) -> bool:
+    """Whether a year asked for is older than the two in the main report tables."""
+    return any(year < REPORT_YEAR - 1 for year in questions.years(question))
+
+
+def _report_step(report: str, purpose: str, table: int, rows: str | None) -> PlanStep:
+    arguments: dict[str, Any] = {"report": report, "table": table}
+    if rows:
+        arguments["row_contains"] = rows
+    return PlanStep("census_get_report_table", purpose, arguments)
+
+
+def _poverty(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    supplemental = bool(re.search(r"\b(supplemental|spm)\b", text))
+    if re.search(r"\b(threshold|poverty (line|level))s?\b", text):
+        purpose = "Supplemental thresholds" if supplemental else "The poverty line"
+        table = 11 if supplemental else 10
+        return (_report_step("poverty", f"{purpose}, in dollars", table, None),)
+    places = _survey_places(question)
+    if places:
+        survey = _acs_share(
+            "ACS: people in poverty (B17001_002) among those whose poverty status is "
+            "known (B17001_001)",
+            ["B17001_002"],
+            "B17001_001",
+            question,
+        )
+        if questions.counties(question) or any("counties" in p for p in places):
+            return survey
+        both = _report_step(
+            "poverty",
+            "Official+ and supplemental rates of the states, as a 3-year average",
+            17,
+            places[0] if len(places) == 1 and places != ["all states"] else None,
+        )
+        return (both, *survey) if supplemental else (*survey, both)
+    history = _before_report(question)
+    children = re.search(r"\bchild(ren)?\b", text)
+    official = _report_step(
+        "poverty",
+        "The official poverty rate, since 1959"
+        if history
+        else "The official poverty rate and the number of people in poverty",
+        3 if history else 1,
+        "ALL RACES" if history else "Under 18" if children else "Total",
+    )
+    other = _report_step(
+        "poverty",
+        "The Supplemental Poverty Measure (SPM), "
+        + ("since 2009" if history else "which is not the official rate"),
+        8 if history else 4,
+        "ALL RACES" if history else "Under 18" if children else "All people",
+    )
+    return (other, official) if supplemental else (official, other)
+
+
+def _health_insurance(question: str) -> tuple[PlanStep, ...]:
+    if _survey_places(question):
+        return _acs_share(
+            "ACS: people without insurance under 19, 19 to 34, 35 to 64, and 65 and "
+            "over, among everyone (B27010_001)",
+            ["B27010_017", "B27010_033", "B27010_050", "B27010_066"],
+            "B27010_001",
+            question,
+        )
+    return (
+        _report_step(
+            "health_insurance",
+            "The uninsured rate since 2013, by age",
+            6,
+            None,
+        ),
+        _report_step(
+            "health_insurance",
+            "People with each type of coverage and without any, in the last two years",
+            1,
+            None,
+        ),
+    )
 
 
 def _population(question: str) -> tuple[PlanStep, ...]:
@@ -597,8 +722,8 @@ def _per_person(question: str) -> tuple[PlanStep, ...]:
 def _sum_of_places(question: str) -> tuple[PlanStep, ...]:
     """Poor people in several counties or states, the usual sum of ACS estimates."""
     states = questions.states(question)
-    places = states
-    if len(states) == 1:
+    places = questions.counties(question) or states
+    if len(places) == 1:
         names = re.findall(r"((?:[A-Z][\w.'-]+ ){1,3}(?:County|Parish))\b", question)
         places = [f"{name}, {states[0]}" for name in dict.fromkeys(names)]
     if len(places) < 2 or not re.search(r"\b(poor|poverty)\b", question.lower()):
@@ -1165,6 +1290,58 @@ TOPICS = (
             ),
         ),
         _household_income,
+    ),
+    Topic(
+        "Poverty",
+        ("poverty", "poverty rate", "poor people", "supplemental poverty measure"),
+        (),
+        (
+            (
+                "There are three measures. The official rate and the Supplemental "
+                "Poverty Measure (SPM) come from the yearly poverty report, and the ACS "
+                "rate from a larger survey. Name the measure beside each figure, and "
+                "never compare one with another."
+            ),
+            (
+                "The report is for the nation. For a state use the ACS, or the 3-year "
+                "average of the report. calc_acs_total turns the ACS counts into a rate "
+                "with its margin of error."
+            ),
+            (
+                "For counties, the ACS covers five years at a time and one state per "
+                "call. Census recommends its SAIPE estimates for small counties, which "
+                "this server does not have: "
+                "https://www.census.gov/programs-surveys/saipe.html"
+            ),
+        ),
+        _poverty,
+    ),
+    Topic(
+        "Health insurance",
+        (
+            "health insurance",
+            "health coverage",
+            "medicaid coverage",
+            "without insurance",
+            "uninsured rate",
+            "uninsured people",
+            "people uninsured",
+            "uninsured american",
+            "uninsured children",
+            "is uninsured",
+            "are uninsured",
+            "were uninsured",
+        ),
+        (),
+        (
+            (
+                "In the yearly report, uninsured means without coverage for the whole "
+                "calendar year. The ACS asks about the day of the interview. Name the "
+                "survey, and never compare one with the other."
+            ),
+            "People can have several types of coverage, so the types do not add up.",
+        ),
+        _health_insurance,
     ),
     Topic(
         "Population and origin",
@@ -2166,13 +2343,6 @@ NOT_COVERED = (
         ("personal income", "price level", "price parity", "price parities"),
         "Bureau of Economic Analysis",
         "https://www.bea.gov/",
-    ),
-    Gap(
-        "The official poverty rate (census_search_acs finds the ACS poverty tables, "
-        "which are a different measure)",
-        ("poverty",),
-        "Census Bureau",
-        "https://www.census.gov/topics/income-poverty/poverty.html",
     ),
     Gap(
         "Trade in services",

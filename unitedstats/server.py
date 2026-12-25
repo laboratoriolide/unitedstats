@@ -44,8 +44,9 @@ mcp = FastMCP(
     "UnitedStats",
     instructions=(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
-        "prices), the Census Bureau (population, income, trade, retail sales, "
-        "construction, homeownership), the New York Fed (overnight interest rates), the "
+        "prices), the Census Bureau (population, income, poverty, health insurance, "
+        "trade, retail sales, construction, homeownership), the New York Fed "
+        "(overnight interest rates), the "
         "Federal Reserve Board (industrial production, consumer credit, "
         "Treasury yields and other market interest rates), the Treasury "
         "(federal debt and budget), the Federal Housing Finance Agency (house "

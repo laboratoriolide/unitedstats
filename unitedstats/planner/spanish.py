@@ -331,6 +331,8 @@ hogar | household
 familia | family
 pobreza | poverty
 tasas? de pobreza | poverty rate
+lineas? de (?:la )?pobreza | poverty line
+umbral(?:es)? de (?:la )?pobreza | poverty threshold
 pobres? | people in poverty
 
 # Population
@@ -617,6 +619,7 @@ ganado | livestock
 
 # Health insurance, retail sales, construction and release dates
 seguros? (?:de salud|medicos?) | health insurance
+(?:esta|estan|estaban) sin seguro(?: de salud| medico)? | are uninsured
 sin seguro(?: de salud| medico)? | uninsured
 atencion medica | health care
 salud | health care

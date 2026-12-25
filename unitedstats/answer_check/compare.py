@@ -811,6 +811,8 @@ def compare(
     seen = series.observations.get(period)
     if seen and seen.preliminary:
         note(f"{period} is preliminary. The answer must say so.")
+    if series.note:
+        note(series.note)
     if seen and seen.forecast:
         note(f"{period} is a forecast. The answer must say so.")
     if unsure and not problems:
