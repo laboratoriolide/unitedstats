@@ -33,6 +33,7 @@ from unitedstats.census.small_area import FIRST_YEAR as SMALL_AREA_FIRST_YEAR
 from unitedstats.census.small_area import KNOWN_YEAR as SMALL_AREA_KNOWN_YEAR
 from unitedstats.dhs.constants import DEMONYMS, EDITION
 from unitedstats.fdic.constants import FIRST_YEAR as BANKS_FIRST_YEAR
+from unitedstats.hmda.constants import FIRST_YEAR as HOME_LOANS_FIRST_YEAR
 from unitedstats.irs.constants import (
     INCOME_FIRST_YEAR,
     INCOME_KNOWN_YEAR,
@@ -112,6 +113,7 @@ MOVES = Source("The IRS migration tools", MIGRATION_FIRST_YEAR, MIGRATION_KNOWN_
 BANK_FAILURES = Source("fdic_get_failures", BANKS_FIRST_YEAR)
 BANKS = Source("fdic_get_industry", BANKS_FIRST_YEAR)
 LOCAL_DEPOSITS = Source("fdic_get_local_deposits", 1994)
+HOME_LOANS = Source("hmda_get_home_loans", HOME_LOANS_FIRST_YEAR)
 CLIMATE = Source("The NOAA tools", 1895)
 BIRTH_RATES = Source("cdc_get_birth_rates", 2019)
 BIRTH_COUNTS = Source("cdc_get_birth_death_counts", 2023, 2024)
@@ -992,6 +994,64 @@ def _bank_deposits(question: str) -> tuple[PlanStep, ...]:
             note,
         )
         for spot in spots
+    )
+
+
+# How a question names what hmda_get_home_loans can split the loans by.
+LOAN_GROUPS = {
+    "race": r"\b(?:race|racial\w*|races|black|african.americans?|asians?|white|minorit\w+"
+    r"|native americans?|people of color)\b",
+    "ethnicity": r"\b(?:hispanics?|latin[oax]s?|ethnic\w*)\b",
+    "sex": r"\b(?:wom[ae]n|m[ae]n|sex|gender)\b",
+    "loan_type": r"\b(?:fha|va (?:home )?(?:loans?|mortgages?)|veterans?|usda"
+    r"|conventional)\b",
+    "loan_purpose": r"\b(?:refinanc\w+|cash.out|home improvement|home purchases?"
+    r"|purpose|(?:buy|purchase) (?:a |an )?(?:homes?|houses?)|homebuyers?)\b",
+}
+
+
+def _home_loans(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    names = [*questions.counties(question), *questions.states_alone(question)]
+    # A metro area is found by its first city, without the state.
+    cities = [city.name.split(",")[0] for city in questions.cities(question)][:3]
+    newest = today().year - 1
+    each = questions.asks_which(question, "state") or questions.asks_each_state(
+        question
+    )
+    if each and not names and not cities:
+        names = ["all states"]
+        one, note = HOME_LOANS.one_year(question, newest)
+        year = one["years"][0] if one else None
+        when = {"start_year": year, "end_year": year} if year else {}
+    else:
+        when, note = HOME_LOANS.span(question, newest)
+    arguments: dict[str, Any] = ({"places": names} if names else {}) | when
+    purpose = "Applications, loans made, dollars lent and denial rates, by year"
+    if cities:
+        purpose += (
+            ". In `places`, add 'metro' and the five-digit code that the search found, "
+            "as in 'metro 26420'; without it the figures are not of the city's area"
+        )
+    groups = [by for by, words in LOAN_GROUPS.items() if re.search(words, text)]
+    return (
+        *(
+            PlanStep(
+                "fhfa_search_places",
+                "The metro area's code. The area is wider than the city",
+                {"query": city},
+            )
+            for city in cities
+        ),
+        *(
+            PlanStep(
+                "hmda_get_home_loans",
+                f"{purpose}, by {by.replace('_', ' ')}" if by else purpose,
+                arguments | ({"by": by} if by else {}),
+                note,
+            )
+            for by in groups[:3] or [""]
+        ),
     )
 
 
@@ -3150,6 +3210,42 @@ TOPICS = (
         asks=said(f"{wording.BRANCHES_CLOSED}|{wording.BANKS_OF_A_PLACE}"),
     ),
     Topic(
+        "Home loans: applications, loans made and denials",
+        (
+            "hmda",
+            "home mortgage disclosure act",
+            "mortgage lending",
+            "mortgage lender",
+            "mortgage application",
+            "mortgage applicant",
+            "mortgage denial",
+            "mortgage approval",
+            "mortgage origination",
+            "mortgage borrower",
+            "home loan",
+            "home lending",
+            "redlining",
+        ),
+        (),
+        (
+            (
+                "Say what a denial rate is a share of: the applications lenders decided "
+                "on, without those withdrawn or incomplete."
+            ),
+            (
+                "A gap between racial or other groups does not account for income, debt "
+                "or credit score. Do not present it as proof of discrimination."
+            ),
+            (
+                "The figures are yearly, from 2018, and leave out the smallest lenders. "
+                "They have no interest rates."
+            ),
+        ),
+        build=_home_loans,
+        asks=said(wording.HOME_LOANS),
+        takes=("state",),
+    ),
+    Topic(
         "Food prices",
         (
             "food price",
@@ -3556,6 +3652,7 @@ NOT_COVERED = (
         ("mortgage",),
         "Freddie Mac",
         "https://www.freddiemac.com/pmms",
+        unless=wording.NOT_MORTGAGE_RATES,
     ),
     Gap(
         "Credit unions",

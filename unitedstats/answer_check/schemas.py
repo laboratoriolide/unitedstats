@@ -87,7 +87,10 @@ SERIES_IDS = (
     "rate as it stood in the middle of that month, as a level. "
     "fna: 'snap/persons/Texas' (or households, benefits, benefit_per_person, "
     "benefit_per_household), by month or fiscal year; 'snap-costs/total_costs' (or "
-    "benefits, other_costs)."
+    "benefits, other_costs). "
+    "hmda: 'denial_rate/Texas' (or applications, originated, originated_amount, denied, "
+    "withdrawn, incomplete), by year; 'denial_rate/race/Asian/Texas' for one group of "
+    "loan_purpose, loan_type, race, ethnicity or sex."
 )
 
 
@@ -121,7 +124,7 @@ class CitedFigure(BaseModel):
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
-        "'phillyfed' or 'fna'.",
+        "'phillyfed', 'fna' or 'hmda'.",
     )
     unit: str | None = Field(
         default=None,

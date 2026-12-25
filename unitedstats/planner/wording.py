@@ -246,6 +246,25 @@ THE_ECONOMY_GREW = (
     rf"|\b(?:big|size|large)\b{NEAR}\beconomy\b"
 )
 
+MORTGAGES = r"\b(?:mortgages?|home (?:equity )?loans?|house loans?)\b(?! (?:interest )?rates?\b)"
+LENDING = (
+    r"\b(?:deni\w+|deny\w*|reject\w*|turned down|refused|approv\w+|appl(?:y|ied|ying)"
+    r"|applica\w+|originat\w+|get|got|getting|(?:take|taken|taking|took) out|lend\w*"
+    r"|lent|made|issued|granted)\b"
+)
+# Loans people ask for and get, not the interest on them.
+HOME_LOANS = (
+    rf"{LENDING}{NEAR}{MORTGAGES}|{MORTGAGES}{NEAR}{LENDING}"
+    rf"|\b(?:how many|number of) (?:\w+ )?{MORTGAGES}|\bhow many\b{NEAR}\brefinanced\b"
+    r"(?: (?:their|a|the) (?:mortgages?|homes?))?|\brefinancing\b(?! rates?\b)"
+    r"|\b(?:fha|va) (?:home )?(?:loans?|mortgages?)\b"
+)
+# A question that also says "interest" is about both.
+NOT_MORTGAGE_RATES = (
+    rf"(?s)^(?!.*\binterest\b).*(?:{HOME_LOANS}|\bhome mortgage disclosure act\b"
+    r"|\bmortgage (?:lend\w+|borrowers?|applica\w+|denials?|approvals?|originations?)\b)"
+)
+
 COMPANIES_HIRE = (
     r"\b(?:compan(?:y|ies)|business(?:es)?|employers?|firms?) (?:\w+ )?hir(?:e|ing)\b"
 )

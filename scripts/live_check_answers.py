@@ -246,6 +246,8 @@ NEWEST = [
     ("fna", "snap/benefits/United States"),
     ("fna", "snap/benefit_per_person/Guam"),
     ("fna", "snap-costs/total_costs"),
+    ("hmda", "originated/Texas"),
+    ("hmda", "denial_rate/race/Asian/United States"),
 ]
 
 

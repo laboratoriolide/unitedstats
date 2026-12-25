@@ -49,6 +49,7 @@ AGENCIES = {
     "usaspending": "USAspending.gov",
     "ers": "USDA Economic Research Service",
     "fna": "USDA Food and Nutrition Administration",
+    "hmda": "FFIEC and Consumer Financial Protection Bureau",
     "phillyfed": "Federal Reserve Bank of Philadelphia",
 }
 LATEST = "latest"

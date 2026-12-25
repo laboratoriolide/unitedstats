@@ -70,6 +70,12 @@ en = "The finances of each insured bank, bank failures since 1934, and deposits 
 es = "Las finanzas de cada banco asegurado, las quiebras bancarias desde 1934 y los depósitos por estado y condado."
 
 [[sources]]
+prefix = "hmda_"
+name = "Federal Financial Institutions Examination Council and Consumer Financial Protection Bureau"
+en = "Mortgage applications, loans made and denial rates since 2018, by state, county or metro area, and by loan purpose, race or ethnicity."
+es = "Solicitudes de hipoteca, préstamos otorgados y tasas de rechazo desde 2018, por estado, condado o área metropolitana, y por propósito del préstamo, raza u origen étnico."
+
+[[sources]]
 prefix = "fema_"
 name = "Federal Emergency Management Agency"
 en = "Disasters declared since 1953, by state and type, and the aid that followed."

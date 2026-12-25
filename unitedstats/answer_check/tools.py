@@ -26,6 +26,7 @@ from unitedstats.fema.checks import read_series as read_fema
 from unitedstats.fhfa.checks import read_series as read_fhfa
 from unitedstats.fna.checks import read_series as read_fna
 from unitedstats.frb.checks import read_series as read_frb
+from unitedstats.hmda.checks import read_series as read_hmda
 from unitedstats.irs.checks import read_series as read_irs
 from unitedstats.noaa.checks import read_series as read_noaa
 from unitedstats.nyfed.checks import read_series as read_nyfed
@@ -52,6 +53,7 @@ READERS: dict[str, Reader] = {
     "usaspending": read_usaspending,
     "ers": read_ers,
     "fna": read_fna,
+    "hmda": read_hmda,
     "phillyfed": read_phillyfed,
 }
 

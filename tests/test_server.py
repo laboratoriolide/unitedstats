@@ -113,6 +113,8 @@ def test_three_entry_tools():
         ("hungry families", "ers_get_food_security"),
         ("food stamps", "fna_get_snap"),
         ("administrative cost of food stamps", "fna_get_snap_costs"),
+        ("mortgage applications denied by race", "hmda_get_home_loans"),
+        ("home loans in my county", "hmda_get_home_loans"),
     ],
 )
 def test_search_finds_tools(query, expected):

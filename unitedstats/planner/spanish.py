@@ -209,6 +209,12 @@ credito | credit
 prestamo | loan
 hipoteca | mortgage
 hipotecari@ | mortgage
+(?:prestamos?|creditos?) hipotecari[oa]s? | mortgages
+prestamos? (?:para|de) (?:la |una )?(?:vivienda|casa)s? | home loans
+(?:tasas? de )?(?:rechazo|denegacion) | denial rate
+(?:rechazad|negad|denegad)[oa]s? | denied
+(?:rechazan|rechazaron|niegan|negaron|deniegan|denegaron) | denied
+solicitud(?:es)? de (?:hipotecas?|prestamos? hipotecarios?) | mortgage applications
 
 # Jobs and pay
 desempleo | unemployment

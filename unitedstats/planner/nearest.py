@@ -130,6 +130,10 @@ HINTS: dict[str, str] = {
         "bank largest biggest big asset profit many number left industry banking money"
     ),
     "Bank deposits and branches by place": "bank deposit branch local savings town",
+    "Home loans: applications, loans made and denials": (
+        "mortgage loan lender lending borrow borrower homebuyer applicant deny denied "
+        "approve approved refinance redlining"
+    ),
     "Food prices": (
         "food grocery supermarket egg milk meat beef chicken bread fruit vegetable "
         "coffee price cost eat restaurant meal"

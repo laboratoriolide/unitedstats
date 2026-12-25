@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), home loan applications and denials from the FFIEC and the Consumer Financial Protection Bureau (CFPB), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -67,6 +67,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fdic_get_industry` | Returns the number of banks and their total assets, deposits and profits, for the country or a state |
 | `fdic_get_failures` | Returns bank failures by year, and each bank with its estimated loss |
 | `fdic_get_local_deposits` | Returns deposits, branches and market shares in a state or county |
+| `hmda_get_home_loans` | Returns mortgage applications, loans made and denial rates since 2018, for the nation, states, counties or metro areas, also by loan purpose or type, race, ethnicity or sex |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization, consumer credit, Treasury yields or other interest rates |
 | `frb_get_series` | Returns observations for those series, with a citation |
 | `dhs_get_immigration` | Returns new green cards or naturalizations by country of birth and fiscal year |
@@ -357,6 +358,21 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 - FDIC corrects past reports and the API has only the newest version. The archive below does not keep them.
 - Credit unions are not covered.
 
+## Home loans (HMDA)
+
+`hmda_get_home_loans` reads the [HMDA Data Browser API](https://ffiec.cfpb.gov/documentation/api/data-browser/) of the Federal Financial Institutions Examination Council and the Consumer Financial Protection Bureau (CFPB). Lenders file these reports under the Home Mortgage Disclosure Act. The API needs no key. The data are in the [public domain](https://www.consumerfinance.gov/privacy/website-privacy-policy/), and the CFPB asks to be cited. Results are cached for six hours.
+
+- Years start in 2018. Each comes out in June of the next one. Lenders can correct a year for three years, so the newest three are not final, and results say so.
+- The denial rate is denied / (originated + approved but not accepted + denied), the definition in the [CFPB's reports](https://files.consumerfinance.gov/f/documents/cfpb_2023-mortgage-market-activity-and-trends_2024-12.pdf). It leaves out withdrawn and incomplete applications.
+- Counts cover all home loans: second mortgages, home equity lines, rentals and apartment buildings too. The CFPB's reports often use a narrower group, so their denial rates differ: 9.4 percent for home purchases in 2023, and 15.0 here.
+- The smallest lenders do not report. The number of loans that makes a lender report rose in 2020 and fell for 2023, which is part of the change between years.
+- A gap between groups does not account for income, debt or credit score.
+- One call splits the figures by one thing: loan purpose, loan type, race, ethnicity or sex. The API cannot cross two of them, such as race and purpose.
+- The API is asked once per place and year, so a call takes up to 52 of them: every state for one year, or a few places over time.
+- A metro area is given by its code, which `fhfa_search_places` finds. The largest are split into divisions. Connecticut has counties up to 2023 only.
+- The API's site refuses requests from the scripts of `reproduce_code`. They read replies that you save from a browser, and list which ones.
+- Not covered: interest rates, reasons for denial, single lenders, census tracts, income, loan amounts of denied applications (some reports have absurd ones) and years before 2018.
+
 ## Federal Reserve Board releases
 
 `frb_search_series` and `frb_get_series` read the XML file the Board publishes with each release, with no key. The Board is retiring its [Data Download Program](https://www.federalreserve.gov/feeds/g19.html) on July 1, 2027 and names these files as a replacement, so UnitedStats does not use that program.
@@ -391,6 +407,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
 | `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them; `gdp-growth/2026-11`, GDP growth as it stood in the middle of that month |
 | `fna` | `snap/persons/Texas`, `snap/benefits/United States`, `snap-costs/total_costs` |
+| `hmda` | `originated/Texas`, `denial_rate/United States`, `denial_rate/race/Asian/Texas` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
