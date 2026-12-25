@@ -31,7 +31,7 @@ For people and AI agents who change this repository. The [README](README.md) say
 ## Checks
 
 ```bash
-uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest
+uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest -n auto
 ```
 
 CI also runs the R scripts that `reproduce_code` writes, and builds and calls the Docker image.

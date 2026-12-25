@@ -1,7 +1,7 @@
 name: Live check
 
-# Runs when an agency's code changes, and by hand. BLS allows 25 queries a day per
-# address without a key, so it is not part of every CI run.
+# Runs when the code for BLS, check_answer or the benchmark changes, and by hand. BLS
+# allows 25 queries a day per address without a key, so it is not part of every CI run.
 on:
   workflow_dispatch:
     inputs:
@@ -13,9 +13,7 @@ on:
     paths:
       - "unitedstats/answer_check/**"
       - "unitedstats/bls/**"
-      - "unitedstats/census/**"
       - "scripts/live_check.py"
-      - "scripts/live_check_census.py"
       - "benchmark/**"
       - ".github/workflows/live.yml"
 
@@ -43,19 +41,6 @@ jobs:
       # The replies in one line, to copy into benchmark/replies/bls.json.
       - run: tr -d '\n' < live-bls.json
         if: always()
-
-  census:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          python-version: "3.12"
-      - run: >-
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends
-          r-base-core r-cran-dplyr r-cran-httr2 r-cran-readxl
-      - run: uv sync --locked
-      - run: uv run python scripts/live_check_census.py
 
   occupations:
     if: inputs.occupations

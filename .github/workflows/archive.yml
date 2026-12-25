@@ -5,6 +5,8 @@ name: Archive
 # release per year (archive-2026) and the index is on the `archive` branch.
 #
 # On a pull request it only tests: it downloads the files twice and stores nothing.
+# tests/test_pins.py checks the scripts of reproduce_code against copies on every pull
+# request, and "Weekly live checks" against the real ones, so they do not start this.
 on:
   schedule:
     # After the 8:30 and 10:00 Eastern releases, and again in case the first run fails.
@@ -16,8 +18,6 @@ on:
       - "unitedstats/**/archive.py"
       - "unitedstats/archive/**"
       - "unitedstats/core/http.py"
-      - "unitedstats/reproduce/**"
-      - "unitedstats/**/*scripts.py"
       - "scripts/archive_check.py"
       - "scripts/live_check_copies.py"
       - ".github/workflows/archive.yml"
