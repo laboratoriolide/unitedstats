@@ -211,13 +211,14 @@ THE_ECONOMY_GREW = (
     rf"|\b(?:big|size|large)\b{NEAR}\beconomy\b"
 )
 
-# A payroll figure of an earlier report. "Published in November" may ask for one too.
-REVISED_JOBS = (
+# A figure of an earlier report. "Published in November" may ask for one too.
+REVISED = (
     r"\brevis\w+|\bvintages?\b"
     r"|\b(?:first|initially|originally|previously) (?:\w+ )?"
     r"(?:report|publish|releas|estimat|announc|said|count)\w*"
     r"|\b(?:first|initial|original|advance|earlier|previous) "
     r"(?:estimate|figure|number|print|reading|report|release)s?\b"
+    r"|\b(?:second|third|advance|preliminary) (?:\w+ ){0,2}?(?:estimate|release)s?\b"
     r"|\b(?:published|reported|released|announced) (?:in|on)\b"
     r"|\breal[- ]time data\b"
 )

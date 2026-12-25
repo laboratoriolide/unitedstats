@@ -65,6 +65,7 @@ FIRST_TOPIC = {
         "¿Cuántas empresas hay en el condado de King, Washington?",
         "¿Cuánta gente trabaja en el condado de Harris, Texas?",
     ],
+    "Past estimates of GDP growth": ["¿Cómo se revisó el PIB?"],
     "Wages": [
         "¿Cuánto ganan los camioneros?",
         "¿Están subiendo los salarios?",

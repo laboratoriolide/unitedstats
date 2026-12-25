@@ -75,6 +75,17 @@ def payroll_values(results: list[dict[str, Any]]) -> Values:
     return values
 
 
+def growth_values(results: list[dict[str, Any]]) -> Values:
+    """'first estimate' and the others BEA makes of a quarter."""
+    return {
+        (f"{version['estimate']} estimate", quarter["quarter"]): version["growth"]
+        for result in results
+        for quarter in result.get("quarters", [])
+        for version in quarter["versions"]
+        if version["estimate"]
+    }
+
+
 def acs_values(results: list[dict[str, Any]]) -> Values:
     """'VARIABLE' for the estimate and 'VARIABLE margin' for its margin of error."""
     values: Values = {}
@@ -254,14 +265,16 @@ QUESTIONS = (
             Check(
                 "First estimate, percent, annual rate",
                 3.4,
-                waiting_for="BEA's past GDP estimates",
+                level("first estimate", "2026-Q3"),
             ),
             Check(
                 "Second estimate, percent, annual rate",
                 4.3,
-                waiting_for="BEA's past GDP estimates",
+                level("second estimate", "2026-Q3"),
             ),
         ),
+        warning="Say which estimate each figure is",
+        read=growth_values,
     ),
     Question(
         6,

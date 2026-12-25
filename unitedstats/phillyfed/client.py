@@ -1,32 +1,24 @@
-"""Reads the Philadelphia Fed's file of past payroll figures. It needs no key."""
+"""Payroll jobs as each jobs report gave them, from the Philadelphia Fed's file."""
 
 import asyncio
-import io
-import re
-import zipfile
 from array import array
 from datetime import UTC, datetime
 from itertools import pairwise
 from math import isnan, nan
 from typing import NamedTuple
 
-from openpyxl import load_workbook
-
 from unitedstats.core import cache
-from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
+from unitedstats.core.errors import InvalidInput, NotFound
 from unitedstats.core.http import get_file
 from unitedstats.core.models import Provenance
-from unitedstats.phillyfed import constants
+from unitedstats.phillyfed import constants, files
+from unitedstats.phillyfed.files import MONTH, check_as_of
 from unitedstats.phillyfed.schemas import (
     MonthJobs,
     PublishedJobs,
     RevisionsResult,
 )
 
-MONTH = re.compile(r"(?:19|20)\d\d-(?:0[1-9]|1[0-2])")
-HEADING = re.compile(r"EMPLOY(\d\d)M(\d{1,2})")
-ROW = re.compile(r"(\d{4}):(\d\d)")
-MISSING = "#N/A"
 # The file's notes (specific_documentation_employ.pdf, read 2026-12-25) say that these
 # lack the revision BLS published on June 30, 2003.
 INCOMPLETE = ("2003-07", "2003-08", "2003-09", "2003-10")
@@ -48,101 +40,41 @@ class Version(NamedTuple):
     change: float | None
 
 
-def shift(month: str, steps: int) -> str:
-    count = int(month[:4]) * 12 + int(month[5:]) - 1 + steps
-    return f"{count // 12}-{count % 12 + 1:02d}"
-
-
-def _without_properties(content: bytes) -> io.BytesIO:
-    """The workbook without its title and dates.
-
-    The file writes them in a form that openpyxl refuses, and then it reads nothing.
-    """
-    out = io.BytesIO()
-    with zipfile.ZipFile(io.BytesIO(content)) as old, zipfile.ZipFile(out, "w") as new:
-        for name in old.namelist():
-            if name != "docProps/core.xml":
-                new.writestr(name, old.read(name))
-    out.seek(0)
-    return out
-
-
-def _release(heading: object) -> str:
-    match = HEADING.fullmatch(str(heading))
-    if match is None:
-        raise ValueError(f"unknown column {heading!r}")
-    year = int(match[1])
-    # The first column is December 1964.
-    return f"{1900 + year if year >= 64 else 2000 + year}-{int(match[2]):02d}"
-
-
-def _month(text: object) -> str:
-    match = ROW.fullmatch(str(text))
-    if match is None:
-        raise ValueError(f"unknown row {text!r}")
-    return f"{match[1]}-{match[2]}"
-
-
-def _jobs(value: object) -> float:
-    if value is None or value == MISSING:
-        return nan
-    if isinstance(value, int | float):
-        return float(value)
-    raise ValueError(f"unknown value {value!r}")
-
-
 def parse(content: bytes) -> Vintages:
-    try:
-        book = load_workbook(
-            _without_properties(content), read_only=True, data_only=True
-        )
-        rows = book.worksheets[0].iter_rows(values_only=True)
-        columns = [_release(heading) for heading in next(rows)[1:] if heading]
-        values = [array("d") for _ in columns]
-        months = []
-        for row in rows:
-            if row[0] is None:
-                continue
-            months.append(_month(row[0]))
-            cells = row[1 : len(columns) + 1]
-            for column, value in zip(values, cells, strict=True):
-                column.append(_jobs(value))
-        for name, sequence in (("columns", columns), ("rows", months)):
-            if not sequence or any(shift(a, 1) != b for a, b in pairwise(sequence)):
-                raise ValueError(f"the {name} skip a month")
-    except Exception as exc:
-        # openpyxl raises many kinds of error on a file it cannot read.
-        raise UpstreamError(
-            f"The Philadelphia Fed's payroll file has an unexpected layout: {exc!r}"
-        ) from exc
+    months, columns = files.parse(content, "EMPLOY")
     releases: dict[str, array[float]] = {}
     standing = {}
     current = ""
-    for name, column in zip(columns, values, strict=True):
+    for name, column in columns.items():
         # A column that repeats the one before is a month without a jobs report, such
         # as October 2025, when the government was shut down.
         if not current or column.tobytes() != releases[current].tobytes():
             current = name
             releases[name] = column
         standing[name] = current
-    return Vintages(tuple(months), releases, standing)
+    return Vintages(months, releases, standing)
 
 
 async def load() -> tuple[Vintages, datetime, bool]:
     """The file, when it was read, and whether it came from the cache."""
-    hit: tuple[Vintages, datetime] | None = cache.get(constants.FILE)
-    if hit is not None:
-        return *hit, True
-    file = await get_file(constants.FILE)
-    vintages = await asyncio.to_thread(parse, file.content)
-    cache.put(constants.FILE, (vintages, file.retrieved_at), constants.CACHE_SECONDS)
-    return vintages, file.retrieved_at, False
+
+    async def read() -> tuple[Vintages, datetime]:
+        file = await get_file(constants.FILE)
+        vintages = await asyncio.to_thread(parse, file.content)
+        return vintages, file.retrieved_at
+
+    (vintages, read_at), cached = await cache.load(
+        constants.FILE, read, cache.KEEP_SECONDS
+    )
+    return vintages, read_at, cached
 
 
-def provenance(read_at: datetime, cached: bool) -> Provenance:
+def provenance(
+    read_at: datetime, cached: bool, url: str = constants.FILE
+) -> Provenance:
     return Provenance(
         source="philadelphia-fed-real-time-data",
-        url=constants.FILE,
+        url=url,
         queried_at=read_at,
         cached=cached,
         licence=constants.LICENCE,
@@ -208,14 +140,6 @@ def check_months(months: list[str] | None) -> list[str]:
         if not MONTH.fullmatch(month):
             raise InvalidInput(f"Write months as 2026-09, not {month!r}.")
     return wanted
-
-
-def check_as_of(as_of: str | None) -> None:
-    if as_of is not None and not MONTH.fullmatch(as_of):
-        raise InvalidInput(
-            f"as_of is the month of a jobs report, such as 2026-11, not {as_of!r}. The "
-            "file does not have the day."
-        )
 
 
 async def get_revisions(

@@ -71,7 +71,8 @@ mcp = FastMCP(
         "as_of if later revisions must not change it, or "
         "export_excel, which puts it in a workbook. "
         "us_get_vintage gives a figure as it stood on a past date, and "
-        "phillyfed_get_payroll_revisions how each jobs report was revised since 1964. "
+        "phillyfed_get_payroll_revisions and phillyfed_get_gdp_revisions how the number "
+        "of jobs and GDP growth were revised since the 1960s. "
         "us_search_docs finds "
         "how an agency defines or measures something, in its own words. "
         "us_get_release_calendar says when the next figures come out."
@@ -145,6 +146,7 @@ for function in (
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
     phillyfed.phillyfed_get_payroll_revisions,
+    phillyfed.phillyfed_get_gdp_revisions,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):

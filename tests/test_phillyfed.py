@@ -1,8 +1,9 @@
-"""The tool and its scripts on a piece of the real file: 2024 to 2026."""
+"""The tools and their scripts on a piece of the real files: 2024 to 2026."""
 
 import asyncio
 import csv
 import functools
+import itertools
 import os
 import shutil
 import subprocess
@@ -18,12 +19,16 @@ from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive.files import BY_ID
 from unitedstats.census.questions import months
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
-from unitedstats.phillyfed import client, constants
-from unitedstats.phillyfed.tools import phillyfed_get_payroll_revisions
+from unitedstats.phillyfed import client, constants, files, gdp
+from unitedstats.phillyfed.tools import (
+    phillyfed_get_gdp_revisions,
+    phillyfed_get_payroll_revisions,
+)
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
 
 TOOL = "phillyfed_get_payroll_revisions"
+GDP = "phillyfed_get_gdp_revisions"
 
 
 @pytest.fixture(autouse=True)
@@ -122,6 +127,131 @@ def test_an_unreadable_file(content):
         client.parse(content)
 
 
+# GDP
+
+
+def growth(*args, **kwargs):
+    return asyncio.run(phillyfed_get_gdp_revisions(*args, **kwargs))
+
+
+def estimates(result, quarter):
+    found = next(q for q in result.quarters if q.quarter == quarter)
+    return [(v.vintage, v.estimate, v.growth) for v in found.versions]
+
+
+def test_the_estimates_of_a_quarter():
+    result = growth(["2026-Q3"])
+    # BEA's releases of October 29 and November 25, 2026.
+    assert estimates(result, "2026-Q3") == [
+        ("2026-11", "first", 3.4),
+        ("2026-12", "second", 4.3),
+    ]
+    assert result.quarters[0].revision == 0.9
+    assert any("Do not call these figures current" in w for w in result.warnings)
+
+
+def test_an_older_quarter_ends_with_the_newest_version():
+    found = estimates(growth(["2024-Q2"]), "2024-Q2")
+    assert [(v, e) for v, e, _ in found] == [
+        ("2024-08", "first"),
+        ("2024-09", "second"),
+        ("2024-10", "third"),
+        ("2026-12", None),
+    ]
+
+
+def test_a_quarter_published_late_has_no_usual_estimates():
+    # The shutdown of October 2025 moved the first estimate to December 23.
+    result = growth(["2025-Q3"])
+    found = estimates(result, "2025-Q3")
+    assert found[0][:2] == ("2026-01", None)
+    assert {e for _, e, _ in found} == {None}
+    assert any("later than usual" in w for w in result.warnings)
+
+
+def test_growth_as_it_stood_in_a_month():
+    result = growth(as_of="2026-11")
+    assert [q.quarter for q in result.quarters][-1] == "2026-Q3"
+    assert estimates(result, "2026-Q3") == [("2026-11", "first", 3.4)]
+    with pytest.raises(NotFound, match="ends in the middle of 2026-12"):
+        growth(as_of="2027-01")
+    with pytest.raises(NotFound, match="No figure for 2026-Q3"):
+        growth(["2026-Q3"], as_of="2026-10")
+
+
+def test_every_version_of_gdp_changes_the_growth():
+    found = [g for _, _, g in estimates(growth(["2024-Q1"], None, True), "2024-Q1")]
+    assert len(found) > 3
+    assert all(a != b for a, b in itertools.pairwise(found))
+
+
+def test_gdp_was_gnp():
+    assert (gdp.measure("1991-11"), gdp.measure("1991-12")) == ("GNP", "GDP")
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"quarters": ["2026-09"]},
+        {"quarters": ["2026-Q5"]},
+        {"as_of": "2026-Q3"},
+        {"as_of": "2026-11", "every_version": True},
+        {"quarters": [f"{y}-Q{q}" for y in range(2000, 2006) for q in range(1, 5)]},
+    ],
+)
+def test_bad_gdp_arguments(arguments):
+    with pytest.raises(InvalidInput):
+        growth(**arguments)
+    with pytest.raises(InvalidInput):
+        reproduce_code(GDP, arguments)
+
+
+def test_the_file_of_another_series_is_refused():
+    with pytest.raises(UpstreamError, match="unknown column"):
+        files.parse(PAYROLL_REPLY.read_bytes(), "ROUTPUT")
+
+
+def check_growth(value, month):
+    figure = CitedFigure(
+        value=value,
+        period="2026-Q3",
+        series_id=f"gdp-growth/{month}",
+        source="phillyfed",
+        unit="percent",
+    )
+    question = "What was the first estimate of GDP growth in the third quarter of 2026?"
+    return asyncio.run(check_answer(question, [figure]))
+
+
+def test_check_answer_reads_past_growth():
+    assert check_growth("3.4", "2026-11").confirmed == [0]
+    assert [p.check for p in check_growth("4.3", "2026-11").problems] == ["value"]
+    second = check_growth("4.3", "2026-12")
+    assert second.confirmed == [0]
+    assert any("first published in 2026-11" in n.note for n in second.notes)
+
+
+@pytest.mark.parametrize(
+    "question, arguments",
+    [
+        (
+            "What was the advance estimate of GDP for the second quarter of 2026?",
+            {"quarters": ["2026-Q2"]},
+        ),
+        ("How has GDP been revised?", {}),
+        (
+            "¿Cuál fue la primera estimación del PIB del tercer trimestre de 2026?",
+            {"quarters": ["2026-Q3"]},
+        ),
+        ("How fast did GDP grow in the third quarter of 2026?", None),
+    ],
+)
+def test_plans_for_gdp(question, arguments):
+    assert planned(question, GDP) == arguments
+    # It never stands in for the current figure.
+    assert any("GDP" in gap.label for gap in plan_query(question).not_covered)
+
+
 # check_answer
 
 
@@ -157,9 +287,9 @@ def test_a_wrong_past_figure_is_reported():
 # plan_query
 
 
-def planned(question):
+def planned(question, tool=TOOL):
     steps = [s for topic in plan_query(question).topics for s in topic.steps]
-    return next((s.arguments for s in steps if s.tool == TOOL), None)
+    return next((s.arguments for s in steps if s.tool == tool), None)
 
 
 @pytest.mark.parametrize(
@@ -204,7 +334,7 @@ def url():
     )
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_port}/{PAYROLL_REPLY.name}"
+    yield f"http://127.0.0.1:{server.server_port}/"
     server.shutdown()
 
 
@@ -216,23 +346,27 @@ SAVE = {
 
 @pytest.mark.parametrize("language", ["python", "r"])
 @pytest.mark.parametrize(
-    "arguments",
+    "tool, arguments",
     [
-        {},
-        {"months": ["2023-12", "2024-03", "2025-09"]},
-        {"months": ["2024-03"], "every_version": True},
-        {"as_of": "2025-10"},
+        (TOOL, {}),
+        (TOOL, {"months": ["2023-12", "2024-03", "2025-09"]}),
+        (TOOL, {"months": ["2024-03"], "every_version": True}),
+        (TOOL, {"as_of": "2025-10"}),
+        (GDP, {}),
+        (GDP, {"quarters": ["2021-Q4", "2025-Q3"]}),
+        (GDP, {"quarters": ["2024-Q1"], "every_version": True}),
+        (GDP, {"as_of": "2025-11"}),
     ],
 )
-def test_scripts_give_what_the_tool_gives(language, arguments, url, tmp_path):
+def test_scripts_give_what_the_tool_gives(language, tool, arguments, url, tmp_path):
     runner = sys.executable if language == "python" else shutil.which("Rscript")
     if runner is None:
         assert not os.environ.get("REQUIRE_R"), "Rscript is not installed"
         pytest.skip("Rscript is not installed")
-    code = reproduce_code(TOOL, arguments, language).scripts[0].code
-    assert constants.FILE in code
+    code = reproduce_code(tool, arguments, language).scripts[0].code
+    assert constants.FOLDER in code
     script = tmp_path / "script"
-    script.write_text(code.replace(constants.FILE, url) + SAVE[language])
+    script.write_text(code.replace(constants.FOLDER, url) + SAVE[language])
     done = subprocess.run(
         [runner, str(script)],
         check=False,
@@ -245,11 +379,22 @@ def test_scripts_give_what_the_tool_gives(language, arguments, url, tmp_path):
     assert done.returncode == 0, done.stderr
     with open(tmp_path / "out.csv") as file:
         rows = list(csv.DictReader(file))
-    assert rows == [
-        {
-            key: "NA" if value is None else str(value)
-            for key, value in {"month": m.month, **v.model_dump()}.items()
-        }
-        for m in revisions(**arguments).months
-        for v in m.versions
-    ]
+    if tool == TOOL:
+        wanted = [
+            {"month": m.month, **v.model_dump()}
+            for m in revisions(**arguments).months
+            for v in m.versions
+        ]
+    else:
+        wanted = [
+            {"quarter": q.quarter, **v.model_dump(exclude={"estimate"})}
+            for q in growth(**arguments).quarters
+            for v in q.versions
+        ]
+    assert len(rows) == len(wanted)
+    for row, expected in zip(rows, wanted, strict=True):
+        for name, value in expected.items():
+            if isinstance(value, int | float):
+                assert float(row[name]) == pytest.approx(value), name
+            else:
+                assert row[name] == ("NA" if value is None else value), name

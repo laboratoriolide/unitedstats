@@ -199,7 +199,6 @@ def revisions_scripts(
     header = (
         "# Payroll jobs as each jobs report first gave them, and as revised.\n"
         f"# Source: BLS, kept by the Philadelphia Fed, {constants.PAGE}\n"
-        "# Its terms allow informational, educational and research use only.\n"
         f"# Written by UnitedStats on {datetime.now(UTC):%Y-%m-%d}. No key needed.\n"
     )
     values = {
@@ -231,8 +230,14 @@ def revisions_scripts(
         notes=[
             f"Units of level and change: {constants.UNITS}, seasonally adjusted.",
             (
+                "`release` is the month in which a jobs report came out. A change takes "
+                "both months from the same report."
+            ),
+            (
                 "The Philadelphia Fed adds a report at the end of each month, so a later "
                 "run can have a newer last version."
             ),
+            constants.LICENCE,
+            constants.NOTICE,
         ],
     )

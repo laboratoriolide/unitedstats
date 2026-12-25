@@ -40,6 +40,7 @@ from unitedstats.irs.constants import (
     STATES,
 )
 from unitedstats.phillyfed.constants import MAX_MONTHS as MAX_REVISED_MONTHS
+from unitedstats.phillyfed.constants import MAX_QUARTERS as MAX_REVISED_QUARTERS
 from unitedstats.planner import wording
 from unitedstats.planner.dates import Source, write
 from unitedstats.planner.wording import said
@@ -1560,7 +1561,7 @@ def _rates_when(
 
 def _revised_jobs(question: str) -> tuple[PlanStep, ...]:
     """The number of jobs as earlier reports gave it, if the question asks for it."""
-    if not re.search(wording.REVISED_JOBS, question.lower()):
+    if not re.search(wording.REVISED, question.lower()):
         return ()
     asked, published = questions.months(question)
     past = [month for month in asked if month < f"{today():%Y-%m}"]
@@ -1584,6 +1585,37 @@ def _revised_jobs(question: str) -> tuple[PlanStep, ...]:
             note,
         ),
     )
+
+
+GDP_TERMS = ("gdp", "gross domestic product", "economic growth", "gnp")
+
+
+def _revised_gdp(question: str) -> tuple[PlanStep, ...]:
+    asked, _ = questions.months(question)
+    past = sorted({f"{m[:4]}-Q{(int(m[5:]) + 2) // 3}" for m in asked})
+    past = [q for q in past if q < f"{today().year}-Q{(today().month + 2) // 3}"]
+    fits = 0 < len(past) <= MAX_REVISED_QUARTERS
+    return (
+        PlanStep(
+            "phillyfed_get_gdp_revisions",
+            "Real GDP growth, as BEA first estimated it and as revised",
+            {"quarters": past} if fits else {},
+            ""
+            if fits or not past
+            else f"phillyfed_get_gdp_revisions takes {MAX_REVISED_QUARTERS} quarters at "
+            "a time. Without `quarters` it gives the last four: repeat the call for the "
+            "quarters you need.",
+        ),
+    )
+
+
+def _asks_for_revised_gdp(text: str) -> str:
+    """The words that name GDP, if the question asks for an earlier estimate of it."""
+    if not re.search(wording.REVISED, text):
+        return ""
+    named = rf"\b(?:{'|'.join(GDP_TERMS)})\b|{wording.THE_ECONOMY_GREW}"
+    match = re.search(named, text)
+    return match[0].strip() if match else ""
 
 
 def _market_rates(question: str) -> tuple[PlanStep, ...]:
@@ -2997,6 +3029,28 @@ TOPICS = (
         asks=said(wording.HOW_HOT),
     ),
     Topic(
+        "Past estimates of GDP growth",
+        (),
+        (),
+        (
+            (
+                "Say which estimate each figure is: the first (advance), second or "
+                "third, or the month in which it stood. None of them is the current one."
+            ),
+            (
+                "Growth is at an annual rate. It is not the growth over the quarter, "
+                "which is about a quarter of it, and there is none for a whole year."
+            ),
+            (
+                "The file is updated at the end of each month. If BEA has published a "
+                "newer estimate, say that this server does not have it."
+            ),
+        ),
+        _revised_gdp,
+        asks=_asks_for_revised_gdp,
+        overall=True,
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",
@@ -3019,8 +3073,8 @@ TOPICS = (
             (
                 "The archive only goes back to its first copy. For an earlier date, "
                 "say so instead of giving the current figure. The exception is the number "
-                "of payroll jobs: phillyfed_get_payroll_revisions has every report since "
-                "December 1964."
+                "of payroll jobs and GDP growth: phillyfed_get_payroll_revisions and "
+                "phillyfed_get_gdp_revisions go back to the 1960s."
             ),
         ),
         takes=("state", "city", "country"),
@@ -3165,7 +3219,7 @@ NOT_COVERED = (
         "https://www.dol.gov/agencies/whd/minimum-wage",
     ),
     Gap(
-        "GDP and national accounts",
+        "GDP and national accounts, as they stand now",
         (
             "gdp",
             "gross domestic product",

@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from unitedstats.core.models import Provenance
@@ -34,6 +36,48 @@ class RevisionsResult(BaseModel):
         description="The last report in the file. BLS may have published a newer one."
     )
     months: list[MonthJobs] = Field(description="Oldest first.")
+    citation: str
+    warnings: list[str]
+    provenance: Provenance
+
+
+class PublishedGrowth(BaseModel):
+    vintage: str = Field(
+        description="'2026-11' is what stood in the middle of November 2026, before "
+        "BEA's release at the end of that month."
+    )
+    estimate: Literal["first", "second", "third"] | None = Field(
+        description="BEA calls them the advance, second and third estimates; before "
+        "2009, advance, preliminary and final. Null for later versions, and for a "
+        "quarter that BEA published late."
+    )
+    growth: float | None = Field(
+        description="Percent change from the quarter before, at an annual rate, from "
+        "both quarters of the same vintage."
+    )
+    level: float = Field(
+        description="Billions of dollars at an annual rate, in the prices of the base "
+        "year BEA used then. Do not compare levels of two vintages."
+    )
+
+
+class QuarterGrowth(BaseModel):
+    quarter: str
+    versions: list[PublishedGrowth] = Field(description="Oldest first.")
+    revision: float | None = Field(
+        description="Last growth in `versions` less the first one, in percentage "
+        "points. Null with a single version."
+    )
+
+
+class GrowthResult(BaseModel):
+    title: str
+    units: str
+    seasonally_adjusted: bool
+    newest_vintage: str = Field(
+        description="The last month in the file. BEA may have published since."
+    )
+    quarters: list[QuarterGrowth] = Field(description="Oldest first.")
     citation: str
     warnings: list[str]
     provenance: Provenance

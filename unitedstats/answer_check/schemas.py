@@ -81,7 +81,8 @@ SERIES_IDS = (
     "food/producer), 'farm/FIANTFI--P/Texas', 'security/food_insecure/Texas' (or "
     "very_low). Its figures are levels, even the percent changes. "
     "phillyfed: 'payrolls/2026-11', payroll jobs as the report published that month gave "
-    "them, before later revisions."
+    "them, before later revisions; 'gdp-growth/2026-11', growth of real GDP at an annual "
+    "rate as it stood in the middle of that month, as a level."
 )
 
 
