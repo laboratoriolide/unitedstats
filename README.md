@@ -20,7 +20,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 
 | Run with `call_tool` | What it does |
 |---|---|
-| `bls_search_series` | Finds the series ID of a headline indicator, or of a state, industry or occupation |
+| `bls_search_series` | Finds the series ID of a headline indicator, or of a state, county, industry or occupation |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
 | `cdc_get_birth_rates` | Returns national birth and fertility rates by month |
@@ -160,8 +160,20 @@ A wrong value stops the server at start, with the reason. The logs name the tool
 | Job openings, hires, separations, quits, layoffs | 28 industries nationally; states and four regions for all industries together |
 | Unemployment and labor force | States, the District of Columbia and Puerto Rico |
 | Wages and employment by occupation | About 830 occupations, for the country or a state, latest May only |
+| Jobs, wages and establishments by county | All counties and their equivalents, in total, by government or private owner, and for 11 private industry groups |
 
-`bls_get_series` also takes any other BLS series ID, such as a county or a metropolitan area. Its result then has no title or units.
+`bls_get_series` also takes any other BLS series ID, such as a metropolitan area. Its result then has no title or units.
+
+The county figures are those of the [Quarterly Census of Employment and Wages](https://www.bls.gov/cew/) (QCEW):
+
+- Jobs are monthly; establishments, total wages and the average weekly wage are quarterly; average pay is yearly. BLS gives 10 years per call.
+- A job counts where the work is, not where the worker lives. The self-employed are left out.
+- They come out about five months after the quarter and are not seasonally adjusted.
+- When a figure would reveal a single employer, BLS withholds it. The value is then empty and a footnote says so.
+- Connecticut has its eight counties up to 2023 and its nine planning regions from 2024.
+- Counties cannot be ranked, because the BLS API gives up to 25 series per call. The QCEW files hold every county, but [data.bls.gov](https://data.bls.gov/robots.txt) asks programs not to read the site, so UnitedStats does not use them.
+
+The names are in `unitedstats/bls/counties.py`. Update it if Census changes a county.
 
 Each May, when BLS publishes new wages by occupation, run the "Live BLS check" workflow with `occupations` ticked. It names the occupations that BLS dropped from the list in `unitedstats/bls/occupations.py`.
 
@@ -319,7 +331,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 | `source` | `series_id` |
 |---|---|
-| `bls` | The BLS ID: `LNS14000000` |
+| `bls` | The BLS ID: `LNS14000000`, or `ENU4820110010` for the jobs of Harris County, Texas |
 | `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households`, `indicator/MARTS/44X72/SM/US/SA` |
 | `nyfed` | `SOFR`, `EFFR/target_high` |
 | `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |

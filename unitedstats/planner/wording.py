@@ -116,6 +116,15 @@ NEW_CITIZENS = (
     r"(?: us| u\.s\.| american| united states)? citizens?\b"
 )
 
+# Jobs
+_COUNTY = r"\b(?:county|counties|parish(?:es)?)\b"
+WORK_IN_A_COUNTY = (
+    rf"\b(?:people|persons|employees) work\w*{NEAR}{_COUNTY}"
+    rf"|\b(?:businesses|establishments|employers|employees|employs?|workers)\b{NEAR}{_COUNTY}"
+    rf"|{_COUNTY}{NEAR}\b(?:businesses|establishments|employers|employs?)\b"
+)
+PAY_IN_A_COUNTY = rf"\b(?:workers?|people|jobs?) (?:make|makes|made)\b{NEAR}{_COUNTY}"
+
 # Money
 LABOR_COSTS = (
     r"\blabou?r costs?\b|\bcosts? of (?:labou?r|employing)\b|\bemployment costs?\b"
