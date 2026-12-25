@@ -15,7 +15,6 @@ from unitedstats.server import mcp
         ("How many jobs did the US add in September?", "Payroll jobs"),
         ("How did consumer prices change?", "Consumer prices and inflation"),
         ("How many job openings are there?", "Job openings and quits"),
-        ("What is employment in the US?", "Payroll jobs"),
         ("Are wages rising?", "Wages and hours"),
         ("What is the US fertility rate?", "Births and fertility"),
         ("How many people died in Texas in 2025?", "Deaths and causes of death"),
@@ -29,17 +28,8 @@ from unitedstats.server import mcp
             "What is the interest rate now?",
             "Federal funds and overnight interest rates",
         ),
-        ("When was the last rate cut?", "Federal funds and overnight interest rates"),
         (
             "What is the 10-year Treasury yield?",
-            "Treasury yields and other market interest rates",
-        ),
-        (
-            "Is the yield curve inverted?",
-            "Treasury yields and other market interest rates",
-        ),
-        (
-            "What is the prime rate now?",
             "Treasury yields and other market interest rates",
         ),
         ("How big is the national debt?", "National debt"),
@@ -48,10 +38,6 @@ from unitedstats.server import mcp
             "Federal budget: receipts, spending and the deficit",
         ),
         ("How much foreign aid goes to Ecuador?", "Federal contracts, grants and aid"),
-        (
-            "Which agency awards the most federal contracts?",
-            "Federal contracts, grants and aid",
-        ),
         ("What are interest payments now?", "Interest on the national debt"),
         ("How much did home prices rise in Texas?", "House prices"),
         ("How much did FEMA pay in Florida?", "Disasters and federal disaster aid"),

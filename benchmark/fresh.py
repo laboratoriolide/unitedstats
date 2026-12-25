@@ -6,6 +6,9 @@ from the list of tools alone, before reading the planner's words or running any 
 them. FIRST scored 42 of 60 and was then corrected against. SECOND was run only after
 that: 37 of 60, and 33 on the code from before. Those are its fair scores, because its
 faults were corrected afterwards. To measure again, write a new group.
+
+What is left of them is one question for each tool and language, plus any that alone
+reaches some code of the planner. The rest repeated what these check.
 """
 
 import json
@@ -52,12 +55,7 @@ FIRST = (
         "How much is a typical apartment to rent in Colorado?", ACS, ("Colorado|rent",)
     ),
     Fresh("Are layoffs going up?", BLS, ("LDL",)),
-    Fresh("How many people are out of work in Ohio?", BLS, ("LASST39",)),
-    Fresh("How much does a carpenter make a year?", BLS, ("472031",)),
     Fresh("What share of kids in Mississippi are poor?", COUNTY, ("Mississippi",)),
-    Fresh("How poor is Cook County, Illinois?", COUNTY, ("Cook",)),
-    Fresh("How many people work in Harris County, Texas?", BLS, ("48201",)),
-    Fresh("What is the jobless rate in Miami-Dade County, Florida?", BLS, ("12086",)),
     Fresh("How many Californians are on food stamps?", ("fna_get_snap",), ("Calif",)),
     Fresh("What do food stamps cost taxpayers each year?", ("fna_get_snap_costs",)),
     Fresh("Do women still outlive men in the US?", ("cdc_get_life_expectancy",)),
@@ -76,7 +74,6 @@ FIRST = (
         ("2025-?Q1",),
     ),
     Fresh("How much did shoppers spend in stores last month?", INDICATORS),
-    Fresh("Are builders starting more new homes?", INDICATORS),
     Fresh("What percentage of Americans own their home?", (*INDICATORS, *ACS)),
     Fresh("How many Americans go without health coverage?", REPORT, ("health",)),
     Fresh("What does a 10-year Treasury note yield?", ("frb_get_series",)),
@@ -126,13 +123,8 @@ FIRST = (
     ),
     Fresh("How much do Iowa farmers earn?", ("ers_get_farm_finances",), ("Iowa",)),
     Fresh("Which crimes are most common in the US?"),
-    Fresh("How good are American students at math?"),
     Fresh("¿Cuánto subió el alquiler en el último año?", BLS, ("SEHA|SAH",)),
-    Fresh("¿Cuánta gente renunció a su trabajo en octubre?", BLS, ("QUL",)),
-    Fresh("¿Cuántos desempleados hay en Nevada?", BLS, ("LASST32",)),
-    Fresh("¿Cuánto gana un electricista en Estados Unidos?", BLS, ("472111",)),
     Fresh("¿Qué condado de Texas es el más pobre?", COUNTY, ("Texas",)),
-    Fresh("¿Cuál es el ingreso mediano del condado de Queens?", COUNTY, ("Queens",)),
     Fresh("¿Cuántas personas reciben cupones de alimentos?", ("fna_get_snap",)),
     Fresh(
         "¿Cuántos años vive en promedio una persona en Hawái?",
@@ -145,9 +137,7 @@ FIRST = (
         ("2025-03",),
     ),
     Fresh("¿Cómo van las ventas de las tiendas?", INDICATORS),
-    Fresh("¿Cuántas casas nuevas se empezaron a construir?", INDICATORS),
     Fresh("¿Cuánta gente no tiene seguro médico?", REPORT, ("health",)),
-    Fresh("¿Cuántos pobres hay en Estados Unidos?", REPORT, ("poverty",)),
     Fresh("¿Cuándo sale el próximo dato de inflación?", ("us_get_release_calendar",)),
     Fresh(
         "¿Cuánto le vende Estados Unidos a Ecuador?",
@@ -196,76 +186,21 @@ FIRST = (
 
 SECOND = (
     Fresh(
-        "What do people in Seattle's King County, Washington earn?",
-        (*COUNTY, *BLS),
-        ("King|53033",),
-    ),
-    Fresh("Are companies hiring?", BLS, ("HIL|JOL|HIR|JOR",)),
-    Fresh("How bad is joblessness in Michigan?", BLS, ("LASST26",)),
-    Fresh("What is the typical salary of a software developer?", BLS, ("151252",)),
-    Fresh("Did used cars get cheaper?", BLS, ("SETA02",)),
-    Fresh(
         "How many children in Los Angeles County, California are poor?",
         COUNTY,
         ("Los Angeles",),
-    ),
-    Fresh(
-        "Which county in Kentucky has the lowest household income?",
-        COUNTY,
-        ("Kentucky",),
-    ),
-    Fresh("How many jobs are there in Maricopa County, Arizona?", BLS, ("04013",)),
-    Fresh("Is unemployment high in Wayne County, Michigan?", BLS, ("26163",)),
-    Fresh("What is the average SNAP benefit per person?", ("fna_get_snap",)),
-    Fresh(
-        "Did fewer people get food stamps in Texas in 2025?",
-        ("fna_get_snap",),
-        ("Texas", "2025"),
-    ),
-    Fresh(
-        "How long could a baby born in 1950 expect to live?",
-        ("cdc_get_life_expectancy",),
-        ("1950",),
-    ),
-    Fresh(
-        "Do Texans live longer than Californians?",
-        ("cdc_get_state_life_expectancy",),
-        ("Texas", "California"),
-    ),
-    Fresh(
-        "How far off was the first jobs number for May 2025?",
-        ("phillyfed_get_payroll_revisions",),
-        ("2025-05",),
-    ),
-    Fresh(
-        "What growth rate was first reported for the end of 2008?",
-        ("phillyfed_get_gdp_revisions",),
-        ("2008",),
-    ),
-    Fresh("How much are Americans spending at restaurants and bars?", INDICATORS),
-    Fresh("How many building permits were issued?", INDICATORS),
-    Fresh("How many children are uninsured?", (*REPORT, *ACS)),
-    Fresh("Did poverty among older people go up?", REPORT, ("poverty",)),
-    Fresh(
-        "How much more does a 30-year Treasury bond pay than a 2-year one?",
-        ("frb_get_series",),
-    ),
-    Fresh(
-        "What day will the next consumer price figures be published?",
-        ("us_get_release_calendar",),
-    ),
-    Fresh("What exactly counts as a household?", ("us_search_docs",)),
-    Fresh("Do we sell more to Mexico than we buy?", ("census_get_trade",), ("Mexico",)),
-    Fresh(
-        "How many Indians got permanent residence in 2024?",
-        ("dhs_get_immigration",),
-        ("permanent_residents", "India", "2024"),
     ),
     Fresh(
         "How many people crossed the northern border illegally?",
         ("dhs_get_border_encounters",),
         ("northern",),
     ),
+    Fresh(
+        "What do people in Seattle's King County, Washington earn?",
+        (*COUNTY, *BLS),
+        ("King|53033",),
+    ),
+    Fresh("How many children are uninsured?", (*REPORT, *ACS)),
     Fresh(
         "Was last winter warm in Minnesota?",
         ("noaa_get_climate",),
@@ -275,11 +210,6 @@ SECOND = (
         "How much has FEMA given to Louisiana since 2005?",
         ("fema_get_disaster_totals",),
         ("Louisiana", "2005"),
-    ),
-    Fresh(
-        "How much money does Wells Fargo hold?",
-        ("fdic_search_banks",),
-        ("Wells Fargo",),
     ),
     Fresh(
         "Which federal agency hands out the most grants?",
@@ -296,17 +226,6 @@ SECOND = (
         "How much do corn growers sell?",
         ("ers_get_farm_finances", "ers_search_farm_series"),
     ),
-    Fresh("How many patents were granted last year?"),
-    Fresh("How many flights were delayed in 2025?"),
-    Fresh("¿Cuánto cuesta la gasolina más que hace un año?", BLS, ("SETB01|7471",)),
-    Fresh("¿Cuántas vacantes de empleo hay?", BLS, ("JOL",)),
-    Fresh("¿Cuál es la tasa de paro en Puerto Rico?", BLS, ("LASST72",)),
-    Fresh("¿Cuánto gana un maestro de primaria?", BLS, ("252021",)),
-    Fresh("¿Cuántos pobres hay en el Bronx?", COUNTY, ("Bronx",)),
-    Fresh("¿Qué tan rico es el condado de Fairfax, Virginia?", COUNTY, ("Fairfax",)),
-    Fresh(
-        "¿Cuánta gente trabaja en el condado de Orange, California?", BLS, ("06059",)
-    ),
     Fresh(
         "¿Cuánto gasta el gobierno en ayudas para comprar comida?",
         ("fna_get_snap_costs",),
@@ -319,32 +238,8 @@ SECOND = (
         ("phillyfed_get_gdp_revisions",),
         ("2024-?Q2",),
     ),
-    Fresh("¿Cuánto se vende por internet en Estados Unidos?", INDICATORS),
     Fresh("¿Cuánta gente es dueña de su vivienda?", (*INDICATORS, *ACS)),
-    Fresh("¿Bajó la pobreza en 2025?", REPORT, ("poverty",)),
-    Fresh("¿Qué día publican el informe de empleo?", ("us_get_release_calendar",)),
     Fresh("¿Cómo se mide el desempleo?", ("us_search_docs",)),
-    Fresh(
-        "¿Cuánto le compra Estados Unidos a Colombia?",
-        ("census_get_trade",),
-        ("Colombia",),
-    ),
-    Fresh(
-        "¿Cuántos peruanos se hicieron ciudadanos en 2024?",
-        ("dhs_get_immigration",),
-        ("naturalizations", "Peru", "2024"),
-    ),
-    Fresh(
-        "¿Cuántos cubanos llegaron a la frontera en 2022?",
-        ("dhs_get_border_encounters",),
-        ("Cuba", "202[12]"),
-    ),
-    Fresh("¿Cuántos salvadoreños hay en Maryland?", ACS, ("Maryland",)),
-    Fresh(
-        "¿Cuál fue el verano más caluroso en Arizona?",
-        ("noaa_get_climate",),
-        ("Arizona", "summer"),
-    ),
     Fresh(
         "¿Cuánto paga el gobierno de intereses por su deuda?",
         ("treasury_get_interest_expense", "treasury_get_budget_breakdown"),
@@ -360,10 +255,4 @@ SECOND = (
         ("cdc_get_birth_death_counts", "census_get_population"),
         ("Florida",),
     ),
-    Fresh(
-        "¿Cuántas personas se suicidaron en 2024?",
-        ("cdc_get_death_rates", "cdc_get_state_death_rates"),
-        ("Suicide",),
-    ),
-    Fresh("¿Cuántos turistas visitaron Estados Unidos?"),
 )
