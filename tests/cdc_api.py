@@ -99,6 +99,53 @@ By Year|2021|-|Alaska|2021-12-31T00:00:00.000|2026-12-17T00:00:00.000|6200|1000|
 2025 Q2|12 months ending with quarter|Suicide|Age-adjusted|13.7|30.6|-
 """,
     ),
+    constants.LIFE_NATION.code: _rows(
+        ("year", "race", "sex", "average_life_expectancy"),
+        """
+1900|All Races|Both Sexes|47.3
+1900|All Races|Male|46.3
+1900|All Races|Female|48.3
+1900|White|Male|46.6
+2017|All Races|Both Sexes|78.6
+2017|All Races|Male|76.1
+2017|All Races|Female|81.1
+2018|All Races|Both Sexes|78.7
+""",
+    ),
+    # The figures of 2018 for Texas are made up.
+    constants.LIFE_STATES[2018].code: _rows(
+        ("state", "sex", "leb", "se"),
+        """
+United States|Total|78.7|-
+Texas|Total|78.5|0.026
+Texas|Male|76.0|0.038
+Texas|Female|81.0|0.035
+""",
+    ),
+    constants.LIFE_STATES[2019].code: _rows(
+        ("state", "sex", "leb", "se"),
+        """
+Texas|Total|78.6|0.026
+Texas|Male|76.1|0.038
+Texas|Female|81|0.035
+""",
+    ),
+    constants.LIFE_STATES[2020].code: _rows(
+        ("state", "sex", "le", "se"),
+        """
+Texas|Total|76.5|0.026
+Texas|Male|73.7|0.038
+Texas|Female|79.3|0.035
+""",
+    ),
+    constants.LIFE_STATES[2021].code: _rows(
+        ("area", "sex", "leb", "se"),
+        """
+Texas|Total|75.4|0.027
+Texas|Male|72.7|0.038
+Texas|Female|78.3|0.036
+""",
+    ),
     constants.LEADING.code: _rows(
         ("year", "state", "cause_name", "deaths", "aadr"),
         """

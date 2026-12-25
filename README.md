@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs it also has every past jobs report, kept by the Philadelphia Fed. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), six Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -20,7 +20,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 
 | Run with `call_tool` | What it does |
 |---|---|
-| `bls_search_series` | Finds the series ID of a headline indicator, or of a state, industry or occupation |
+| `bls_search_series` | Finds the series ID of a headline indicator, or of a state, county, industry or occupation |
 | `bls_get_series` | Returns observations for any BLS series ID, with a citation |
 | `bls_get_latest` | Returns the most recent observation of each series |
 | `cdc_get_birth_rates` | Returns national birth and fertility rates by month |
@@ -30,6 +30,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `cdc_get_deaths` | Returns the number of deaths by month or year, for the nation and each state |
 | `cdc_get_state_death_rates` | Returns death rates by state, cause and quarter |
 | `cdc_get_leading_causes` | Returns final yearly deaths for the ten leading causes, by state |
+| `cdc_get_life_expectancy` | Returns national life expectancy at birth, by sex and year |
+| `cdc_get_state_life_expectancy` | Returns life expectancy at birth by state, sex and year |
 | `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
 | `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
@@ -37,6 +39,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_search_variables` | Finds a variable in any Census dataset, with its meaning, answer codes and weight, without figures |
 | `census_get_report_table` | Returns a table of the yearly reports on income, poverty and health insurance |
 | `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
+| `census_get_small_areas` | Returns the poverty rate and median household income of any county, state or the nation, by year (SAIPE), and ranks them |
 | `census_search_indicators` | Finds a Census indicator on retail sales, construction or homeownership |
 | `census_get_indicators` | Returns monthly or quarterly retail sales, housing starts, building permits, construction spending, homeownership or vacancy rates |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
@@ -81,12 +84,13 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `phillyfed_get_payroll_revisions` | Returns the jobs added in a month as BLS first published them, and as revised, since 1964 |
+| `phillyfed_get_gdp_revisions` | Returns real GDP growth of a quarter as BEA first estimated it, and as revised, since 1965 |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `us_get_release_calendar` | Lists when the next figures come out: BLS, BEA, Census indicators, and the main Federal Reserve releases and meetings |
 | `us_search_docs` | Finds how an agency defines or measures something, in its own words, with a citation |
 | `us_read_doc` | Returns the full text of a section that `us_search_docs` found |
-| `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
+| `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key. With `as_of`, the script reads the [copy of that date](#past-versions-of-figures), so its figures never change |
 | `export_excel` | Puts the result of a data tool in an Excel workbook, with a sheet for its sources |
 
 ## Run it
@@ -162,8 +166,20 @@ A wrong value stops the server at start, with the reason. The logs name the tool
 | Job openings, hires, separations, quits, layoffs | 28 industries nationally; states and four regions for all industries together |
 | Unemployment and labor force | States, the District of Columbia and Puerto Rico |
 | Wages and employment by occupation | About 830 occupations, for the country or a state, latest May only |
+| Jobs, wages and establishments by county | All counties and their equivalents, in total, by government or private owner, and for 11 private industry groups |
 
-`bls_get_series` also takes any other BLS series ID, such as a county or a metropolitan area. Its result then has no title or units.
+`bls_get_series` also takes any other BLS series ID, such as a metropolitan area. Its result then has no title or units.
+
+The county figures are those of the [Quarterly Census of Employment and Wages](https://www.bls.gov/cew/) (QCEW):
+
+- Jobs are monthly; establishments, total wages and the average weekly wage are quarterly; average pay is yearly. BLS gives 10 years per call.
+- A job counts where the work is, not where the worker lives. The self-employed are left out.
+- They come out about five months after the quarter and are not seasonally adjusted.
+- When a figure would reveal a single employer, BLS withholds it. The value is then empty and a footnote says so.
+- Connecticut has its eight counties up to 2023 and its nine planning regions from 2024.
+- Counties cannot be ranked, because the BLS API gives up to 25 series per call. The QCEW files hold every county, but [data.bls.gov](https://data.bls.gov/robots.txt) asks programs not to read the site, so UnitedStats does not use them.
+
+The names are in `unitedstats/bls/counties.py`. Update it if Census changes a county.
 
 Each May, when BLS publishes new wages by occupation, run the "Live BLS check" workflow with `occupations` ticked. It names the occupations that BLS dropped from the list in `unitedstats/bls/occupations.py`.
 
@@ -184,8 +200,12 @@ The CDC tools read [data.cdc.gov](https://data.cdc.gov/), the open data site of 
 | [Number of births, deaths and infant deaths](https://data.cdc.gov/d/hmz2-vwda) | Nation and states | January 2023 to June 2024 | Provisional |
 | [Death rates by cause](https://data.cdc.gov/d/489q-934x) | Nation and states | 2023 to the third quarter of 2025. CDC no longer updates it | Provisional |
 | [Leading causes of death](https://data.cdc.gov/d/bi63-dtpu) | Nation and states | 1999 to 2017 | Final |
+| Life expectancy at birth, by sex ([1900 to 2017](https://data.cdc.gov/d/w9j2-ggv5), [later years](https://www.cdc.gov/nchs/data/databriefs/db581.pdf)) | Nation | 1900 to 2025 | Final |
+| Life expectancy at birth, by sex ([2018](https://data.cdc.gov/d/a5a8-jsrq), [2019](https://data.cdc.gov/d/ncvk-7amm), [2020](https://data.cdc.gov/d/ss2j-8ajj), [2021](https://data.cdc.gov/d/it4f-frdc), [2022](https://www.cdc.gov/nchs/data/nvsr/nvsr74/nvsr74-12.pdf), [2023](https://www.cdc.gov/nchs/data/nvss/2023-us-state-life-tables-methodology.pdf), [2024](https://www.cdc.gov/nchs/data/nvss/2024-us-state-life-tables-methodology.pdf)) | States | 2018 to 2024 | Final |
 
 In the number of births by state, New York leaves out New York City, which CDC does not say. In the weekly number of deaths, the city has its own row.
+
+Life expectancy after 2017 for the nation, and after 2021 for the states, is copied into [`life_tables.py`](unitedstats/cdc/life_tables.py) from CDC's reports. The open data site does not have those years, the site with the reports refuses programs, and the [robots.txt](https://ftp.cdc.gov/robots.txt) of the one with the Excel files closes it to them. Add each new year by hand: the nation's comes out in December or January, and the states' some months later.
 
 The data are in the public domain. They are available free of charge at data.cdc.gov, and their use here does not imply endorsement by CDC, HHS or the United States Government.
 
@@ -199,11 +219,20 @@ The Census tools read public files and need no key.
 | ACS 1-year | From 2021. Areas of 65,000 people or more |
 | ACS 5-year | From the period 2017-2021. The nation, regions, states and counties |
 | Population estimates | From 2020, for the nation, regions, divisions, states and counties. No cities, metro areas or Puerto Rico municipios |
+| Small area estimates (SAIPE) | Poverty and median household income from 2005, for the nation, states and every county |
 | Income report | The 12 tables of report P60-289, for 2025. Table 2 goes back to 1967 |
 | Poverty report | Tables 1 to 18 of report P60-290, for 2025. The official rate goes back to 1959, the Supplemental Poverty Measure to 2009. States as 3-year averages |
 | Health insurance report | The 8 tables of report P60-291, for 2025. The uninsured rate goes back to 2013 |
 
-The official poverty rate, the Supplemental Poverty Measure and the ACS poverty rate are three measures. Every result of the poverty report says which one it is, and `check_answer` repeats it. The same goes for the uninsured: the report counts people without coverage for the whole year, the ACS those without it on the day of the interview. The SAIPE estimates, which Census recommends for poverty in small counties, are not covered.
+The official poverty rate, the Supplemental Poverty Measure and the ACS poverty rate are three measures. Every result of the poverty report says which one it is, and `check_answer` repeats it. The same goes for the uninsured: the report counts people without coverage for the whole year, the ACS those without it on the day of the interview.
+
+`census_get_small_areas` reads the [Small Area Income and Poverty Estimates (SAIPE)](https://www.census.gov/programs-surveys/saipe.html), a fourth measure. They come from a model that joins the ACS with tax returns, SNAP records and other data, so every county has a figure for a single year. [Census recommends](https://www.census.gov/topics/income-poverty/guidance/surveys-programs.html) them for counties, the ACS for states and the official rate for the nation. `plan_query` follows that, and uses SAIPE for states only in years before the ACS starts here.
+
+- Each figure has a 90 percent confidence interval. Census gives [no general way](https://www.census.gov/programs-surveys/saipe/guidance/cautions.html) to test one county against another.
+- Years before 2005 use another survey, and Census advises against comparing 2004 with 2005, so they are left out.
+- Children under 5 are for states only. School districts, Puerto Rico and Kalawao County, Hawaii, are not covered.
+- Connecticut has counties until 2021 and planning regions from 2022.
+- The file of each year comes out in December or January. The server finds it by itself.
 
 `census_search_datasets` and `census_search_variables` read the lists of the [Census data API](https://api.census.gov/data.html), which are open. The figures behind them need a key, so those two tools return definitions only.
 
@@ -321,18 +350,18 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 | `source` | `series_id` |
 |---|---|
-| `bls` | The BLS ID: `LNS14000000` |
-| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households`, `indicator/MARTS/44X72/SM/US/SA` |
+| `bls` | The BLS ID: `LNS14000000`, or `ENU4820110010` for the jobs of Harris County, Texas |
+| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `saipe/poverty_rate/Harris County, Texas`, `report/1/Median income/All households`, `indicator/MARTS/44X72/SM/US/SA` |
 | `nyfed` | `SOFR`, `EFFR/target_high` |
 | `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
 | `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
 | `frb` | The series name: `IP.B50001.S`, `RIFLGFCY10_N.B` |
-| `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas` |
+| `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas`, `life-expectancy/Texas/Female` |
 | `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador` |
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
 | `fdic` | `industry/net_income/United States`, `bank/628/assets`, `commercial/branches/Texas`, `failures/count/United States`, `deposits/Miami-Dade, Florida` |
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
-| `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them |
+| `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them; `gdp-growth/2026-11`, GDP growth as it stood in the middle of that month |
 | `fna` | `snap/persons/Texas`, `snap/benefits/United States`, `snap-costs/total_costs` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
@@ -464,6 +493,12 @@ Agencies replace old figures when they revise them. The `Archive` workflow downl
 - BLS blocks automated downloads of its files from cloud machines, so the BLS copy is the API's reply for the headline series, with ten years of data.
 - If a file fails to download or its layout changes, the workflow run fails. The other files are still kept.
 
+To repeat the figures of a paper after the agency revises them, pass `as_of` to `reproduce_code`, with a date such as `2026-12-23`. The script then downloads the copy that was current that day, compares its checksum, and gives the same figures every time. It needs neither this server nor a key.
+
+- It works for `bls_get_series` and `bls_get_latest` (headline series), `census_get_trade`, `census_get_indicators`, the two FHFA price tools, `frb_get_series` (G.17 and G.19), the two NOAA tools (states, average temperature and precipitation), and `calc_real_values` with any of BLS, Census trade and FHFA.
+- Anything else is refused with the reason, so a script never mixes a dated copy with current figures.
+- It needs the public copies on GitHub, so it is off when `UNITEDSTATS_ARCHIVE_DIR` is set.
+
 To keep copies in your own folder, run `uv run python -m unitedstats.archive.collect FOLDER` and set `UNITEDSTATS_ARCHIVE_DIR` to that folder.
 
 ### Payroll jobs since 1964
@@ -476,6 +511,16 @@ To keep copies in your own folder, run `uv run python -m unitedstats.archive.col
 - A month without a jobs report, such as October 2025, is not counted as a release.
 - The [terms](https://www.philadelphiafed.org/about-us/privacy-notice) allow informational, educational and research use only. Every result carries them.
 - UnitedStats is not affiliated with or endorsed by the Philadelphia Fed.
+
+### GDP growth since 1965
+
+`phillyfed_get_gdp_revisions` reads the [file for real GDP](https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/routput) of the same data set, under the same terms. It gives growth from the quarter before, at an annual rate, in BEA's first (advance), second and third estimates and in the newest version.
+
+- It has past estimates only. It is not a source of current GDP: BEA may have published since the file was updated, and `plan_query` still lists current GDP as not covered.
+- Each version is what stood in the middle of a month, before BEA's release at the end of it. The advance estimate for the third quarter is the version of mid-November.
+- After a government shutdown BEA publishes late, so a quarter has no first, second and third estimate. The result says so and gives the month of each version.
+- Levels are in the prices of the base year of their time. Compare growth between versions, not levels.
+- Until November 1991 the figures are for gross national product (GNP), BEA's headline measure then.
 
 ## Release calendar
 
@@ -508,7 +553,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
 3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/frb/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Say how its series are written in `SERIES_IDS`, and add one of each kind to `scripts/live_check_answers.py`. Until then `check_answer` lists the agency's figures as not checked.
 4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there. Add their Spanish words to `unitedstats/planner/spanish.py` and a question to `tests/test_spanish.py`, which fails until each topic has one.
-5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
+5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`. Let its script builders take `pins`, as `unitedstats/fhfa/scripts.py` does, and add a case to `scripts/live_check_copies.py`; `tests/test_pins.py` fails until each file has one.
 6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
 7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
 

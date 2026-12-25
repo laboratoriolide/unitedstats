@@ -1238,6 +1238,16 @@ QUESTIONS = (
         "How long do Americans live on average?",
         CDC,
         DEATHS_2025,
+        "cdc_get_life_expectancy",
+        {"start": "2025", "end": "2025"},
+        (
+            Figure(
+                "Life expectancy at birth, 2025",
+                79.3,
+                one("life_expectancy", year="2025", sex="Both sexes"),
+            ),
+        ),
+        "Do not present it as how long someone alive today will live",
     ),
     WideQuestion(
         60,

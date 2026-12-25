@@ -18,6 +18,18 @@ RankBy = Literal[
     "net_migration",
 ]
 
+SmallAreaMeasure = Literal[
+    "poverty_rate",
+    "people_in_poverty",
+    "child_poverty_rate",
+    "children_in_poverty",
+    "school_age_poverty_rate",
+    "school_age_in_poverty",
+    "under_5_poverty_rate",
+    "under_5_in_poverty",
+    "median_household_income",
+]
+
 
 class TradeObservation(BaseModel):
     period: str = Field(description="'2025' or '2025-10'.")
@@ -148,6 +160,32 @@ class PopulationResult(BaseModel):
     warnings: list[str]
     citations: list[str]
     provenance: list[Provenance] = Field(description="One for each file.")
+
+
+class SmallAreaEstimate(BaseModel):
+    year: int
+    measure: SmallAreaMeasure
+    estimate: float | None = Field(description="Empty where Census publishes none.")
+    low: float | None = Field(
+        description="Lower end of the 90 percent confidence interval."
+    )
+    high: float | None = Field(description="Upper end of the same interval.")
+
+
+class SmallAreaPlace(BaseModel):
+    geo_id: str
+    geography: str
+    estimates: list[SmallAreaEstimate] = Field(description="Newest first.")
+
+
+class SmallAreaResult(BaseModel):
+    source: str = Field(description="Name it beside each figure.")
+    units: dict[str, str] = Field(description="What each measure counts, and its unit.")
+    places: list[SmallAreaPlace] = Field(description="In rank order if ranked.")
+    total_places: int = Field(description="Places that matched, before `top`.")
+    warnings: list[str]
+    citations: list[str]
+    provenance: list[Provenance] = Field(description="One for each year.")
 
 
 class DatasetMatch(BaseModel):

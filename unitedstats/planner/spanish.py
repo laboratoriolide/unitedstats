@@ -21,6 +21,8 @@ estadounidense | American
 que estados | which states
 estado mas pobre | poorest state
 estado mas rico | richest state
+condado mas pobre | poorest county
+condado mas rico | richest county
 que (?:condado) | which county
 que condados | which counties
 que (?:pais) | which country
@@ -231,6 +233,11 @@ despid(?:io|ieron) | laid off
 despedid@ | laid off
 rotacion (?:laboral|de personal) | labor turnover
 trabajador(?:a|as|es)? | worker
+trabajan? | work
+negocios | businesses
+empresas | businesses
+establecimientos | establishments
+emplead(?:or|ores|ora|oras) | employers
 solicitud(?:es)? (?:de|por) (?:seguro|subsidio|beneficios?) (?:de|por) desempleo | unemployment insurance claims
 (?:solicit|pid)(?:an|aron|ieron) (?:el |la )?(?:seguro|subsidio|beneficios?|prestacion) (?:de|por) desempleo | filed for unemployment
 (?:seguro|subsidio|beneficios?|prestacion) (?:de|por) desempleo | unemployment benefits

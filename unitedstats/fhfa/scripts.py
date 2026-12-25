@@ -11,6 +11,7 @@ from typing import Literal
 
 from pydantic import ConfigDict, validate_call
 
+from unitedstats.archive.pins import Pins
 from unitedstats.core.errors import InvalidInput
 from unitedstats.fhfa import constants
 from unitedstats.fhfa.client import (
@@ -30,7 +31,8 @@ from unitedstats.fhfa.constants import (
 )
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
-STRICT = ConfigDict(extra="forbid")
+# Pins is a class of our own, so a caller cannot send one.
+STRICT = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
 # Letters and the punctuation of place names, such as "Coeur d'Alene, ID". The code
 # writes them between double quotes, so none of these can end the text.
 PLACE = re.compile(r"[\w .,()/&'-]{1,100}")
@@ -191,8 +193,10 @@ def _scripts(
     adjusted: bool,
     changes: dict[str, int],
     ends: tuple[str, str],
+    pins: Pins | None,
 ) -> ReproductionCode:
     quarterly = frequency == "quarterly"
+    url = pins.url("fhfa-hpi-master", "this index") if pins else constants.FILE
     shared = {
         "header": (
             f"# FHFA House Price Index, {index}, {frequency}, "
@@ -202,7 +206,7 @@ def _scripts(
             f"# {constants.NOTICE}\n"
             "# Output: `data`, and the published file in data/raw/\n"
         ),
-        "url": constants.FILE,
+        "url": url,
         "index": index,
         "frequency": frequency,
         "per_year": STEPS_PER_YEAR[frequency],
@@ -224,9 +228,9 @@ def _scripts(
         ),
         end=ends[1],
     )
-    return ReproductionCode(
+    result = ReproductionCode(
         tool=tool,
-        source_url=constants.FILE,
+        source_url=url,
         scripts=[
             Script(language="python", code=python, packages=["polars"]),
             Script(language="r", code=r, packages=["dplyr", "httr2"]),
@@ -238,6 +242,7 @@ def _scripts(
             constants.NOTICE,
         ],
     )
+    return pins.fix(result) if pins else result
 
 
 @validate_call(config=STRICT)
@@ -248,6 +253,7 @@ def prices_scripts(
     seasonally_adjusted: bool = True,
     start: str | None = None,
     end: str | None = None,
+    pins: Pins | None = None,
 ) -> ReproductionCode:
     names = [p.lower() for p in resolve_places(places)]
     for name in names:
@@ -286,6 +292,7 @@ def prices_scripts(
                 ),
             ),
         ),
+        pins,
     )
 
 
@@ -298,6 +305,7 @@ def ranking_scripts(
     order: Literal["highest", "lowest"] = "highest",
     limit: int = 10,
     seasonally_adjusted: bool = True,
+    pins: Pins | None = None,
 ) -> ReproductionCode:
     period = resolve_quarter(period)
     if not 1 <= limit <= constants.MAX_RANKED:
@@ -325,4 +333,5 @@ def ranking_scripts(
                 ),
             ),
         ),
+        pins,
     )

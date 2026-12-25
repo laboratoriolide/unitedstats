@@ -22,6 +22,9 @@ API_CATALOGUE = "https://api.census.gov/data.json"
 
 POPULATION_FILES = "https://www2.census.gov/programs-surveys/popest/datasets"
 
+# Poverty and median income of every county (SAIPE).
+SMALL_AREA_FILES = "https://www2.census.gov/programs-surveys/saipe/datasets"
+
 # The yearly reports on income, poverty and health insurance. New ones come out each
 # September under new numbers: update the year, the numbers and the file names together.
 REPORT_YEAR = 2025

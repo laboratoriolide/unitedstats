@@ -116,6 +116,15 @@ NEW_CITIZENS = (
     r"(?: us| u\.s\.| american| united states)? citizens?\b"
 )
 
+# Jobs
+_COUNTY = r"\b(?:county|counties|parish(?:es)?)\b"
+WORK_IN_A_COUNTY = (
+    rf"\b(?:people|persons|employees) work\w*{NEAR}{_COUNTY}"
+    rf"|\b(?:businesses|establishments|employers|employees|employs?|workers)\b{NEAR}{_COUNTY}"
+    rf"|{_COUNTY}{NEAR}\b(?:businesses|establishments|employers|employs?)\b"
+)
+PAY_IN_A_COUNTY = rf"\b(?:workers?|people|jobs?) (?:make|makes|made)\b{NEAR}{_COUNTY}"
+
 # Money
 LABOR_COSTS = (
     r"\blabou?r costs?\b|\bcosts? of (?:labou?r|employing)\b|\bemployment costs?\b"
@@ -202,13 +211,14 @@ THE_ECONOMY_GREW = (
     rf"|\b(?:big|size|large)\b{NEAR}\beconomy\b"
 )
 
-# A payroll figure of an earlier report. "Published in November" may ask for one too.
-REVISED_JOBS = (
+# A figure of an earlier report. "Published in November" may ask for one too.
+REVISED = (
     r"\brevis\w+|\bvintages?\b"
     r"|\b(?:first|initially|originally|previously) (?:\w+ )?"
     r"(?:report|publish|releas|estimat|announc|said|count)\w*"
     r"|\b(?:first|initial|original|advance|earlier|previous) "
     r"(?:estimate|figure|number|print|reading|report|release)s?\b"
+    r"|\b(?:second|third|advance|preliminary) (?:\w+ ){0,2}?(?:estimate|release)s?\b"
     r"|\b(?:published|reported|released|announced) (?:in|on)\b"
     r"|\breal[- ]time data\b"
 )

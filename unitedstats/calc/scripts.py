@@ -14,17 +14,19 @@ from pydantic import ConfigDict, validate_call
 
 from unitedstats.answer_check.periods import is_real, parts, period_end
 from unitedstats.answer_check.reading import pick, split_id
+from unitedstats.archive.pins import Pins
 from unitedstats.bls import checks as bls
 from unitedstats.bls.catalogue import describe
 from unitedstats.bls.constants import V2
 from unitedstats.bls.scripts import series_scripts
 from unitedstats.calc import prices, survey
 from unitedstats.calc.adjust import MAX_PERIODS, NATION, price_months, scale
-from unitedstats.census import acs, constants, population, trade
+from unitedstats.census import acs, constants, population, small_area, trade
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.census.questions import states
 from unitedstats.census.schemas import Dataset
 from unitedstats.census.scripts import acs_code, trade_scripts
+from unitedstats.census.small_area_scripts import small_area_scripts
 from unitedstats.core.errors import InvalidInput
 from unitedstats.fhfa.client import uses_adjusted
 from unitedstats.fhfa.constants import INDEXES, IndexName
@@ -35,8 +37,13 @@ from unitedstats.usaspending import checks as awards
 from unitedstats.usaspending import places
 from unitedstats.usaspending.scripts import awards_scripts
 
-STRICT = ConfigDict(extra="forbid")
-SOURCES = "bls, census (acs1, acs5, trade, population), treasury (debt, budget, interest), fhfa and usaspending"
+# Pins is a class of our own, so a caller cannot send one.
+STRICT = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
+SOURCES = "bls, census (acs1, acs5, trade, population, saipe), treasury (debt, budget, interest), fhfa and usaspending"
+NO_COPIES = (
+    "No dated copies are kept of {!r}. With as_of, a calculation takes BLS headline "
+    "series, Census trade and FHFA prices."
+)
 ROW = "# " + "=" * 70
 
 
@@ -168,14 +175,18 @@ def windows(years: set[int], max_years: int) -> list[tuple[int, int]]:
 
 
 def _bls_parts(
-    series_ids: list[str], periods: list[str], python: str = "", r: str = ""
+    series_ids: list[str],
+    periods: list[str],
+    pins: Pins | None,
+    python: str = "",
+    r: str = "",
 ) -> list[Part]:
     """The requests for the years of the periods. `python` and `r` go at the end."""
     years = {parts(p).year for p in periods}
     found = [
         Part(
             f"{' and '.join(series_ids)} from BLS",
-            series_scripts(series_ids, first, last),
+            series_scripts(series_ids, first, last, pins),
             BLS_PYTHON,
             BLS_R,
         )
@@ -250,9 +261,13 @@ def _treasury(series_id: str, periods: list[str]) -> Source:
     return Source(found, "U.S. dollars", None, NATION)
 
 
-def _census(series_id: str, periods: list[str], vintage: int | None) -> Source:
+def _census(
+    series_id: str, periods: list[str], vintage: int | None, pins: Pins | None
+) -> Source:
     kind, rest = split_id(series_id, 2, "'acs1/B19013_001/Texas'")
     kind = kind.lower()
+    if pins and kind != "trade":
+        raise InvalidInput(NO_COPIES.format(series_id))
     title = f"{series_id} from Census"
     years = [parts(p).year for p in periods]
     if kind in ("acs1", "acs5"):
@@ -281,6 +296,7 @@ def _census(series_id: str, periods: list[str], vintage: int | None) -> Source:
                 min(in_group),
                 max(in_group),
                 "annual" if letter == "A" else "monthly",
+                pins,
             )
             found.append(_pick(title, code, {p: p for p in group}, "period", flow))
         adjusted = trade.ALIASES.get(partner.lower(), partner) == trade.WORLD_ADJUSTED
@@ -294,6 +310,15 @@ def _census(series_id: str, periods: list[str], vintage: int | None) -> Source:
         )
         names = {p: p for p in periods}
         return Source([_pick(title, code, names, "year", field)], "People", None, place)
+    if kind == "saipe":
+        field, place = split_id(rest, 2, "'saipe/median_household_income/Texas'")
+        measure = small_area.BY_NAME[pick(field, small_area.BY_NAME, "SAIPE measure")]
+        _by_kind(periods, "A", "SAIPE")
+        code = small_area_scripts([place], sorted(set(years)), [measure])
+        names = {p: p for p in periods}
+        units = small_area.MEASURES[measure].units
+        part = _pick(title, code, names, "year", "estimate")
+        return Source([part], units, None, place)
     raise InvalidInput(f"There is no script for {series_id!r}. There is for {SOURCES}.")
 
 
@@ -306,7 +331,7 @@ def _vintage(vintage: int | None) -> int:
     return vintage
 
 
-def _fhfa(series_id: str, periods: list[str]) -> Source:
+def _fhfa(series_id: str, periods: list[str], pins: Pins | None) -> Source:
     name, place = split_id(series_id, 2, "'purchase-only/TX'")
     index = cast(IndexName, pick(name.lower().removesuffix("-nsa"), INDEXES, "index"))
     adjusted = uses_adjusted(index, not name.lower().endswith("-nsa"))
@@ -319,6 +344,7 @@ def _fhfa(series_id: str, periods: list[str]) -> Source:
             adjusted,
             min(group),
             max(group),
+            pins,
         )
         names = {p: p for p in group}
         found.append(_pick(f"{series_id} from FHFA", code, names, "period", "value"))
@@ -363,9 +389,12 @@ def _source(
     periods: list[str],
     index: tuple[prices.Index, list[str]] | None,
     vintage: int | None,
+    pins: Pins | None,
 ) -> tuple[Source, str]:
     """The input, with the price index when one is needed, and the index's ID."""
     source, series_id = source.strip().lower(), series_id.strip()
+    if pins and source in ("treasury", "usaspending"):
+        raise InvalidInput(NO_COPIES.format(series_id))
     if source == "bls":
         series_id = series_id.upper()
         known = describe(series_id)
@@ -378,9 +407,9 @@ def _source(
     elif source == "treasury":
         found = _treasury(series_id, periods)
     elif source == "census":
-        found = _census(series_id, periods, vintage)
+        found = _census(series_id, periods, vintage, pins)
     elif source == "fhfa":
-        found = _fhfa(series_id, periods)
+        found = _fhfa(series_id, periods, pins)
     elif source == "usaspending":
         found = _usaspending(series_id, periods)
     else:
@@ -400,10 +429,10 @@ def _source(
         ids = [series_id, index_id] if index_id else [series_id]
         code = _bls_figures(series_id, periods)
         return found._replace(
-            parts=_bls_parts(ids, [*periods, *months], *code)
+            parts=_bls_parts(ids, [*periods, *months], pins, *code)
         ), index_id
     if index_id:
-        found = found._replace(parts=found.parts + _bls_parts([index_id], months))
+        found = found._replace(parts=found.parts + _bls_parts([index_id], months, pins))
     return found, index_id
 
 
@@ -528,6 +557,7 @@ def _adjusted_scripts(
     people: int | None = None,
     geography: str | None = None,
     vintage: int | None = None,
+    pins: Pins | None = None,
 ) -> ReproductionCode:
     periods = list(dict.fromkeys(p.strip() for p in periods))
     if not 1 <= len(periods) <= MAX_PERIODS or not all(map(is_real, periods)):
@@ -550,7 +580,7 @@ def _adjusted_scripts(
         of_base = prices.months_of(base) if base else of_period[periods[-1]]
         months = sorted({m for group in [of_base, *of_period.values()] for m in group})
         index = (price_index, months)
-    found, index_id = _source(source, series_id, periods, index, vintage)
+    found, index_id = _source(source, series_id, periods, index, vintage, pins)
     inputs = list(found.parts)
     survey_margin = any("margins[" in part.python for part in inputs)
     title = f"{series_id.strip()}"
@@ -690,6 +720,7 @@ def real_scripts(
     periods: list[str],
     dollars_of: str | None = None,
     price_index: prices.Index = "CPI-U",
+    pins: Pins | None = None,
 ) -> ReproductionCode:
     return _adjusted_scripts(
         "calc_real_values",
@@ -698,6 +729,7 @@ def real_scripts(
         periods,
         dollars_of,
         price_index,
+        pins=pins,
     )
 
 

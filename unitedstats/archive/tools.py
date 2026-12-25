@@ -34,7 +34,7 @@ class Vintage(NamedTuple):
     public_by: datetime
 
 
-def _vintages(copies: list[Copy], file_id: str) -> list[Vintage]:
+def vintages_of(copies: list[Copy], file_id: str) -> list[Vintage]:
     """The copies of one file, oldest first, with the moment each was public by."""
     result: list[Vintage] = []
     for copy in copies:
@@ -63,7 +63,7 @@ async def _reading(
     return reading
 
 
-def _choose(
+def choose_copies(
     vintages: list[Vintage], as_of: str | None
 ) -> tuple[list[Vintage], list[str]]:
     """The copies to read, and what the caller should know about the choice."""
@@ -122,7 +122,8 @@ async def us_get_vintage(
     public at the end of that day, UTC. Without it, it returns every value kept for
     each period, so a revision shows as two entries. Get file_id and the form of
     series_id from us_list_archive. Periods look like 2026-11, 2026-Q3 or 2026. To
-    compute a change, ask for both periods with the same as_of.
+    compute a change, ask for both periods with the same as_of. reproduce_code takes
+    as_of too, and writes a script that reads the same copy.
     Keywords: revision, revised, vintage, originally reported, first estimate,
     previous figure, before revision, real-time data.
     """
@@ -134,11 +135,11 @@ async def us_get_vintage(
         raise InvalidInput(f"Give 1 to {MAX_PERIODS} periods.")
     if len(series_id) > MAX_SERIES_CHARS:
         raise InvalidInput(f"series_id is too long. {file.series_help}")
-    vintages = _vintages((await store.read_index()).copies, file_id)
+    vintages = vintages_of((await store.read_index()).copies, file_id)
     if not vintages:
         raise NotFound(f"The archive has no copy of {file_id} yet.")
     try:
-        chosen, warnings = _choose(vintages, as_of)
+        chosen, warnings = choose_copies(vintages, as_of)
     except NotFound as exc:
         raise NotFound(f"{exc} {file.earlier}".strip()) from exc
 
@@ -223,7 +224,7 @@ async def us_list_archive() -> ArchiveList:
     copies = (await store.read_index()).copies
     files = []
     for file in FILES:
-        kept = _vintages(copies, file.file_id)
+        kept = vintages_of(copies, file.file_id)
         files.append(
             ArchivedFileInfo(
                 file_id=file.file_id,

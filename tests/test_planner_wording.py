@@ -218,8 +218,8 @@ ASKED = [
         ],
     ),
     (
-        "census_get_acs",
-        {"geographies": ["all counties in Texas"]},
+        "census_get_small_areas",
+        {"geographies": ["all counties in Texas"], "rank_by": "poverty_rate"},
         ["Which county in Texas has the highest poverty rate?"],
     ),
     (
@@ -583,16 +583,57 @@ def test_planned_series(series, asked):
 
 
 @pytest.mark.parametrize(
-    "label, asked",
+    "tool, arguments, asked",
     [
         (
-            "Life expectancy",
+            "cdc_get_life_expectancy",
+            {},
             [
                 "How long do Americans live on average?",
                 "How long can a woman expect to live?",
                 "What is the average lifespan in the US?",
+                "How old do Americans get on average?",
+                "¿Cuántos años viven los estadounidenses?",
             ],
         ),
+        (
+            "cdc_get_life_expectancy",
+            {"start": "1950", "end": "1950"},
+            ["What was life expectancy in 1950?"],
+        ),
+        (
+            "cdc_get_state_life_expectancy",
+            {},
+            [
+                "Which state has the highest life expectancy?",
+                "Life expectancy by state",
+                "¿Qué estado tiene la mayor esperanza de vida?",
+            ],
+        ),
+        (
+            "cdc_get_state_life_expectancy",
+            {"states": ["Texas"], "start": "2022", "end": "2022"},
+            ["What was life expectancy in Texas in 2022?"],
+        ),
+        (
+            "cdc_get_state_life_expectancy",
+            {"states": ["Ohio"], "sexes": ["Both sexes", "Male", "Female"]},
+            ["How long do women live in Ohio?"],
+        ),
+    ],
+)
+def test_life_expectancy(tool, arguments, asked):
+    for question in asked:
+        plan = plan_query(question)
+        assert not plan.not_covered, question
+        assert [t.label for t in plan.topics] == ["Life expectancy"], question
+        first = steps(question)[0]
+        assert (first.tool, first.arguments) == (tool, arguments), question
+
+
+@pytest.mark.parametrize(
+    "label, asked",
+    [
         (
             "GDP",
             [
@@ -736,7 +777,6 @@ def test_verbs_do_not_bring_other_topics(question, labels):
 @pytest.mark.parametrize(
     "question, agency",
     [
-        ("How old do Americans get on average?", "National Center for Health"),
         ("Is the US economy in recession?", "National Bureau of Economic Research"),
     ],
 )
