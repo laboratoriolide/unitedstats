@@ -153,6 +153,7 @@ async def check_report() -> None:
         empty = [r.label for r in parsed.rows if not any(r.values)]
         print("       rows without a figure:", empty)
         names = [(r.section, r.label) for r in parsed.rows if not r.label.isdigit()]
+        print("       sections:", list(dict.fromkeys(r.section for r in parsed.rows)))
         check(f"table {table}: rows with one name", len(names), len(set(names)))
         check(f"table {table} has notes", bool(parsed.notes), True)
     history = await report.get_report_table(2, "ALL RACES")

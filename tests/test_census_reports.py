@@ -133,6 +133,15 @@ def test_two_kinds_of_income_in_one_table():
     assert "Name one row" in vague.problems[0].problem
 
 
+def test_two_groups_of_workers_in_one_table():
+    assert [(r.section, r.label) for r in get(11, "income").rows] == [
+        ("PEOPLE WITH EARNINGS", "Total"),
+        ("PEOPLE WITH EARNINGS > Sex", "Male"),
+        ("FULL-TIME, YEAR-ROUND WORKERS", "Total"),
+        ("FULL-TIME, YEAR-ROUND WORKERS > Sex", "Male"),
+    ]
+
+
 def test_units_of_the_columns():
     def units(name, section=None, basis=""):
         return _report_units(name, section, basis)

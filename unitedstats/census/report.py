@@ -315,6 +315,13 @@ def _body(
     """Each row, and how far its label is indented."""
     years = sum(YEAR.fullmatch(sheet.label(row)[0]) is not None for row in rows)
     by_year = years > len(rows) / 3
+
+    def name_of(row: int) -> str:
+        return sheet.label(row)[0].lstrip(". ")
+
+    capitals = {name_of(row) for row in rows if sheet.label_only(row)}
+    capitals = {name for name in capitals if name.isupper()}
+    parts = capitals if len(capitals) > 1 else set()
     levels: list[str | None] = [None] * len(LEVELS)
     if by_year:
         # One small table for each group of people, with a row for each year.
@@ -333,10 +340,11 @@ def _body(
                 panel, levels = label, [None] * len(LEVELS)
                 continue
             level = _level(label)
-            if level == ANY and not by_year and after and sheet.label_only(after):
-                level = (
-                    OUTER if _level(sheet.label(after)[0].lstrip(". ")) == ANY else ANY
-                )
+            # "MONEY INCOME" is over other headings: they follow it at once, or it is in
+            # capitals and another such heading starts a second part.
+            above = after and sheet.label_only(after) and _level(name_of(after)) == ANY
+            if level == ANY and not by_year and (above or label in parts):
+                level = OUTER
             levels[level:] = [label, *[None] * (len(LEVELS) - level - 1)]
             continue
         if total := re.fullmatch(rf"({YEAR.pattern}) (Total)", label):
