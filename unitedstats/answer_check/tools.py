@@ -1,19 +1,24 @@
 from fastmcp.tools import tool
 
-from unitedstats.answer_check.compare import compare
-from unitedstats.answer_check.periods import period_end
+from unitedstats.answer_check.compare import Verdict, compare
 from unitedstats.answer_check.schemas import (
     AnswerCheck,
     CitedFigure,
     Note,
     Problem,
     Reader,
+    ReadSeries,
     Wanted,
 )
 from unitedstats.bls.checks import read_series as read_bls
 from unitedstats.cdc.checks import read_series as read_cdc
 from unitedstats.census.checks import read_series as read_census
-from unitedstats.core.errors import InvalidInput, UpstreamError, UpstreamUnavailable
+from unitedstats.core.errors import (
+    InvalidInput,
+    NotFound,
+    UpstreamError,
+    UpstreamUnavailable,
+)
 from unitedstats.dhs.checks import read_series as read_dhs
 from unitedstats.ers.checks import read_series as read_ers
 from unitedstats.fdic.checks import read_series as read_fdic
@@ -47,6 +52,44 @@ READERS: dict[str, Reader] = {
 }
 
 
+async def _check_calculations(
+    figures: list[CitedFigure], question: str, result: AnswerCheck
+) -> dict[int, Verdict]:
+    """Runs each calculation again, once. What cannot be run goes to `result`."""
+    # The calculations read their inputs with READERS, so they are imported later.
+    from unitedstats.calc.checks import compare_calculated, recalculate
+
+    groups: dict[str, list[int]] = {}
+    for index, figure in enumerate(figures):
+        if figure.calculation:
+            groups.setdefault(figure.calculation.model_dump_json(), []).append(index)
+    verdicts = {}
+    for group in groups.values():
+        calculation = figures[group[0]].calculation
+        assert calculation is not None
+        try:
+            found = await recalculate(calculation)
+        except (UpstreamError, UpstreamUnavailable) as exc:
+            result.not_checked += [Note(figure=i, note=str(exc)) for i in group]
+            continue
+        except (InvalidInput, NotFound) as exc:
+            result.problems += [
+                Problem(
+                    figure=i,
+                    check="calculation",
+                    problem=str(exc),
+                    fix="Pass the arguments the tool was called with.",
+                )
+                for i in group
+            ]
+            continue
+        known = {p.url for p in result.provenance}
+        result.provenance += [p for p in found.provenance if p.url not in known]
+        for index in group:
+            verdicts[index] = compare_calculated(index, figures[index], found, question)
+    return verdicts
+
+
 @tool(annotations={"readOnlyHint": True})
 async def check_answer(question: str, figures: list[CitedFigure]) -> AnswerCheck:
     """Check the figures in a draft answer against the agency before replying.
@@ -55,18 +98,21 @@ async def check_answer(question: str, figures: list[CitedFigure]) -> AnswerCheck
     It reads each series again and reports what is wrong, with a fix: a value that
     differs, a missed scale (thousands), the wrong unit, sign or seasonal adjustment,
     a series for another place, a wrong margin of error, a newer period, and a figure
-    that is not published. It covers every agency on this server. Correct the problems, add what the notes ask for, and do not call a
-    figure in not_checked verified.
+    that is not published. It covers every agency on this server, and runs the calc_
+    tools again for a figure with `calculation`. Correct the problems, add what the notes ask for, check in matched that each series is the one
+    asked about, and do not call a figure in not_checked verified.
     Keywords: verify, fact-check, validate numbers, wrong or outdated figure.
     """
     if not 1 <= len(figures) <= MAX_FIGURES:
         raise InvalidInput(f"Give 1 to {MAX_FIGURES} figures.")
     result = AnswerCheck(
-        problems=[], confirmed=[], not_checked=[], notes=[], provenance=[]
+        problems=[], confirmed=[], matched=[], not_checked=[], notes=[], provenance=[]
     )
 
     by_source: dict[str, list[tuple[int, CitedFigure, str]]] = {}
     for index, figure in enumerate(figures):
+        if figure.calculation:
+            continue
         source = figure.source.strip().lower()
         if source in READERS and figure.series_id:
             by_source.setdefault(source, []).append((index, figure, figure.series_id))
@@ -79,6 +125,7 @@ async def check_answer(question: str, figures: list[CitedFigure]) -> AnswerCheck
             )
             result.not_checked.append(Note(figure=index, note=why))
 
+    read: dict[int, ReadSeries] = {}
     for source, group in by_source.items():
         wanted: dict[str, Wanted] = {}
         for _, figure, series_id in group:
@@ -96,16 +143,11 @@ async def check_answer(question: str, figures: list[CitedFigure]) -> AnswerCheck
             ]
             continue
         result.provenance += reading.provenance
-        newest = {
-            series_id: max(period_end(f.period) for _, f, s in group if s == series_id)
-            for series_id in wanted
-        }
         for index, figure, series_id in group:
             if series_id in reading.unavailable:
                 why = reading.unavailable[series_id]
                 result.not_checked.append(Note(figure=index, note=why))
-                continue
-            if series_id in reading.errors:
+            elif series_id in reading.errors:
                 result.problems.append(
                     Problem(
                         figure=index,
@@ -114,24 +156,33 @@ async def check_answer(question: str, figures: list[CitedFigure]) -> AnswerCheck
                         fix="Check the source, the series_id and the period.",
                     )
                 )
-                continue
-            series = reading.series[series_id]
-            problems, notes, unchecked = compare(
-                index,
-                figure,
-                series,
-                question,
-                period_end(figure.period) == newest[series_id],
-            )
-            if unchecked:
-                result.not_checked.append(Note(figure=index, note=unchecked))
-                continue
-            result.problems += problems
-            result.notes += notes
-            if not problems:
-                result.confirmed.append(index)
+            else:
+                read[index] = reading.series[series_id]
+
+    verdicts = await _check_calculations(figures, question, result)
+    # Only now, because a figure may be there to compare with another agency's.
+    for index, series in read.items():
+        figure = figures[index]
+        verdicts[index] = compare(
+            index,
+            figure,
+            series,
+            question,
+            {figures[i].period for i, other in read.items() if other is series},
+            [other for other in read.values() if other is not series],
+        )
+    for index, verdict in verdicts.items():
+        if verdict.not_checked:
+            result.not_checked.append(Note(figure=index, note=verdict.not_checked))
+            continue
+        result.problems += verdict.problems
+        result.notes += verdict.notes
+        if not verdict.problems:
+            result.confirmed.append(index)
+            result.matched.append(Note(figure=index, note=verdict.matched))
     result.problems.sort(key=lambda p: p.figure)
     result.not_checked.sort(key=lambda n: n.figure)
     result.notes.sort(key=lambda n: n.figure)
     result.confirmed.sort()
+    result.matched.sort(key=lambda n: n.figure)
     return result

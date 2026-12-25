@@ -107,10 +107,28 @@ def test_partner_names():
     assert [p.code for p in everyone] == ["3310", "5790", "5800", "7321"]
 
 
+def test_world_says_what_it_is_not():
+    result = get_trade(["World"], 2025, 2025)
+    assert any("not the headline trade deficit" in w for w in result.warnings)
+    assert result.units.endswith("goods on a Census basis, not seasonally adjusted")
+    assert not get_trade(["Ecuador"], 2025, 2025).warnings
+
+
+def test_the_adjusted_world_row_is_not_called_unadjusted():
+    result = get_trade(["0004"], 2025, 2025)
+    assert result.units.endswith("Census basis, seasonally adjusted")
+    assert "World, Seasonally Adjusted, http" in result.partners[0].citation
+    both = get_trade(["0004", "Ecuador"], 2025, 2025)
+    assert both.units.endswith("not seasonally adjusted except code 0004")
+    assert "with Ecuador, not seasonally adjusted, " in both.partners[1].citation
+
+
 def test_archived_trade_reading():
     read = archive.ARCHIVED[0].read
     content = census_files.trade_file()
     exports = read(content, "3310/exports").values
+    adjusted = read(content, "0004/exports").units
+    assert adjusted.startswith("Millions of") and ", seasonally" in adjusted
     assert round(exports["2025"], 1) == 8505.6 and "2026-10" in exports
     # Neither the incomplete year nor the months to come are figures.
     assert not {"2026", "2026-11"} & set(exports)

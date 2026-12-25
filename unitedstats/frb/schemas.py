@@ -8,7 +8,9 @@ class SeriesInfo(BaseModel):
     title: str
     units: str
     frequency: str
-    seasonally_adjusted: bool | None = Field(description="Null for annual series.")
+    seasonally_adjusted: bool | None = Field(
+        description="Null for annual series and market interest rates."
+    )
     first_period: str
     last_period: str
 
@@ -19,7 +21,10 @@ class SearchResult(BaseModel):
 
 
 class Observation(BaseModel):
-    period: str = Field(description="'2026-11', '2026-Q3' or '2026'.")
+    period: str = Field(
+        description="'2026-11', '2026-Q3' or '2026'. A daily or weekly rate has a date; a "
+        "week is dated on its last day."
+    )
     value: float
 
 

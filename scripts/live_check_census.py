@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from unitedstats.calc.tools import calc_difference_test
-from unitedstats.census import acs, population, questions, report, trade
+from unitedstats.census import acs, population, questions, report, trade, variables
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -21,6 +21,7 @@ SAVE = {
 }
 RUNNER = {"python": sys.executable, "r": "Rscript"}
 problems = []
+CHANGE = "Year-to-year change (2025 less 2024)"
 
 
 def check(what: str, found: object, expected: object) -> None:
@@ -151,16 +152,106 @@ async def check_report() -> None:
         print("       columns:", parsed.columns[:3], "...", len(parsed.columns))
         empty = [r.label for r in parsed.rows if not any(r.values)]
         print("       rows without a figure:", empty)
+        names = [(r.section, r.label) for r in parsed.rows if not r.label.isdigit()]
+        print("       sections:", list(dict.fromkeys(r.section for r in parsed.rows)))
+        check(f"table {table}: rows with one name", len(names), len(set(names)))
         check(f"table {table} has notes", bool(parsed.notes), True)
     history = await report.get_report_table(2, "ALL RACES")
     print("     table 2, ALL RACES:", history.rows[0].label, history.rows[-1].label)
+
+
+async def check_poverty_and_insurance() -> None:
+    async def figure(kind, table, row, column, section=None):
+        result = await report.get_report_table(table, row, kind)
+        rows = [r for r in result.rows if section is None or r.section == section]
+        return dict(zip(result.columns, rows[0].values, strict=True)).get(column)
+
+    # The reports P60-290 and P60-291 and their press release of September 2026.
+    for what, expected, *place in [
+        (
+            "official rate",
+            10.2,
+            "poverty",
+            1,
+            "Total",
+            "2025 | Below poverty | Percent",
+        ),
+        (
+            "in poverty, thousands",
+            34510,
+            "poverty",
+            1,
+            "Total",
+            "2025 | Below poverty | Number",
+        ),
+        ("SPM rate", 13.1, "poverty", 4, "All people", "SPM 2025 | Percent"),
+        (
+            "official rate in table 3",
+            10.2,
+            "poverty",
+            3,
+            "ALL RACES",
+            "All people | Below poverty | Percent",
+        ),
+        ("uninsured", 26670, "health_insurance", 1, "Uninsured", "2025 | Number"),
+        ("change", -268, "health_insurance", 1, "Uninsured", CHANGE),
+    ]:
+        check(what, await figure(*place), expected)
+    for kind in ("poverty", "health_insurance"):
+        for table in range(1, len(report.published(kind).files) + 1):
+            whole = (await report.read_table(kind, table)).value
+            print(f"     {kind} {table}: {len(whole.rows)} rows; {whole.title}")
+            print("       basis:", whole.basis)
+            print("       columns:", whole.columns[:6], "...", len(whole.columns))
+            sections = list(dict.fromkeys(r.section for r in whole.rows))
+            print("       sections:", sections[:12], "...", len(sections))
+            print("       first:", whole.rows[0])
+            print("       last:", whole.rows[-1].label)
+            empty = [r.label for r in whole.rows if not any(r.values)]
+            print("       rows without a figure:", empty[:10], len(empty))
+            seen = [(r.section, r.label) for r in whole.rows]
+            twice = [r for r in whole.rows if seen.count((r.section, r.label)) > 1]
+            print("       twice:", len(twice))
+            for row in twice[:4]:
+                print("        ", row.label, row.footnotes, row.values[:4])
+            if any(len(r.label) > 4 for r in twice):
+                problems.append(f"{kind} {table}: rows with the same name")
+            if len(whole.rows) < 25:
+                print("       rows:", [(r.section, r.label) for r in whole.rows])
+            print("       notes:", [n[:90] for n in whole.notes][:9])
+            check(f"{kind} {table} has notes", bool(whole.notes), True)
+            check(f"{kind} {table}: title", f"Table {table}." in whole.title, True)
+            short = await report.get_report_table(table, None, kind)
+            check(f"{kind} {table}: rows", short.total_rows, len(whole.rows))
+    children = await figure(
+        "poverty", 7, "All people", "Official+ | Percent", section=None
+    )
+    check("Official+ keeps its name", children, 10.2)
+    states = (await report.read_table("poverty", 17)).value.rows
+    check("states in table 17", len(states), 52)
+
+    lines = {
+        line.variable: line.label
+        for table in ("B17001", "B27010")
+        for line in (
+            await acs.get_acs([table], ["United States"], [2025], "1-year")
+        ).variables
+    }
+    labels = [
+        lines[v].split(" > ")[1:]
+        for v in ("B27010_017", "B27010_033", "B27010_050", "B27010_066")
+    ]
+    none = "No health insurance coverage"
+    ages = ("Under 19 years", "19 to 34 years", "35 to 64 years", "65 years and over")
+    check("ACS uninsured lines", labels, [[age, none] for age in ages])
+    print("     ACS poverty lines:", lines["B17001_001"], "/", lines["B17001_002"])
 
 
 async def check_population() -> None:
     async def get(places, years=None, **options):
         settings = {
             "rank_by": None,
-            "top": 10,
+            "top": None,
             "lowest": False,
             "min_population": 0,
             "vintage": None,
@@ -249,10 +340,38 @@ async def check_population() -> None:
             check(f"population, {language} script: same rows", found == expected, True)
 
 
+async def check_variables() -> None:
+    for query, expected in (
+        ("voting and registration", "cps/voting/nov"),
+        ("food security supplement", "cps/foodsec/dec"),
+        ("exports by harmonized system product", "timeseries/intltrade/exports/hs"),
+        ("ACS 1-year subject tables", "acs/acs1/subject"),
+        ("county business patterns", "cbp"),
+    ):
+        matches = (await variables.search_datasets(query, None)).matches
+        for match in matches:
+            years = f"{match.years[0]}-{match.years[-1]}" if match.years else "series"
+            print("      ", match.dataset, years, "|", match.title)
+        check(f"datasets for {query!r}", expected in [m.dataset for m in matches], True)
+    for query, dataset, name in (
+        ("PES1", "cps/voting/nov", "PES1"),
+        ("median household income", "acs/acs1/subject", "S1901_C01_012E"),
+        ("exports total value", "timeseries/intltrade/exports/hs", "ALL_VAL_MO"),
+        ("number of employees", "cbp", "EMP"),
+    ):
+        found = await variables.search_variables(query, dataset, None)
+        for match in found.matches[:5]:
+            print("      ", found.year, match.name, "|", match.label[:90], match.codes)
+        names = [m.name for m in found.matches]
+        check(f"{query!r} in {dataset}", name in names[:5], True)
+
+
 async def main() -> None:
+    await check_variables()
     await check_trade()
     await check_acs()
     await check_report()
+    await check_poverty_and_insurance()
     await check_population()
     if problems:
         sys.exit("FAILED: " + "; ".join(problems))

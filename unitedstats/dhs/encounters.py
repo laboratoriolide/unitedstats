@@ -22,8 +22,18 @@ from unitedstats.dhs.schemas import (
 )
 
 Frequency = Literal["fiscal_year", "month"]
-LINK = re.compile(
-    r'href="([^"]+/nationwide-encounters-fy(\d\d)-fy(\d\d)(?:-([a-z]{3}))?-aor\.csv)"'
+# The scripts use these two patterns as well, in Python and in R (perl = TRUE), so they
+# have no backslashes, which R would read as escapes.
+#
+# Every link that looks like a file by area of responsibility, understood or not: one
+# passed over in silence would leave the figures months behind.
+LINK = '(?i)href="([^"]*nationwide-encounters[^"/]*aor[^"/]*[.]csv[^"/]*)"'
+# The site adds _0, _1... to a file whose name is already taken.
+NAME = (
+    "(?i)nationwide-encounters-fy([0-9][0-9])-fy([0-9][0-9])"
+    "(?:-(oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|jan(?:uary)?|feb(?:ruary)?"
+    "|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?))?"
+    "-aor(?:_([0-9]+))?[.]csv"
 )
 TYPES = ("Apprehensions", "Inadmissibles", "Expulsions")
 NOTE = (
@@ -55,15 +65,22 @@ Counts = Counter[Key]
 def links(page: str) -> list[File]:
     """The files programs may read, newest first."""
     found = {}
-    for path, first, last, month in LINK.findall(page):
-        url = urljoin(constants.ENCOUNTERS_PAGE, path)
+    for link in re.findall(LINK, page):
+        url = urljoin(constants.ENCOUNTERS_PAGE, link)
         if constants.CLOSED_FOLDER in url:
             continue
-        # A name without a month is a complete fiscal year.
-        name = (month or "sep").upper()
-        if name not in MONTHS:
-            raise UpstreamError(f"CBP's file has an unexpected name: {url}")
-        order = (int(last), MONTHS.index(name))
+        name = re.fullmatch(NAME, url.rsplit("/", 1)[1])
+        if name is None or not url.startswith(constants.CBP):
+            raise UpstreamError(f"CBP's file has an unexpected name or address: {url}")
+        first, last, month, suffix = name.groups()
+        # A name without a month is a complete fiscal year. Addresses start with the
+        # month of publication, so the last one is the newest of two equal names.
+        order = (
+            int(last),
+            MONTHS.index((month or "sep")[:3].upper()),
+            int(suffix or -1),
+            url,
+        )
         found[File(url, 2000 + int(first), 2000 + int(last))] = order
     if not found:
         raise UpstreamError("CBP's page lists no encounter files.")

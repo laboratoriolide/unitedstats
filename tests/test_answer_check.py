@@ -13,10 +13,23 @@ from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, UpstreamUnavailable
 from unitedstats.server import mcp
 
+
+def monthly(year, values):
+    return {f"{year}-{m:02d}": v for m, v in enumerate(values, 1)}
+
+
 # The values behind the benchmark questions in the scope document, rounded so that
 # they give its answers. None is a period BLS lists without a value.
 DATA = {
-    "LNS14000000": {"2026-11": 4.0, "2026-10": 4.2},
+    "LNS14000000": {
+        "2026-11": 4.0,
+        "2026-10": 4.2,
+        "2026-03": 4.4,
+        "2025-11": 4.5,
+        "2020-04": 14.8,
+        # They average 5.36.
+        **monthly(2021, [6.4, 6.2, 6.1, 6.1, 5.8, 5.9, 5.4, 5.1, 4.7, 4.5, 4.2, 3.9]),
+    },
     "LNU04000000": {"2026-11": 3.8},
     "CES0000000001": {"2026-11": 159543, "2026-09": 159503, "2026-08": 159500},
     "CUSR0000SA0": {"2026-11": 335.665, "2026-10": 336.001},
@@ -224,8 +237,8 @@ def test_calls_are_few(bls):
     )
     assert len(bls) == 1
     # A request without a key may span ten years.
-    assert checks._windows({1994, 1995, 2025, 2026}, 10) == [(1994, 1995), (2025, 2026)]
-    assert checks._windows({2016, 2017, 2026}, 10) == [(2016, 2017), (2026, 2026)]
+    assert checks.windows({1994, 1995, 2025, 2026}, 10) == [(1994, 1995), (2025, 2026)]
+    assert checks.windows({2016, 2017, 2026}, 10) == [(2016, 2017), (2026, 2026)]
 
 
 def test_bad_input():

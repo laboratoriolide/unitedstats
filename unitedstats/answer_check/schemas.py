@@ -1,6 +1,6 @@
 import re
 from collections.abc import Awaitable, Callable
-from typing import Literal, NamedTuple
+from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -27,6 +27,7 @@ Check = Literal[
     "newer_period",
     "not_published",
     "series",
+    "calculation",
 ]
 
 
@@ -46,14 +47,17 @@ SERIES_IDS = (
     "'trade/balance/Ecuador' (or exports, imports); 'population/population/Texas' (or "
     "change, percent_change, births, deaths, natural_change, international_migration, "
     "domestic_migration, net_migration); 'report/1/Median income/All households' "
-    "(table, column, row or section of the income report). "
+    "(table, column, row or section of the income report); the same for "
+    "'poverty/1/Below poverty | Percent/Total' and 'health-insurance/6/All persons/"
+    "All Persons'; "
+    "'indicator/MARTS/44X72/SM/US/SA', the name census_get_indicators uses. "
     "nyfed: 'SOFR', 'EFFR' or another rate; 'EFFR/target_low', 'EFFR/target_high'. "
     "treasury: 'debt/total' (or held_by_public, intragovernmental); 'budget/deficit' "
     "(or receipts, outlays); 'breakdown/outlays/Net Interest'; 'rates/Treasury Bills'; "
     "'interest/total' (or public_issues, government_accounts). "
     "fhfa: 'purchase-only/TX', index and place; add -nsa to the index if it is not "
     "seasonally adjusted. "
-    "frb: the series name, such as IP.B50001.S. "
+    "frb: the series name, such as IP.B50001.S or RIFLGFCY10_N.B. "
     "noaa: 'average_temperature/month/Texas' (measure, span and place of "
     "noaa_get_climate); add -departure or -percent_of_normal to the measure. "
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
@@ -75,6 +79,15 @@ SERIES_IDS = (
     "food/producer), 'farm/FIANTFI--P/Texas', 'security/food_insecure/Texas' (or "
     "very_low). Its figures are levels, even the percent changes."
 )
+
+
+class Calculation(BaseModel):
+    """The call of a calc_ tool that gave a figure."""
+
+    tool: Literal["calc_real_values", "calc_per_person", "calc_acs_total"]
+    arguments: dict[str, Any] = Field(
+        description="The arguments the tool was called with."
+    )
 
 
 class CitedFigure(BaseModel):
@@ -102,7 +115,8 @@ class CitedFigure(BaseModel):
     unit: str | None = Field(
         default=None,
         description="As written: 'percent', 'jobs', 'million jobs', 'dollars'. A "
-        "scale word (thousand, million, billion, trillion) multiplies the value.",
+        "scale word (thousand, million, billion, trillion) multiplies the value. The "
+        "change of a rate in percent is in 'percentage points'.",
     )
     measure: Measure | None = Field(
         default=None,
@@ -114,11 +128,19 @@ class CitedFigure(BaseModel):
         default=None, description="What the answer says; null if it does not say."
     )
     geography: str | None = Field(
-        default=None, description="The place the figure is for, such as 'Texas'."
+        default=None,
+        description="The place the figure is for, such as 'Texas', "
+        "'Harris County, Texas' or 'United States'.",
     )
     margin_of_error: str | int | float | None = Field(
         default=None,
         description="As written next to the value, in the same unit, without the ±.",
+    )
+    calculation: Calculation | None = Field(
+        default=None,
+        description="Only for the result of a calc_ tool: a real value, an amount per "
+        "person, or a sum or share of ACS estimates. The tool runs again, so leave out "
+        "series_id and source. For a change, `period` is the last one.",
     )
 
     @field_validator("period")
@@ -153,6 +175,10 @@ class AnswerCheck(BaseModel):
     confirmed: list[int] = Field(
         description="Positions of the figures that agree with the source."
     )
+    matched: list[Note] = Field(
+        description="The series each confirmed figure agrees with. Check that it is "
+        "the one the question asks about."
+    )
     not_checked: list[Note] = Field(
         description="Figures this server could not re-read. They are not confirmed."
     )
@@ -178,10 +204,19 @@ class ReadSeries(NamedTuple):
     seasonally_adjusted: bool | None = None
     adjusted_twin: str | None = None  # the adjusted version of an unadjusted series
     place: str | None = None  # "United States", or the place's name
-    # Whether a year without its own figure is the average of its months or quarters.
-    yearly_average: bool = False
+    # The other country or countries' group in the figure, by each name it goes by.
+    partners: tuple[str, ...] = ()
+    # The series in words, if its ID does not say it. `described` is False when this
+    # server does not know what the series measures.
+    title: str | None = None
+    described: bool = True
+    # How a year without its own figure comes from its months or quarters. "unknown":
+    # the agency may have a yearly figure, and this server cannot compute it.
+    yearly: Literal["average", "sum", "unknown"] | None = None
     # Whether each period has its own sample, so a change can be tested.
     separate_samples: bool = False
+    # What the answer must say about the measure, when others have a similar name.
+    note: str | None = None
 
 
 class Wanted(NamedTuple):

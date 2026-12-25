@@ -173,7 +173,8 @@ async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Proven
         raise InvalidInput(f"{series_id!r} is not a series_id. Write it as {form}.")
     read, units = KINDS[kind.lower()]
     observations, provenance = await read(name, wanted)
-    return ReadSeries(observations, units=units), provenance
+    series = ReadSeries(observations, units=units, place="United States")
+    return series, provenance
 
 
 async def read_series(wanted: dict[str, Wanted]) -> Reading:

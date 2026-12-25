@@ -224,7 +224,10 @@ async def get_target_changes(
             "Computed by UnitedStats: the days on which the target published with the "
             "EFFR differs from the business day before. The Federal Open Market "
             "Committee (FOMC) sets the target. A meeting that left it unchanged does "
-            "not appear."
+            "not appear. A new target takes effect the day after the FOMC decides it, "
+            "and the EFFR of that day comes out the next business day. So for about two "
+            "days after a decision, current_low and current_high are still the old "
+            "target: look at covers_to."
         ),
         citation=_citation("EFFR", queried_at),
         provenance=_provenance(

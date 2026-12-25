@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -14,7 +14,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 
 | Tool | What it does |
 |---|---|
-| `plan_query` | Names the calls that answer a question, the mistakes to avoid, and what this server cannot answer yet |
+| `plan_query` | Names the calls that answer a question, the mistakes to avoid, and what this server cannot answer yet. Takes English or Spanish |
 | `search_tools` | Finds a tool from a plain description |
 | `call_tool` | Runs a tool |
 
@@ -33,9 +33,16 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
 | `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
-| `census_get_report_table` | Returns a table of the yearly report Income in the United States |
+| `census_search_datasets` | Finds which Census survey or dataset covers a topic, and its years |
+| `census_search_variables` | Finds a variable in any Census dataset, with its meaning, answer codes and weight, without figures |
+| `census_get_report_table` | Returns a table of the yearly reports on income, poverty and health insurance |
 | `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
+| `census_search_indicators` | Finds a Census indicator on retail sales, construction or homeownership |
+| `census_get_indicators` | Returns monthly or quarterly retail sales, housing starts, building permits, construction spending, homeownership or vacancy rates |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
+| `calc_acs_total` | Adds up ACS estimates over places or lines, or divides them, with the margin of error of the result |
+| `calc_real_values` | Puts dollar figures of any agency in the prices of one period, and gives the change before and after inflation |
+| `calc_per_person` | Divides a total of any agency by the population of its year, for the nation, a state or a county |
 | `check_answer` | Reads the figures a draft answer cites again and reports the wrong ones, each with a fix |
 | `nyfed_get_rates` | Returns the effective federal funds rate with its target range, SOFR and related overnight rates, by day |
 | `nyfed_get_target_changes` | Lists every change in the federal funds target since July 2000 |
@@ -54,7 +61,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fdic_get_industry` | Returns the number of banks and their total assets, deposits and profits, for the country or a state |
 | `fdic_get_failures` | Returns bank failures by year, and each bank with its estimated loss |
 | `fdic_get_local_deposits` | Returns deposits, branches and market shares in a state or county |
-| `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
+| `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization, consumer credit, Treasury yields or other interest rates |
 | `frb_get_series` | Returns observations for those series, with a citation |
 | `dhs_get_immigration` | Returns new green cards or naturalizations by country of birth and fiscal year |
 | `dhs_get_green_card_classes` | Returns how people got their green cards, by country of birth |
@@ -73,6 +80,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
+| `us_get_release_calendar` | Lists when the next figures come out: BLS, BEA, Census indicators, and the main Federal Reserve releases and meetings |
 | `us_search_docs` | Finds how an agency defines or measures something, in its own words, with a citation |
 | `us_read_doc` | Returns the full text of a section that `us_search_docs` found |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -173,10 +181,35 @@ The Census tools read public files and need no key.
 | ACS 5-year | From the period 2017-2021. The nation, regions, states and counties |
 | Population estimates | From 2020, for the nation, regions, divisions, states and counties. No cities, metro areas or Puerto Rico municipios |
 | Income report | The 12 tables of report P60-289, for 2025. Table 2 goes back to 1967 |
+| Poverty report | Tables 1 to 18 of report P60-290, for 2025. The official rate goes back to 1959, the Supplemental Poverty Measure to 2009. States as 3-year averages |
+| Health insurance report | The 8 tables of report P60-291, for 2025. The uninsured rate goes back to 2013 |
+
+The official poverty rate, the Supplemental Poverty Measure and the ACS poverty rate are three measures. Every result of the poverty report says which one it is, and `check_answer` repeats it. The same goes for the uninsured: the report counts people without coverage for the whole year, the ACS those without it on the day of the interview. The SAIPE estimates, which Census recommends for poverty in small counties, are not covered.
+
+`census_search_datasets` and `census_search_variables` read the lists of the [Census data API](https://api.census.gov/data.html), which are open. The figures behind them need a key, so those two tools return definitions only.
 
 Census publishes each new year of state population in December or January, and of counties in March. The server finds the newest files by itself.
 
-Each September, when Census publishes a new income report, update the `REPORT_` lines in `unitedstats/census/constants.py`.
+Each September, when Census publishes the new reports, update the `REPORT_`, `POVERTY_` and `INSURANCE_` lines in `unitedstats/census/constants.py`.
+
+### Census economic indicators
+
+`census_search_indicators` and `census_get_indicators` read the [file Census publishes for each program](https://www.census.gov/econ_datasets/), with no key.
+
+| Program | What it has | Reach |
+|---|---|---|
+| `MARTS` | Advance retail and food services sales, by kind of store | From 1992, monthly |
+| `MRTS` | The same a month later, with more kinds of store, and inventories | From 1992, monthly |
+| `RESCONST` | Building permits, housing starts, homes under construction and completed, for the nation and four regions | From 1959, monthly |
+| `VIP` | Construction spending, private and public, by type | From 2002, monthly |
+| `HV` | Homeownership and vacancy rates, and the number of homes, for the nation and four regions | From 1956, quarterly |
+
+- A name such as `MARTS/44X72/SM/US/SA` holds Census's codes for the program, category, type of figure and place. It ends in `SA` if the series is seasonally adjusted and in `NSA` if it is not, so the two are never mixed.
+- Adjusted housing and construction figures are annual rates: the month's pace kept up for a year. The units say so.
+- Census revises the newest months in each release, so the archive below keeps a copy of each file when its data change.
+- The files ask whoever uses them to name the U.S. Census Bureau and the program, and not to change the precision of the values.
+- Census revises building permits a few days after the monthly release, so the newest figure can differ from the press release.
+- State homeownership rates are not in these files. For a state, the plan uses the American Community Survey.
 
 ## New York Fed rates
 
@@ -211,6 +244,7 @@ The tools read the [USAspending.gov API](https://api.usaspending.gov/docs/endpoi
 - Amounts are obligations: what agencies committed to pay, less what they cancelled. They are not outlays and do not match the federal budget.
 - A place can be where the money is used or where the recipient is. In fiscal 2025 that was $125 million against $67 million for Ecuador (read on 2026-12-24).
 - Medicare is recorded in a few states, such as Minnesota and North Dakota, so state totals are not what residents receive.
+- Agencies are whole departments. The tools refuse a part of one, such as NIH, and say which department holds it.
 - Defense contracts appear 90 days late.
 - Flood insurance adds up to $1.3 trillion a year to "other" awards in fiscal 2009 to 2013.
 - The tools give totals only. They do not name recipients.
@@ -251,22 +285,29 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 `frb_search_series` and `frb_get_series` read the XML file the Board publishes with each release, with no key. The Board is retiring its [Data Download Program](https://www.federalreserve.gov/feeds/g19.html) on July 1, 2027 and names these files as a replacement, so UnitedStats does not use that program.
 
-- The first call for G.17 downloads about 9 MB. Results are cached for six hours.
-- The discontinued G.17 series on electric power use are left out.
+| Release | Data | Published |
+|---|---|---|
+| [G.17](https://www.federalreserve.gov/releases/g17/current/) | Industrial production, capacity utilization and vehicle assemblies | Monthly |
+| [G.19](https://www.federalreserve.gov/releases/g19/current/) | Consumer credit, and rates on credit cards and loans | Monthly |
+| [H.15](https://www.federalreserve.gov/releases/h15/) | Treasury yields, Treasury bills, prime rate, discount rate, federal funds and commercial paper. The 10-year yield starts in 1953 by month and in 1962 by day | Each business day |
+
+- The first call for G.17 downloads about 9 MB, and for H.15 about 4 MB. Results are cached for six hours.
+- Series the Board stopped are left out: electric power use in G.17, and the H.15 rates that ended by 2016. Some of those, such as mortgage rates and Moody's bond yields, belong to other companies.
+- The archive below does not keep H.15, because market rates are not revised.
 - The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
 
 ## Checking an answer
 
-`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed.
+`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed. So does one that the question wants as first published, because the check reads only current figures. For each confirmed figure it names the series and says what it could not compare.
 
 | `source` | `series_id` |
 |---|---|
 | `bls` | The BLS ID: `LNS14000000` |
-| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households` |
+| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households`, `indicator/MARTS/44X72/SM/US/SA` |
 | `nyfed` | `SOFR`, `EFFR/target_high` |
 | `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
 | `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
-| `frb` | The series name: `IP.B50001.S` |
+| `frb` | The series name: `IP.B50001.S`, `RIFLGFCY10_N.B` |
 | `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas` |
 | `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador` |
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
@@ -274,7 +315,25 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
-It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, shares, sums or other calculations.
+It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
+
+For the result of a `calc_` tool, `calculation` takes the place of `source` and `series_id`: it holds the tool's name and arguments. `check_answer` runs the calculation again and compares the figure, its unit and its margin of error. It also says when the answer gives the published figure in place of the calculated one. It does not look for newer periods of a calculation.
+
+## Calculations
+
+The `calc_` tools read their inputs from the agencies again, so no number is copied by hand. Each result has the formula and a citation for every input. `calc_difference_test` is the exception: it takes the numbers you give it.
+
+| Tool | Formula | Limits |
+|---|---|---|
+| `calc_acs_total` | The Census Bureau's, from [chapter 8 of its ACS handbook](https://www.census.gov/content/dam/Census/library/publications/2018/acs/acs_general_handbook_2018_ch08.pdf). Of several estimates of zero, only the largest margin counts | Refuses medians and averages, places of different levels, and a line together with its own parts |
+| `calc_real_values` | Figure × index of the chosen period / index of its own period, with the CPI-U or the chained C-CPI-U | Dollar figures, house price indexes and employment cost indexes only |
+| `calc_per_person` | Total / population on July 1 of the same year | From 2020. Refuses averages, rates and indexes |
+
+- An amount for a year uses the average index of its months. An amount on a date, such as the debt, uses the index of that month.
+- A monthly figure adjusted for season uses the adjusted CPI-U, as BLS does in [Real Earnings](https://www.bls.gov/news.release/realer.tn.htm). The others use the one not adjusted.
+- BLS has no index for October 2025. Averages leave it out, [as BLS's own do](https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm), and a figure for that month alone cannot be adjusted.
+- Series are written as in the table of `check_answer` above.
+- `reproduce_code` writes scripts that read every input again and repeat the calculation. For `calc_real_values` and `calc_per_person` it covers BLS, Census (`acs1`, `acs5`, `trade`, `population`), Treasury (`debt`, `budget`, `interest`), FHFA and USAspending. The scripts need the periods of the result, not `latest`, and an amount per person also needs its `population_vintage`, passed as `vintage`.
 
 ## Immigration data
 
@@ -370,6 +429,12 @@ Agencies replace old figures when they revise them. The `Archive` workflow downl
 
 To keep copies in your own folder, run `uv run python -m unitedstats.archive.collect FOLDER` and set `UNITEDSTATS_ARCHIVE_DIR` to that folder.
 
+## Release calendar
+
+`us_get_release_calendar` reads the calendars of BEA and of the Census economic indicators as they stand, with no key. BLS refuses cloud machines on its website, so its dates are a copy, in `unitedstats/calendar/dates.py`, with those of the Federal Reserve. Every answer with a copied date says so.
+
+Each November, copy the next year there from the [BLS](https://www.bls.gov/schedule/), [FOMC](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) and OMB ("Principal Federal Economic Indicators") schedules, and update the OMB address in that file. The "Live calendar check" workflow runs every month, compares the copy with the OMB schedule, and fails once less than two months are left.
+
 ## Definitions and methods
 
 `us_search_docs` searches the text of these documents. The `Documents` workflow reads them every Monday and keeps the text in `library.json.gz` on the `docs` branch, where the server finds it with no account.
@@ -394,7 +459,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
 3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/frb/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Say how its series are written in `SERIES_IDS`, and add one of each kind to `scripts/live_check_answers.py`. Until then `check_answer` lists the agency's figures as not checked.
-4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
+4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there. Add their Spanish words to `unitedstats/planner/spanish.py` and a question to `tests/test_spanish.py`, which fails until each topic has one.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
 6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
 7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
@@ -406,7 +471,7 @@ Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unit
 
 ## Benchmark questions
 
-`benchmark/questions.py` holds ten questions whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
+`benchmark/questions.py` holds the first ten questions, whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
 
 ```bash
 uv run python -m benchmark                # saved replies, no network
@@ -420,7 +485,16 @@ uv run python -m benchmark --live FILE    # asks BLS its four questions now, sav
 | REVISED | The live figure differs, after a date on which BLS announced a revision |
 | PENDING | The server has no data for it yet |
 
-CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
+`benchmark/wide.py` adds questions 11 to 66, over every agency the server reads, worded as a person would ask them. Each one is judged on two things: the plan (does `plan_query` name the right tool, give the warning, or say it has no data?) and the figures. If the plan's own calls do not return a figure, the run asks the right tool directly, so a bad plan is not mistaken for a wrong figure.
+
+```bash
+uv run python -m benchmark --wide plan    # only the plans, no network
+uv run python -m benchmark --wide live    # the figures too, from every agency now
+```
+
+The `Live benchmark` workflow runs the second one and shows the table on its run page. It stops with an error if a figure is wrong or a tool does not answer. The plans known to fail are listed in `tests/test_benchmark.py`.
+
+CI runs the saved version of the first ten, and the plans of the rest, in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
 
 ## Website
 

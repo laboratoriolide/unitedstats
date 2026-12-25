@@ -1,4 +1,4 @@
-"""Addresses, terms and headline series of the Board's G.17 and G.19 releases.
+"""Addresses, terms and headline series of the Board's G.17, G.19 and H.15 releases.
 
 The Board publishes each release as one zipped XML file, with no key. It is retiring
 its Data Download Program on July 1, 2027 and names these files as a replacement
@@ -7,7 +7,7 @@ its Data Download Program on July 1, 2027 and names these files as a replacement
 
 from typing import Literal, NamedTuple
 
-ReleaseId = Literal["G17", "G19"]
+ReleaseId = Literal["G17", "G19", "H15"]
 
 
 class Release(NamedTuple):
@@ -27,6 +27,11 @@ RELEASES: dict[ReleaseId, Release] = {
         "https://www.federalreserve.gov/releases/g19/data/FRB_g19_xml.zip",
         "https://www.federalreserve.gov/releases/g19/current/",
     ),
+    "H15": Release(
+        "H.15 Selected Interest Rates",
+        "https://www.federalreserve.gov/releases/h15/data/FRB_h15_xml.zip",
+        "https://www.federalreserve.gov/releases/h15/",
+    ),
 }
 
 AGENCY = "Board of Governors of the Federal Reserve System"
@@ -38,6 +43,8 @@ LICENCE = (
 
 CACHE_SECONDS = 6 * 60 * 60
 DEFAULT_YEARS = 3
+# The first year of the longest series in the three releases.
+FIRST_YEAR = 1919
 MAX_SERIES = 25
 MAX_OBSERVATIONS = 3_000
 MAX_MATCHES = 20
@@ -53,8 +60,16 @@ G17_MEASURES = {
     "DIFF": "Industrial production",
 }
 
-# Electric power use, discontinued in 2005.
-SKIPPED_DATASETS = frozenset({"KW"})
+# How H.15 names start: federal funds, commercial paper, prime rate, discount rate,
+# Treasury bills and Treasury yields. G.19 has other names that start with RI.
+H15_NAMES = ("RIFSPFF", "RIFSPP", "RIFSPBLP", "RIFSRP", "RIFSGF", "RIFLGF")
+
+# KW is electric power use, which ended in 2005. "discontinued" holds the H.15 rates
+# that ended by 2016. Some belong to others (Moody's, Freddie Mac, Bond Buyer), so the
+# Board's public domain notice does not cover them.
+SKIPPED_DATASETS = frozenset({"KW", "discontinued"})
+# Two-week averages, which only the federal funds rate has.
+SKIPPED_FREQUENCIES = frozenset({"67"})
 
 # Headline series -> everyday words their descriptions leave out.
 HEADLINES = {
@@ -77,4 +92,13 @@ HEADLINES = {
     "RIFSPBCICC_N.M": "credit card apr g19",
     "RIFLPBCIANM60_N.M": "car auto loan rate g19",
     "RIFLPBCIPLM24_N.M": "personal loan rate g19",
+    "RIFLGFCY10_N.B": "treasury bond note interest rate h15",
+    "RIFLGFCY02_N.B": "treasury bond note interest rate h15",
+    "RIFLGFCY30_N.B": "treasury bond interest rate h15",
+    "RIFLGFCM03_N.B": "treasury bill interest rate h15",
+    "RIFLGFCY10_XII_N.B": "treasury bond real tips interest rate h15",
+    "RIFLGFCY10_N.M": "treasury bond note interest rate h15",
+    "RIFSPBLP_N.D": "bank interest h15",
+    "RIFSRP_F02_N.D": "discount window interest fed h15",
+    "RIFSPFF_N.M": "fed funds interest rate h15",
 }

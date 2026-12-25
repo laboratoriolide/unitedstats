@@ -1,5 +1,6 @@
 """Periods as `CitedFigure` writes them, and how they relate to each other."""
 
+import calendar
 import re
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, NamedTuple
@@ -97,3 +98,65 @@ def day_windows(periods: set[str], changes: bool) -> list[tuple[date, date]]:
         ends = [date.fromisoformat(period)] + ([year_before(period)] if changes else [])
         windows += [(end - GAP, min(end, today)) for end in ends if end - GAP <= today]
     return windows
+
+
+NAMES = {name: n for n, name in enumerate(calendar.month_name) if name}
+SHORT = {name: n for n, name in enumerate(calendar.month_abbr) if name} | {"Sept": 9}
+# "may" and "march" are verbs, and "May I ask" is not the month.
+MONTH = re.compile(
+    r"\b(?:(May(?! (?:I|we|you)\b)|March)|(?i:("
+    + "|".join(n for n in NAMES if n not in ("May", "March"))
+    + r"))|("
+    + "|".join(sorted(SHORT.keys() - {"May"}, key=len, reverse=True))
+    + r")\.?)(?!\w)"
+)
+# What can stand between a month and its year: "October 5 and November 2026".
+JOIN = re.compile(
+    r"(?:[\s,\N{EN DASH}-]|\b(?:and|or|to|through|vs\.?|of)\b|\b\d\d?\b)+"
+)
+YEAR = re.compile(r"(?:19|20)\d\d\b")
+ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4}
+QUARTER = re.compile(
+    r"\b(?:Q([1-4])|(first|second|third|fourth) quarter)(?:,? (?:of )?((?:19|20)\d\d))?",
+    re.IGNORECASE,
+)
+
+
+def _year_after(text: str) -> int | None:
+    """The year of a month that ends where the text starts, past other months."""
+    while text:
+        if joined := JOIN.match(text):
+            text = text[joined.end() :]
+        elif year := YEAR.match(text):
+            return int(year[0])
+        elif month := MONTH.match(text):
+            text = text[month.end() :]
+        else:
+            break
+    return None
+
+
+def asked(question: str, kind: str) -> set[tuple[int | None, int]]:
+    """(year, number) of the months or quarters a question names; the year may be None.
+
+    A day is asked for by its month.
+    """
+    if kind == "Q":
+        if re.search(r"\bfiscal\b|\bFY", question, re.IGNORECASE):
+            return set()  # They are not calendar quarters.
+        written = re.findall(r"\b(\d{4})[- ]Q([1-4])\b", question)
+        question = re.sub(r"\b\d{4}[- ]Q[1-4]\b", " ", question)
+        found: set[tuple[int | None, int]] = {(int(y), int(n)) for y, n in written}
+        for number, name, year in QUARTER.findall(question):
+            quarter = int(number) if number else ORDINALS[name.lower()]
+            found.add((int(year) if year else None, quarter))
+        return found
+    if kind not in "MD":
+        return set()
+    months = re.findall(r"\b(\d{4})-(0[1-9]|1[0-2])\b", question)
+    result: set[tuple[int | None, int]] = {(int(y), int(m)) for y, m in months}
+    for match in MONTH.finditer(question):
+        name = match[1] or match[2] or match[3]
+        number = NAMES.get(name.capitalize()) or SHORT[name]
+        result.add((_year_after(question[match.end() :]), number))
+    return result

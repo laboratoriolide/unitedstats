@@ -19,11 +19,19 @@ from unitedstats.census.schemas import (
     RankBy,
 )
 from unitedstats.core import cache
+from unitedstats.core.arguments import rows_to_keep
 from unitedstats.core.errors import InvalidInput, NotFound
 
 FIRST_VINTAGE = 2021
 FIRST_YEAR = 2020
+# The newest years when this was written, 2026-12-25: counties come out in March. The
+# server looks for later ones itself.
+KNOWN_YEAR = 2026
+COUNTY_KNOWN_YEAR = 2025
 MAX_OBSERVATIONS = 600
+# Census ranks counties by percent only from this size on, in its press release of
+# March 26, 2026: "Population of 20,000 or more in 2024 and 2025".
+LARGE_COUNTY = 20_000
 COUNTY = "050"
 PUERTO_RICO = "0400000US72"
 CONNECTICUT_COUNTY = "0500000US09"
@@ -188,7 +196,7 @@ def _observation(year: int, row: dict[str, int | None]) -> PopulationObservation
     )
 
 
-def check_ranking(rank_by: RankBy | None, years: list[int] | None, top: int) -> None:
+def check_ranking(rank_by: RankBy | None, years: list[int] | None) -> None:
     if rank_by is None:
         return
     if years and len(set(years)) > 1:
@@ -197,21 +205,20 @@ def check_ranking(rank_by: RankBy | None, years: list[int] | None, top: int) -> 
         raise InvalidInput(
             "The changes for 2020 cover April to June only, so they are not ranked."
         )
-    if top < 1:
-        raise InvalidInput("top must be 1 or more.")
 
 
 async def get_population(
     geographies: list[str],
     years: list[int] | None,
     rank_by: RankBy | None,
-    top: int,
+    top: int | None,
     lowest: bool,
     min_population: int,
     vintage: int | None,
 ) -> PopulationResult:
     selection, kinds = read_places(geographies)
-    check_ranking(rank_by, years, top)
+    check_ranking(rank_by, years)
+    keep = rows_to_keep(rank_by, top, lowest, RankBy)
     if vintage is not None and vintage < FIRST_VINTAGE:
         raise InvalidInput(f"Vintages are read from {FIRST_VINTAGE} on.")
     chosen = vintage or min([await _latest(kind) for kind in kinds])
@@ -253,7 +260,7 @@ async def get_population(
     ]
     total = len(results)
     if rank_by:
-        results = _rank(results, rank_by, lowest)[:top]
+        results = _rank(results, rank_by, lowest)[:keep]
     if not results:
         raise NotFound("No place meets those conditions.")
     if len(results) * len(asked) > MAX_OBSERVATIONS:
@@ -261,12 +268,19 @@ async def get_population(
             f"That is more than {MAX_OBSERVATIONS} place-years. Ask for fewer places "
             "or years, or use rank_by to get the first ones only."
         )
+    warnings = await _warnings(results, asked, chosen, vintage, kinds)
+    if rank_by == "percent_change" and True in kinds and min_population < LARGE_COUNTY:
+        warnings.append(
+            "In very small counties a few people are a large percent, so they fill "
+            "both ends of this ranking. Census's own percent rankings leave out "
+            f"counties under {LARGE_COUNTY:,} people: use min_population={LARGE_COUNTY}."
+        )
     sources = ["state and national", "county"]
     return PopulationResult(
         vintage=chosen,
         places=results,
         total_places=total,
-        warnings=await _warnings(results, asked, chosen, vintage, kinds),
+        warnings=warnings,
         citations=[
             f"U.S. Census Bureau, Population Division, Vintage {chosen} population "
             f"estimates and components of change ({file.url.rsplit('/', 1)[1]}), "

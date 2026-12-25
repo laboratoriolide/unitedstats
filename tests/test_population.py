@@ -126,7 +126,7 @@ def census(server, monkeypatch):
 
 
 def get(places, years=None, vintage=None, **options):
-    settings = {"rank_by": None, "top": 10, "lowest": False, "min_population": 0}
+    settings = {"rank_by": None, "top": None, "lowest": False, "min_population": 0}
     return asyncio.run(
         population.get_population(places, years, vintage=vintage, **settings | options)
     )
@@ -207,6 +207,16 @@ def test_ranking():
         "Doña Ana County, New Mexico"
     ]
     assert get(["all counties"], rank_by="change", top=1).total_places == 5
+    small = "leave out counties under 20,000"
+    for options, warned in [
+        ({"rank_by": "percent_change"}, True),
+        ({"rank_by": "percent_change", **large}, False),
+        ({"rank_by": "change"}, False),
+    ]:
+        found = get(["all counties"], **options).warnings
+        assert any(small in w for w in found) == warned
+    states = get(["all states"], rank_by="percent_change")
+    assert not any(small in w for w in states.warnings)
     with pytest.raises(InvalidInput, match="one year"):
         get(["all counties"], [2020, 2025], rank_by="population")
 

@@ -483,10 +483,15 @@ AGENCY_ALIASES = {
     "pentagon": "DOD",
     "defense department": "DOD",
     "army corps of engineers": "USACE",
-    "nih": "HHS",
-    "medicare": "HHS",
     "u.s. agency for international development": "USAID",
     "united states agency for international development": "USAID",
+}
+# Names of a part or a programme of a department. The filter takes whole departments
+# only, so these are refused: the department's figure is not an answer about them.
+AGENCY_PARTS = {
+    "nih": "HHS",
+    "national institutes of health": "HHS",
+    "medicare": "HHS",
 }
 
 
@@ -524,6 +529,14 @@ _HOW = {
 
 
 def agency(text: str) -> Named:
+    whole = AGENCY_PARTS.get(_key(text).removeprefix("the "))
+    if whole is not None:
+        name = AGENCIES[whole].name
+        raise InvalidInput(
+            f"{text.strip()} is only a part of the {name}, and these tools have "
+            f"figures for the whole department only. Pass agency={whole!r} for those, "
+            f"and say that they cover all of the {name}."
+        )
     return _find(text, AGENCIES, AGENCY_ALIASES, "agency")
 
 
@@ -537,6 +550,8 @@ def country(text: str) -> Named:
 
 def agencies_in(question: str) -> list[str]:
     """Abbreviations of the agencies a question names, in full or as 'NASA'."""
+    # "Richmond, VA" names the state, not the Department of Veterans Affairs.
+    question = questions.spell_out(question)
     text = question.lower()
     found = []
     for code, row in AGENCIES.items():
@@ -552,11 +567,5 @@ def agencies_in(question: str) -> list[str]:
 
 
 def countries_in(question: str) -> list[str]:
-    """Countries a question names. 'Georgia' alone is read as the state."""
-    text = re.sub(r"\b(united states|new mexico)\b", "", question.lower())
-    states = questions.states(question)
-    return [
-        name
-        for name in questions.partners(text)
-        if name not in ("World", "European Union", *states)
-    ]
+    """Countries a question names, as far as awards have one for them."""
+    return [c for c in questions.countries(question) if c != "European Union"]

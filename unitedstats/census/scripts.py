@@ -80,7 +80,8 @@ for row in rows:
         continue
     last = latest_month if year == latest_year else 12
 {python_loop}
-# Millions of U.S. dollars, not seasonally adjusted.
+# Millions of U.S. dollars, goods on a Census basis. Not seasonally adjusted, except
+# code 0004.
 data = pl.DataFrame(records, infer_schema_length=None).sort(
     ["code", "period"], descending=[False, True]
 )
@@ -168,7 +169,8 @@ if (length(partners) == 0) {{
 }}
 rows <- filter(rows, year >= start_year, year <= end_year)
 
-# Millions of U.S. dollars, not seasonally adjusted.
+# Millions of U.S. dollars, goods on a Census basis. Not seasonally adjusted, except
+# code 0004.
 {r_loop}
 print(data)
 """
@@ -281,7 +283,7 @@ for year in YEARS:
                         "geography": places[row[0]],
                         "year": year,
                         "estimate": None if open_ended else number(cells[column]),
-                        "margin_of_error": number(margin),
+                        "margin_of_error": {python_margin},
                     }}
                 )
 
@@ -362,7 +364,7 @@ read_year <- function(year) {{
         year = year,
         # This code marks a median beyond the end of the published scale.
         estimate = if_else(margin == "-333333333", NA_real_, number(rows[[column]])),
-        margin_of_error = number(margin)
+        margin_of_error = {r_margin}
       )
     }}))
   }}))
@@ -443,6 +445,11 @@ def trade_scripts(
     )
 
 
+# This code marks an estimate matched to an independent one. Census: treat it as zero.
+CONTROLLED_PYTHON = '0.0 if margin == "-555555555" else number(margin)'
+CONTROLLED_R = 'if_else(margin == "-555555555", 0, number(margin))'
+
+
 @validate_call(config=STRICT)
 def acs_scripts(
     variables: list[str],
@@ -450,6 +457,17 @@ def acs_scripts(
     years: list[int] | None = None,
     dataset: Dataset = "1-year",
 ) -> ReproductionCode:
+    return acs_code(variables, geographies, years, dataset)
+
+
+def acs_code(
+    variables: list[str],
+    geographies: list[str] | None,
+    years: list[int] | None,
+    dataset: Dataset,
+    controlled_as_zero: bool = False,
+) -> ReproductionCode:
+    """`controlled_as_zero`: the margin of an estimate without sampling error is 0."""
     if not years:
         raise InvalidInput(
             "Give `years`, as in the result, so the script always reads the same files."
@@ -475,6 +493,7 @@ def acs_scripts(
         names=json.dumps(names),
         geo_ids=json.dumps(selection.geo_ids),
         groups=json.dumps(selection.groups),
+        python_margin=CONTROLLED_PYTHON if controlled_as_zero else "number(margin)",
     )
     r = ACS_R.format(
         **shared,
@@ -484,6 +503,7 @@ def acs_scripts(
         geo_ids=r_strings(selection.geo_ids),
         groups=r_pairs(selection.groups),
         r_lines=4500 if dataset == "5-year" else -1,
+        r_margin=CONTROLLED_R if controlled_as_zero else "number(margin)",
     )
     return ReproductionCode(
         tool="census_get_acs",

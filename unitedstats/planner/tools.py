@@ -2,10 +2,10 @@ import re
 
 from fastmcp.tools import tool
 
-from unitedstats.bls.catalogue import describe
-from unitedstats.census import questions
+from unitedstats.planner.notes import Planned, notes
 from unitedstats.planner.schemas import NotCovered, QueryPlan, Step, TopicMatch
-from unitedstats.planner.topics import NOT_COVERED, TOPICS, PlanStep
+from unitedstats.planner.spanish import to_english
+from unitedstats.planner.topics import NOT_COVERED, TOPICS, Gap, Topic, steps_for
 
 # A question is a sentence or two. Longer text is cut, so it cannot stall the server.
 MAX_QUESTION_CHARS = 2_000
@@ -20,19 +20,17 @@ GUIDANCE = (
 )
 
 
-def _hits(terms: tuple[str, ...], text: str) -> list[str]:
-    return [t for t in terms if re.search(rf"\b{re.escape(t)}(?:s|es)?\b", text)]
-
-
-def _names_state(steps: tuple[PlanStep, ...]) -> bool:
-    """Whether some step asks for a state's series."""
-    titles = [
-        series.title
-        for step in steps
-        for series in map(describe, step.arguments.get("series_ids", []))
-        if series
+def _hits(entry: Topic | Gap, text: str) -> list[str]:
+    """The words of the question that belong to the entry."""
+    if entry.unless:
+        text = re.sub(entry.unless, " ", text)
+    hits = [
+        term
+        for term in entry.terms
+        if re.search(rf"\b{re.escape(term)}(?:s|es)?\b", text)
     ]
-    return any(questions.states(title) for title in titles)
+    asked = entry.asks(text) if entry.asks else ""
+    return hits if not asked or asked in hits else [*hits, asked]
 
 
 @tool(annotations={"readOnlyHint": True, "openWorldHint": False})
@@ -43,38 +41,39 @@ def plan_query(question: str) -> QueryPlan:
     call, with their arguments filled in, the mistakes to avoid with those figures,
     and the parts of the question this server has no data for yet. It matches the
     question against a fixed map and contacts no agency. To find one tool, use
-    search_tools instead.
+    search_tools instead. The question can be in English or Spanish.
     """
-    question = question[:MAX_QUESTION_CHARS]
+    asked = question[:MAX_QUESTION_CHARS]
+    question = to_english(asked)
     # "New York Fed" names the bank, not the state.
     text = question.lower().replace("new york fed", "ny fed")
     # A trade deficit is not the budget deficit.
     text = text.replace("trade deficit", "trade balance")
 
-    states = sorted(questions.states(text))
-    topics = []
-    national = []
+    matched = []
     for topic in TOPICS:
-        hits = _hits(topic.terms, text)
+        hits = _hits(topic, text)
         if hits:
-            steps = topic.steps + (topic.build(question) if topic.build else ())
-            uses_bls = any(step.tool.startswith("bls_") for step in steps)
-            if states and uses_bls and not _names_state(steps):
-                national.append(topic.label)
-            topics.append(
-                TopicMatch(
-                    label=topic.label,
-                    matched_terms=hits,
-                    steps=[Step(**step._asdict()) for step in steps],
-                    caveats=list(topic.caveats),
-                )
-            )
+            matched.append((hits, Planned(topic, steps_for(topic, question))))
     # A longer phrase says more: "job openings" outranks the "job" inside it.
-    topics.sort(key=lambda match: -len(" ".join(match.matched_terms).split()))
+    matched.sort(key=lambda match: -len(" ".join(match[0]).split()))
+    plan = [planned for _, planned in matched]
+    topics = [
+        TopicMatch(
+            label=topic.label,
+            matched_terms=hits,
+            steps=[
+                Step(tool=s.tool, purpose=s.purpose, arguments=s.arguments)
+                for s in steps
+            ],
+            caveats=list(topic.caveats),
+        )
+        for hits, (topic, steps) in matched
+    ]
     gaps = [
         NotCovered(label=gap.label, agency=gap.agency, url=gap.url)
         for gap in NOT_COVERED
-        if _hits(gap.terms, text)
+        if _hits(gap, text)
     ]
 
     guidance = list(GUIDANCE) if topics else []
@@ -84,12 +83,7 @@ def plan_query(question: str) -> QueryPlan:
             "the steps you do not need, and join the series of the others in one call, "
             "up to 25 IDs."
         )
-    if national:
-        guidance.append(
-            f"The question names {', '.join(states)}, but the BLS series for "
-            f"{'; '.join(national)} are national. Do not present them as state figures. "
-            "bls_get_series accepts a state series ID if you have one."
-        )
+    guidance += notes(question, plan)
     if gaps:
         guidance.append(
             "For what is listed in not_covered, say this server does not have it and "
@@ -100,6 +94,15 @@ def plan_query(question: str) -> QueryPlan:
             "Nothing in the map matched. Try search_tools with the topic in a few "
             "words. If that finds nothing, say this server does not cover it."
         )
+    if question != asked:
+        guidance.append(
+            "The plan was made from `read_as`, a word-by-word reading of the question. If "
+            "it lost a topic, a place or a date, call plan_query again in English."
+        )
     return QueryPlan(
-        question=question, topics=topics, not_covered=gaps, guidance=guidance
+        question=asked,
+        read_as=question if question != asked else None,
+        topics=topics,
+        not_covered=gaps,
+        guidance=guidance,
     )

@@ -20,7 +20,7 @@ async def irs_get_state_income(
     items: list[ItemName] | None = None,
     by_income_class: bool = False,
     rank_by: IncomeRank | None = None,
-    top: int = 10,
+    top: int | None = None,
     lowest: bool = False,
 ) -> IncomeResult:
     """Get the income and federal income tax on tax returns, by state, from the IRS.
@@ -31,8 +31,8 @@ async def irs_get_state_income(
     `states` takes TX, Texas, US or "all states"; the default is the United States.
     `years` are tax years from 2014; the default is the latest. `by_income_class`
     splits the returns by size of income, up to $1,000,000 or more. `rank_by` orders
-    the states by one item in one year and keeps the first `top`; `lowest` starts from
-    the other end. percent_of_agi with income_tax is the average tax rate.
+    the states by one item in one year and keeps the first `top` (10); `lowest` starts
+    from the other end. percent_of_agi with income_tax is the average tax rate.
     Keywords: tax returns filed, IRS, AGI, who pays income tax, millionaires, high
     earners, tax rate by state, taxpayers, Statistics of Income.
     """
@@ -52,7 +52,7 @@ async def irs_get_state_migration(
     states: list[str] | None = None,
     years: list[int] | None = None,
     rank_by: MigrationRank | None = None,
-    top: int = 10,
+    top: int | None = None,
     lowest: bool = False,
 ) -> StateMigrationResult:
     """Get how many taxpayers moved into and out of each state, and their income.
@@ -61,7 +61,7 @@ async def irs_get_state_migration(
     gross income that arrived, left and the net, plus moves from and to abroad and
     within the state. `states` takes TX, Texas or "all states", the default. `years`
     are the year of the second return, from 2012: 2024 is 2023-2024. The default is
-    the latest. `rank_by` orders the states in one year and keeps the first `top`;
+    the latest. `rank_by` orders the states in one year and keeps the first `top` (10);
     `lowest` with net_people or net_agi gives the biggest losses.
     Keywords: state-to-state migration, people moving, leaving California, income
     migration, wealth leaving, gaining or losing taxpayers, interstate moves.

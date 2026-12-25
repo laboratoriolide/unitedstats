@@ -41,6 +41,21 @@ OBLIGATIONS = (
     "cancelled. They are not outlays, so do not add them to or compare them with the "
     "federal budget. A negative figure means more was cancelled than committed."
 )
+# Medicare is $88 billion of North Dakota's fiscal 2025 and $182 billion of Minnesota's
+# (assistance listings 93.770, 93.773 and 93.774).
+MEDICARE = (
+    "Medicare, which is in direct payments, is recorded in a few states, such as "
+    "Minnesota and North Dakota, far beyond what their residents receive. Do not "
+    "present direct payments, or a total that includes them, as money per state's "
+    "residents. Contracts and grants avoid it."
+)
+# The API's code sums original_loan_subsidy_cost for loans and federal_action_obligation
+# for the rest, in rankings too: search/delta_models/dataframes/transaction_search.py in
+# github.com/fedspendingtransparency/usaspending-api, read 2026-12-24.
+LOANS = (
+    "Loan amounts are what the loans are expected to cost the government, not the "
+    "amount lent."
+)
 PLACES = {
     "place_of_performance": (
         "Places are where the work or benefit takes place. The recipient can be "
@@ -296,6 +311,8 @@ async def get_spending(
         first, last, agency, location if state or country else None, True
     )
     unfinished = [row.period for row in rows if not row.complete]
+    if state is not None:
+        warnings.append(MEDICARE)
     if unfinished:
         warnings.append(
             f"{', '.join(unfinished)} is not over. Do not compare it with a full period."
@@ -349,14 +366,11 @@ async def rank(
         location if located else None,
         award_type in (None, "other"),
     )
-    if by == "state":
-        warnings.append(
-            # Medicare is $88 billion of North Dakota's fiscal 2025 and $182 billion of
-            # Minnesota's (assistance listings 93.770, 93.773 and 93.774).
-            "Medicare is recorded in a few states, such as Minnesota and North Dakota, "
-            "far beyond what their residents receive. Do not present the ranking as "
-            "money per state's residents; award_type 'contracts' or 'grants' avoids it."
-        )
+    by_state = by == "state" or state is not None
+    if by_state and award_type in (None, "direct_payments"):
+        warnings.append(MEDICARE)
+    if award_type == "loans":
+        warnings.append(LOANS)
     if by != "agency":
         warnings.append(
             f"Awards without a {by} on record are not in the ranking or its total."

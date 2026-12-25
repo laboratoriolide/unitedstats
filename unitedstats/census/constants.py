@@ -9,15 +9,49 @@ ACS_FILES = "https://www2.census.gov/programs-surveys/acs/summary_file"
 # Earlier years are published in another layout.
 ACS_FIRST_YEAR = 2021
 
+# Every dataset of the Census data API. This list and those of variables need no key.
+API_CATALOGUE = "https://api.census.gov/data.json"
+
 POPULATION_FILES = "https://www2.census.gov/programs-surveys/popest/datasets"
 
-# The yearly report "Income in the United States". A new one comes out each September
-# under a new number: update these three together.
+# The yearly reports on income, poverty and health insurance. New ones come out each
+# September under new numbers: update the year, the numbers and the file names together.
 REPORT_YEAR = 2025
 REPORT_NUMBER = "P60-289"
 REPORT_FILES = "https://www2.census.gov/programs-surveys/demo/tables/p60/289"
 REPORT_PAGE = "https://www.census.gov/library/publications/2026/demo/p60-289.html"
 REPORT_TABLES = 12
+
+POVERTY_NUMBER = "P60-290"
+POVERTY_FILES = "https://www2.census.gov/programs-surveys/demo/tables/p60/290"
+POVERTY_PAGE = "https://www.census.gov/library/publications/2026/demo/p60-290.html"
+# In the order of their numbers. Table 19, thresholds by metro area, is a calculator made
+# of formulas, so it is not read.
+POVERTY_TABLES = (
+    "table_1_opm_person",
+    "table_2_opm_family",
+    "table_3_opm_hist",
+    "table_4_spm_person",
+    "table_5_spm_program_effect_rates",
+    "table_6_spm_program_effect_counts",
+    "table_7_spm_opm_plus_person",
+    "table_8_spm_hist",
+    "table_9_opm_plus_hist",
+    "table_10_opm_thresh",
+    "table_11_spm_thresh",
+    "table_12_hstpov2",
+    "table_13_hstpov4",
+    "table_14_opm_income_pov_ratios",
+    "table_15_opm_state_grid",
+    "table_16_spm_opm_plus_income_pov_ratios",
+    "table_17_spm_opm_state",
+    "table_18_spm_opm_state_by_age",
+)
+
+INSURANCE_NUMBER = "P60-291"
+INSURANCE_FILES = "https://www2.census.gov/programs-surveys/demo/tables/p60/291"
+INSURANCE_PAGE = "https://www.census.gov/library/publications/2026/demo/p60-291.html"
+INSURANCE_TABLES = 8
 
 LICENCE = "Census asks to be cited as the source of the original data."
 NOTICE = (

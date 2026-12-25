@@ -6,7 +6,17 @@ from datetime import date
 import pytest
 
 from benchmark.questions import QUESTIONS, percent_change
-from benchmark.run import compare, question_status, run, saved_replies
+from benchmark.run import (
+    compare,
+    is_plan_check,
+    judge,
+    question_status,
+    run,
+    run_wide,
+    saved_replies,
+)
+from benchmark.wide import QUESTIONS as WIDE
+from benchmark.wide import Figure, one, rows
 from unitedstats.bls import client
 from unitedstats.calc.tools import calc_difference_test
 
@@ -60,3 +70,37 @@ def test_a_real_rise_would_change_the_answer_to_question_10():
     )
     assert question.follow_up is not None
     assert calc_difference_test(**question.follow_up[1](values)).significant
+
+
+# Questions whose plan is wrong today: plan_query misses the topic, the warning or the
+# agency that has the data. Take a number out when the planner learns the question.
+KNOWN_PLAN_FAILURES: set[int] = set()
+
+
+def test_the_plans_of_the_later_questions():
+    outcomes = asyncio.run(run_wide(WIDE, fetch=False))
+    assert all(map(is_plan_check, outcomes))
+    failed = {o.question.number for o in outcomes if o.status == "FAIL"}
+    assert failed == KNOWN_PLAN_FAILURES
+
+
+def test_the_later_questions_are_complete():
+    assert [q.number for q in WIDE] == list(range(11, 11 + len(WIDE)))
+    for question in WIDE:
+        assert bool(question.tool) == bool(question.figures), question.number
+        for figure in question.figures:
+            assert bool(figure.tolerance) == bool(figure.why), figure.label
+
+
+def test_a_figure_is_right_wrong_or_missing():
+    reply = {"units": "$", "rows": [{"state": "HI", "left": {"people": 5}}]}
+    find = one("left.people", state="HI")
+    assert judge(Figure("", 5, find), rows(reply), None) == ("PASS", "5.0")
+    wrong = judge(Figure("", 6, find), rows(reply), None)
+    assert wrong is not None and wrong[0] == "FAIL"
+    assert judge(Figure("", 5, one("people", state="HI")), rows(reply), None) is None
+
+
+def test_two_different_values_are_no_answer():
+    reply = {"rows": [{"year": 2025, "rate": 1.0}, {"year": 2025, "rate": 2.0}]}
+    assert judge(Figure("", 1.0, one("rate", year=2025)), rows(reply), None) is None

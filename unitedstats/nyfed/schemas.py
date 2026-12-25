@@ -63,7 +63,7 @@ class TargetChange(BaseModel):
 
 class TargetChangesResult(BaseModel):
     changes: list[TargetChange] = Field(description="Newest first.")
-    current_low: float = Field(description="Target on the last day covered.")
+    current_low: float = Field(description="Target on the day in covers_to.")
     current_high: float | None
     covers_from: str
     covers_to: str

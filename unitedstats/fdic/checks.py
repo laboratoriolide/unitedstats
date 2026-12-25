@@ -132,8 +132,7 @@ async def _failures(rest: str, wanted: Wanted) -> Read:
 async def _deposits(rest: str, wanted: Wanted) -> Read:
     """Deposits each June 30, under the year. The place is 'Texas' or 'Dallas, Texas'."""
     county, _, state = rest.rpartition(",")
-    _, place = _place(state.strip())
-    where = (place, county.strip() or None)
+    where = (_place(state.strip())[1], county.strip() or None)
     results = [await industry.get_local_deposits(*where, None, 1)]
     newest = int(results[0].date[:4])
     years = {parts(p).year for p in wanted.periods}
@@ -150,7 +149,7 @@ async def _deposits(rest: str, wanted: Wanted) -> Read:
     series = ReadSeries(
         {r.date[:4]: ReadObservation(r.deposits) for r in results},
         units=_units("deposits"),
-        place=place,
+        place=results[0].area,
     )
     return series, [r.provenance for r in results]
 

@@ -11,7 +11,7 @@ from unitedstats.answer_check.schemas import (
 )
 from unitedstats.core.errors import InvalidInput
 from unitedstats.core.models import Provenance
-from unitedstats.noaa import client, constants
+from unitedstats.noaa import client
 from unitedstats.noaa.constants import MEASURES, MeasureName, Span
 
 FIRST_YEAR = 1895
@@ -47,12 +47,7 @@ async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Proven
             for o in found.observations
         },
         units="Percent" if field == "percent_of_normal" else result.units,
-        # A question about a region does not always name it.
-        place="United States"
-        if found.place_id == "US"
-        else None
-        if found.name in constants.REGIONS.values()
-        else found.name,
+        place="United States" if found.place_id == "US" else found.name,
     )
     return series, result.provenance
 

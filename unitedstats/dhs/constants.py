@@ -31,7 +31,8 @@ CLASS_TABLE = Table(
 )
 
 # CBP lists its encounter files here and adds a new one each month.
-ENCOUNTERS_PAGE = "https://www.cbp.gov/document/stats/nationwide-encounters"
+CBP = "https://www.cbp.gov/"
+ENCOUNTERS_PAGE = f"{CBP}document/stats/nationwide-encounters"
 # cbp.gov/robots.txt, read 2026-12-24, closes this folder to programs. It holds the
 # file for fiscal 2020 to 2023, so the encounters start in fiscal 2021.
 CLOSED_FOLDER = "/sites/default/files/assets/documents/"
