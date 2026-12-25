@@ -190,6 +190,7 @@ NEWEST = [
     ("census", "acs5/B19013_001/Harris County, Texas"),
     ("census", "trade/exports/World"),
     ("census", "population/births/Harris County, Texas"),
+    ("census", "saipe/poverty_rate/Harris County, Texas"),
     ("census", "indicator/MARTS/44X72/SM/US/SA"),
     ("census", "indicator/RESCONST/ASTARTS/TOTAL/US/SA"),
     ("census", "indicator/VIP/XXXX/T/US/NSA"),
