@@ -5,6 +5,7 @@ from fastmcp.tools import tool
 from pydantic import ValidationError
 
 from unitedstats.bls import scripts as bls
+from unitedstats.calc import scripts as calc
 from unitedstats.cdc import scripts as cdc
 from unitedstats.census import scripts as census
 from unitedstats.census.indicator_scripts import indicator_scripts
@@ -27,6 +28,9 @@ from unitedstats.usaspending import scripts as usaspending
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "bls_get_series": bls.series_scripts,
     "bls_get_latest": bls.latest_scripts,
+    "calc_real_values": calc.real_scripts,
+    "calc_per_person": calc.per_person_scripts,
+    "calc_acs_total": calc.acs_total_scripts,
     "cdc_get_birth_rates": cdc.birth_rate_scripts,
     "cdc_get_death_rates": cdc.death_rate_scripts,
     "cdc_get_infant_maternal_mortality": cdc.infant_maternal_scripts,

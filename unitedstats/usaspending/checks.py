@@ -2,6 +2,7 @@
 
 import re
 from datetime import date, timedelta
+from typing import NamedTuple
 
 from unitedstats.answer_check.periods import first_year, parts, period_end
 from unitedstats.answer_check.reading import pick, read_each, split_id
@@ -56,18 +57,29 @@ def _filters(rest: str) -> dict[str, str]:
     return chosen
 
 
-async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Provenance]]:
+class Chosen(NamedTuple):
+    agency: str | None
+    state: str | None
+    country: str | None
+    location: Location
+
+
+def read_id(series_id: str) -> tuple[str, Chosen]:
+    """The kind of award, and which ones."""
     name, rest = split_id(series_id, 2, FORM)
     field = pick(name, ("total", *KINDS), "kind of award")
     chosen = _filters(rest)
-    agency = chosen.get("agency")
-    state = chosen.get("state") or chosen.get("recipient-state")
-    country = chosen.get("country") or chosen.get("recipient-country")
-    location: Location = (
-        "recipient"
-        if any(key.startswith("recipient") for key in chosen)
-        else "place_of_performance"
+    recipient = any(key.startswith("recipient") for key in chosen)
+    return field, Chosen(
+        agency=chosen.get("agency"),
+        state=chosen.get("state") or chosen.get("recipient-state"),
+        country=chosen.get("country") or chosen.get("recipient-country"),
+        location="recipient" if recipient else "place_of_performance",
     )
+
+
+async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Provenance]]:
+    field, (agency, state, country, location) = read_id(series_id)
     kinds = {parts(period).kind for period in wanted.periods}
     first = max(FIRST_YEAR, first_year(wanted, client.today().year))
     asked: list[tuple[Frequency, int]] = [("fiscal_year", FIRST_YEAR)]

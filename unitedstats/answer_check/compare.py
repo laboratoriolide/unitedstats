@@ -210,7 +210,7 @@ def read_cited(figure: CitedFigure) -> Cited:
     return read_number(figure.value)._replace(word=scale_word(figure.unit))
 
 
-def _agrees(cited: Cited, published: float, factor: float = 1) -> bool:
+def agrees(cited: Cited, published: float, factor: float = 1) -> bool:
     tolerance = cited.precision / 2
     if cited.word:
         tolerance = min(tolerance, MAX_RELATIVE_TOLERANCE * abs(cited.value))
@@ -219,7 +219,7 @@ def _agrees(cited: Cited, published: float, factor: float = 1) -> bool:
     return abs(cited.value * scale - published) <= tolerance * scale + slack
 
 
-def _show(value: float, measure: Measure, precision: float = 1) -> str:
+def show(value: float, measure: Measure, precision: float = 1) -> str:
     if measure.startswith("percent"):
         places = max(1, -Decimal(str(precision)).adjusted())
         return f"{value:,.{places}f}%"
@@ -296,7 +296,7 @@ def _find_match(
     found = [
         Match(m, full)
         for m in candidates
-        if (full := _full(series, period, m)) is not None and _agrees(cited, full)
+        if (full := _full(series, period, m)) is not None and agrees(cited, full)
     ]
     found.sort(key=lambda match: not fits(figure, series.units, match.measure))
     own = value_at(series, period)[1]
@@ -318,7 +318,7 @@ def _find_match(
 
     for m in candidates:
         december = _december(series, period, m)
-        if december is not None and _agrees(cited, december):
+        if december is not None and agrees(cited, december):
             return Match(
                 m,
                 december,
@@ -355,7 +355,7 @@ def _show_at(
     """As `_show`, with one digit more than its months if it is our own average."""
     if value_at(series, period)[1] and not measure.startswith("percent"):
         value = round(value, 1 - round(math.log10(_last_digit(series, measure))))
-    return _show(value, measure, precision)
+    return show(value, measure, precision)
 
 
 def _mismatch(
@@ -381,9 +381,9 @@ def _mismatch(
             if december is not None:
                 published += (
                     f" (from the end of the year before to its own end, "
-                    f"{_show(december, measure, cited.precision)})"
+                    f"{show(december, measure, cited.precision)})"
                 )
-    if cited.value and _agrees(cited._replace(value=-cited.value), full):
+    if cited.value and agrees(cited._replace(value=-cited.value), full):
         if measure == "level":
             return Mismatch(
                 "value",
@@ -398,7 +398,7 @@ def _mismatch(
         )
     if not measure.startswith("percent") and cited.value:
         for factor in (1e3, 1e6, 1e9, 1e-3, 1e-6, 1e-9):
-            if _agrees(cited, full, factor):
+            if agrees(cited, full, factor):
                 return Mismatch(
                     "scale",
                     f"{published}, in whole units. The answer's scale is wrong.",
@@ -408,7 +408,7 @@ def _mismatch(
     if figure.measure is None and written(figure) == PERCENT:
         in_percent: tuple[Measure, ...] = ("percent_change", "percent_change_12_months")
         changes = [
-            f"{_show(c, m, cited.precision)} ({CHANGE_TEXT[m]})"
+            f"{show(c, m, cited.precision)} ({CHANGE_TEXT[m]})"
             for m in in_percent
             if (c := measured(series, figure.period, m)) is not None
         ]
@@ -490,13 +490,13 @@ def _check_unit(
             f"Give the unit as {series.units}."
         )
     unit = "index points" if need == INDEX else need
-    amount = _show(match.full, measure, precision).removesuffix("%")
+    amount = show(match.full, measure, precision).removesuffix("%")
     fix = f"Write {amount} {unit}"
     if {said, need} & {PERCENT} and match.note is None:
         other = _other_unit(measure)
         value = _full(series, figure.period, other)
         if value is not None:
-            shown = _show(value, other, precision).removesuffix("%")
+            shown = show(value, other, precision).removesuffix("%")
             fix += f", or {shown} {said} with measure={other!r}"
     return f"The {CHANGE_TEXT[measure]} is in {unit}, not in {said}.", f"{fix}."
 
@@ -558,10 +558,10 @@ def _check_margin(
         return
     full = margin * multiplier(series.units)
     if measure == "level":
-        shown = _show(full, "level")
+        shown = show(full, "level")
         if figure.margin_of_error is None:
             note(f"Give its margin of error, ±{shown}, at the 90 percent level.")
-        elif not _agrees(
+        elif not agrees(
             read_number(figure.margin_of_error)._replace(word=cited.word), full
         ):
             problem(
@@ -694,7 +694,7 @@ def compare(
         )
         return Verdict(problems, notes)
 
-    agrees = match is not None
+    same = match is not None
     unsure = None
     if match:
         measure, full = match.measure, match.full
@@ -703,14 +703,14 @@ def compare(
         if wrong_unit := _check_unit(figure, series, match, cited.precision):
             problem("unit", *wrong_unit)
         if isinstance(figure.value, int) and not cited.word and full % 1:
-            note(f"Rounded: the figure is {_show(full, measure, 0.1)}.")
+            note(f"Rounded: the figure is {show(full, measure, 0.1)}.")
     elif (
         series.units is None
         and full is not None
-        and any(_agrees(cited, full * f) for f in (1e3, 1e6))
+        and any(agrees(cited, full * f) for f in (1e3, 1e6))
     ):
         # The unit may be thousands or millions. `_unchecked` says so.
-        agrees = True
+        same = True
     else:
         wrong_value = _mismatch(cited, figure, series, measure)
         if wrong_value.check != "value" or not FIRST_RELEASE.search(question):
@@ -719,17 +719,17 @@ def compare(
     if FIRST_RELEASE.search(question):
         unsure = (
             "The question asks for the figure before revisions, and this check reads only "
-            f"the current one, which {'agrees' if agrees else 'differs'}: "
+            f"the current one, which {'agrees' if same else 'differs'}: "
             f"{_show_at(series, period, full, measure, cited.precision)}. Check the "
             "first one with us_get_vintage."
         )
-    if agrees:
-        unchecked = _unchecked(figure, series, _show(full, measure))
+    if same:
+        unchecked = _unchecked(figure, series, show(full, measure))
         if unchecked:
             note(unchecked)
 
     _check_margin(figure, series, measure, cited, problem, note)
-    if (covers := _partial(series, period)) and agrees:
+    if (covers := _partial(series, period)) and same:
         note(f"{period} is not over: it covers {covers}. The answer must say so.")
 
     if series.seasonally_adjusted is not None and kind in "MQ":

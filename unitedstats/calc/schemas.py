@@ -66,6 +66,9 @@ class AdjustedResult(BaseModel):
     place: str | None
     units: str | None
     per_person_units: str | None = None
+    population_vintage: int | None = Field(
+        default=None, description="Pass it as `vintage` to reproduce_code."
+    )
     price_index: PriceIndex | None = None
     figures: list[AdjustedFigure] = Field(description="Oldest first.")
     change: Change | None = Field(description="From the first figure to the last.")

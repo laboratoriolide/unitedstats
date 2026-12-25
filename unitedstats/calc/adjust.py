@@ -108,7 +108,7 @@ def _is_stock(source: str, series_id: str) -> bool:
     )
 
 
-def _price_months(source: str, series_id: str, period: str) -> list[str]:
+def price_months(source: str, series_id: str, period: str) -> list[str]:
     year, kind, _ = parts(period)
     if kind == "A":
         if source == "bls" and series_id.startswith("OE"):
@@ -155,7 +155,7 @@ async def _read(
     wanted = {series_id: Wanted(named, False)}
     index_wanted: dict[str, Wanted] = {}
     if index:
-        months = {m for p in named for m in _price_months(source, series_id, p)}
+        months = {m for p in named for m in price_months(source, series_id, p)}
         months |= set(prices.months_of(dollars_of)) if dollars_of else set()
         index_wanted = {s: Wanted(months, False) for s in prices.SERIES[index]}
         if series_id in index_wanted:
@@ -184,7 +184,7 @@ async def _read(
         if LATEST in periods:
             # Some agencies are years behind the price index.
             for period in _whole_periods(series)[:CANDIDATES]:
-                months |= set(_price_months(source, series_id, period))
+                months |= set(price_months(source, series_id, period))
         index_reading = await READERS["bls"](index_wanted)
     # An adjusted figure of a month needs adjusted prices, as in BLS's Real Earnings.
     adjusted = series.seasonally_adjusted is True and any(
@@ -227,7 +227,7 @@ def _newest(found: Input) -> str:
 
 def _price(found: Input, period: str) -> prices.Price:
     assert found.cpi is not None
-    months = _price_months(found.source, found.series_id, period)
+    months = price_months(found.source, found.series_id, period)
     return prices.average(found.cpi, months)
 
 
@@ -385,7 +385,7 @@ NOTES = [
     "This calculation is UnitedStats' own, not the agency's.",
     (
         "check_answer can confirm the published figures, with this source and "
-        "series_id. It does not check the calculated ones."
+        "series_id, and the calculated ones, with `calculation`."
     ),
 ]
 
@@ -496,7 +496,13 @@ def _place(found: Input, geography: str | None) -> str:
     return given
 
 
-def _scale(units: str | None) -> tuple[float, str]:
+def _vintage(provenance: list[Provenance]) -> int | None:
+    """The year of the Census estimates, from the name of their file's folder."""
+    found = [re.search(r"/2020-(\d{4})/", p.url) for p in provenance]
+    return max((int(match[1]) for match in found if match), default=None)
+
+
+def scale(units: str | None) -> tuple[float, str]:
     """'Thousands of U.S. dollars' -> 1000 and 'U.S. dollars'."""
     text = units or "units"
     match = re.match(r"(thousand|million|billion)s?( of)?\b\s*", text, re.IGNORECASE)
@@ -550,7 +556,7 @@ async def calc_per_person(
     counts = {
         int(p): int(o.value) for p, o in population.observations.items() if o.value
     }
-    scale, unit = _scale(found.series.units)
+    times, unit = scale(found.series.units)
     if "dollar" in unit.lower():
         unit = "U.S. dollars"
     for figure in figures:
@@ -569,7 +575,7 @@ async def calc_per_person(
             year = newest
         figure.population, figure.population_year = counts[year], year
         amount = figure.published if figure.real is None else figure.real
-        figure.per_person = amount * scale * people / counts[year]
+        figure.per_person = amount * times * people / counts[year]
     _comparison_warnings(found, figures, warnings)
 
     per = "per person" if people == 1 else f"per {people:,} people"
@@ -590,6 +596,7 @@ async def calc_per_person(
         place=place,
         units=found.series.units,
         per_person_units=f"{unit}{prices_text}, {per}",
+        population_vintage=_vintage(reading.provenance),
         price_index=used,
         figures=figures,
         change=_change(figures),
