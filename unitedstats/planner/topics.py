@@ -11,6 +11,13 @@ from datetime import date, timedelta
 from typing import Any, NamedTuple
 
 from unitedstats.bls import search
+from unitedstats.bls.catalogue import (
+    ANNUAL_PAY,
+    ESTABLISHMENTS,
+    JOBS,
+    PAYROLL,
+    WEEKLY_WAGE,
+)
 from unitedstats.bls.constants import V1
 from unitedstats.bls.series import BY_ID
 from unitedstats.calc.adjust import LATEST, MAX_PERIODS
@@ -56,6 +63,8 @@ class Topic(NamedTuple):
     caveats: tuple[str, ...] = ()
     # For steps whose arguments depend on the question. Added after `steps`.
     build: Callable[[str], tuple[PlanStep, ...]] | None = None
+    # Takes the place of `steps` and `build` when it gives any: the series of a county.
+    by_county: Callable[[str], tuple[PlanStep, ...]] | None = None
     # Finds a question that has none of the terms, and returns the words it went by.
     asks: Callable[[str], str] | None = None
     # A pattern of words that hold a term and mean something else here.
@@ -1156,6 +1165,30 @@ def _found(
     return build
 
 
+def _county(purpose: str, measures: str) -> Callable[[str], tuple[PlanStep, ...]]:
+    """Steps for the counties a question names, with the measures of one topic."""
+
+    def build(question: str) -> tuple[PlanStep, ...]:
+        found = search.county_series(question)
+        ids = [
+            series.series_id
+            for series in found.series
+            if series.series_id[8] in measures
+        ]
+        note = " ".join(found.notes)
+        return tuple(
+            PlanStep(
+                "bls_get_series",
+                purpose,
+                {"series_ids": ids[i : i + IDS_PER_CALL]},
+                note,
+            )
+            for i in range(0, len(ids), IDS_PER_CALL)
+        )
+
+    return build
+
+
 def _with_years(step: PlanStep, question: str) -> PlanStep:
     """The step with the years of the question, if its tool is one of SERIES_TOOLS."""
     source = SERIES_TOOLS.get(step.tool)
@@ -1175,14 +1208,16 @@ def _with_years(step: PlanStep, question: str) -> PlanStep:
         if step.tool == "bls_get_series" and when["start_year"] < earliest:
             when["start_year"] = earliest
             note += (
-                f" BLS gives {V1.max_years} years per call, so the steps start in "
+                f"BLS gives {V1.max_years} years per call, so the steps start in "
                 f"{earliest}. Repeat them for the years before."
             )
-    return step._replace(arguments=step.arguments | when, note=note.strip())
+    note = f"{step.note} {note}".strip()
+    return step._replace(arguments=step.arguments | when, note=note)
 
 
 def steps_for(topic: Topic, question: str) -> tuple[PlanStep, ...]:
-    steps = topic.steps + (topic.build(question) if topic.build else ())
+    steps = topic.by_county(question) if topic.by_county else ()
+    steps = steps or topic.steps + (topic.build(question) if topic.build else ())
     return tuple(_with_years(step, question) for step in steps)
 
 
@@ -1896,7 +1931,13 @@ TOPICS = (
             ),
         ),
         _revised_jobs,
+        by_county=_county(
+            "Jobs or establishments of the county, from the Quarterly Census of "
+            "Employment and Wages",
+            JOBS + ESTABLISHMENTS,
+        ),
         overall=True,
+        asks=said(wording.WORK_IN_A_COUNTY),
     ),
     Topic(
         "Wages and hours",
@@ -1940,9 +1981,16 @@ TOPICS = (
             ),
         ),
         _found("Wages of the occupation in the question", search.wage_series),
+        by_county=_county(
+            "Wages of the county, from the Quarterly Census of Employment and Wages. "
+            "They are averages of all jobs, full-time and part-time",
+            PAYROLL + WEEKLY_WAGE + ANNUAL_PAY,
+        ),
         overall=True,
         asks=lambda text: (
-            said(wording.LABOR_COSTS)(text) or wording.pay_of_an_occupation(text)
+            said(wording.LABOR_COSTS)(text)
+            or wording.pay_of_an_occupation(text)
+            or said(wording.PAY_IN_A_COUNTY)(text)
         ),
         unless=wording.NOT_WAGES,
     ),

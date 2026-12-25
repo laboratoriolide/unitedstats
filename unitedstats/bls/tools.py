@@ -15,13 +15,15 @@ def bls_search_series(query: str = "") -> SearchResult:
 
     Covers the national headline series (CPI, core CPI, PPI, unemployment, payrolls,
     earnings, hours, employment costs, productivity); job openings, hires, quits and
-    layoffs by industry and by state; unemployment and labor force of each state; and
-    wages and employment of about 830 occupations, for the country or a state. Name the
-    measure, the place and the occupation or industry: "median wage registered nurses
-    Texas", "quits rate retail", "unemployment rate by state". An empty query lists the
+    layoffs by industry and by state; unemployment and labor force of each state;
+    wages and employment of about 830 occupations, for the country or a state; and jobs,
+    wages and establishments of each county, in total or by industry group (QCEW). Name
+    the measure, the place and the occupation or industry: "median wage registered nurses
+    Texas", "quits rate retail", "unemployment rate by state", "manufacturing jobs Harris
+    County, Texas". An empty query lists the
     headline series. It does not call BLS, so it costs none of the daily allowance.
     Keywords: inflation, jobs, wages, salary, labor market, jobless rate, cost of
-    living, occupation, vacancies, turnover, state.
+    living, occupation, vacancies, turnover, state, county.
     """
     found = search.find(query[:MAX_QUERY_CHARS])
     notes = list(found.notes)
@@ -31,7 +33,7 @@ def bls_search_series(query: str = "") -> SearchResult:
             "fewer places, occupations or measures to see the rest."
         )
     notes.append(
-        "For counties, metropolitan areas or other detail, pass any BLS series ID to "
+        "For metropolitan areas or other detail, pass any BLS series ID to "
         "bls_get_series. A call takes up to 25 IDs without a key."
     )
     return SearchResult(
@@ -54,7 +56,7 @@ async def bls_get_series(
     Defaults to the last three calendar years. Ask for several series in one
     call: each call counts against a daily allowance.
     Keywords: time series, history, trend, monthly data, inflation, unemployment,
-    jobs, wages, job openings, layoffs, state unemployment, wages by occupation.
+    jobs, wages, job openings, layoffs, state unemployment, wages by occupation, county jobs and wages.
     """
     return await client.get_series(series_ids, start_year, end_year)
 
