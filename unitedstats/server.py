@@ -21,6 +21,7 @@ from unitedstats.core.size import SizeLimitMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
 from unitedstats.dhs import tools as dhs
 from unitedstats.docs import tools as docs
+from unitedstats.ers import tools as ers
 from unitedstats.export import files
 from unitedstats.export.tools import export_excel
 from unitedstats.fdic import tools as fdic
@@ -47,8 +48,9 @@ mcp = FastMCP(
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
-        "contracts, grants and other awards) and NOAA (temperature and "
-        "precipitation). Start with "
+        "contracts, grants and other awards), NOAA (temperature and "
+        "precipitation) and the USDA Economic Research Service (food prices, farm "
+        "income, food insecurity). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -113,6 +115,11 @@ for function in (
     irs.irs_get_state_income,
     irs.irs_get_state_migration,
     irs.irs_get_migration_flows,
+    ers.ers_get_food_prices,
+    ers.ers_get_food_price_forecasts,
+    ers.ers_search_farm_series,
+    ers.ers_get_farm_finances,
+    ers.ers_get_food_security,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
     archive.us_list_archive,
