@@ -82,6 +82,9 @@ FIRST_TOPIC = {
     "Banks: number": ["¿Cuáles son los bancos más grandes?"],
     "Bank deposits": ["¿Quién tiene más depósitos bancarios en Texas?"],
     "Temperature": ["¿Cuál fue el año más caluroso?", "¿Cuánto llovió en Ohio?"],
+    "Food prices": ["¿Cuánto subieron los precios de los alimentos?"],
+    "Farm income": ["¿Cuál fue el ingreso agrícola en Iowa?"],
+    "Food insecurity": ["¿Cuántos hogares sufren inseguridad alimentaria?"],
     "Revisions": ["¿Cómo se publicó originalmente la cifra?"],
     "Definitions": [
         "¿Cuál es la definición de alquiler bruto?",
@@ -102,6 +105,8 @@ GAPS = {
     "The bank prime rate": "¿Cuál es la tasa preferencial?",
     "Weather forecasts": "¿Cuál es el pronóstico de nieve?",
     "Drought": "¿Dónde hay sequía?",
+    "People and spending in SNAP": "¿Cuánta gente recibe cupones de alimentos?",
+    "Harvests": "¿De qué tamaño fue la cosecha de maíz?",
 }
 
 
