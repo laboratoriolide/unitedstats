@@ -107,3 +107,13 @@ def test_wrong_dataset_or_year():
         search("x", "cps/none", None)
     with pytest.raises(NotFound, match="2022, 2024"):
         search("x", "cps/voting/nov", 2023)
+
+
+def test_repeated_headings_do_not_win():
+    labels = {
+        "A": "Median income!!NONFAMILY HOUSEHOLDS!!Nonfamily households",
+        "B": "Households!!Median income",
+    }
+    content = json.dumps({"variables": {k: {"label": v} for k, v in labels.items()}})
+    found = variables.parse_variables(content.encode())
+    assert found.ranking.best("median household income", 1) == [1]

@@ -17,7 +17,7 @@ from unitedstats.census.schemas import (
     VariableSearchResult,
 )
 from unitedstats.core.errors import InvalidInput, NotFound
-from unitedstats.core.search import Index
+from unitedstats.core.search import Index, words
 
 MAX_DATASETS = 10
 MAX_VARIABLES = 15
@@ -123,7 +123,12 @@ def parse_variables(content: bytes) -> VariableList:
         )
     if not variables:
         raise ValueError("no variables")
-    texts = [f"{v.name} {v.label} {v.concept or ''}" for v in variables]
+    # Each word once: labels repeat those of the headings above them, which would put
+    # "Nonfamily households > Nonfamily households" first for "household".
+    texts = [
+        " ".join(dict.fromkeys(words(f"{v.name} {v.label} {v.concept or ''}")))
+        for v in variables
+    ]
     return VariableList(variables, Index(texts))
 
 

@@ -272,7 +272,7 @@ async def check_variables() -> None:
         for match in found.matches[:5]:
             print("      ", found.year, match.name, "|", match.label[:90], match.codes)
         names = [m.name for m in found.matches]
-        check(f"{query!r} in {dataset}", name in names, True)
+        check(f"{query!r} in {dataset}", name in names[:5], True)
 
 
 async def main() -> None:
