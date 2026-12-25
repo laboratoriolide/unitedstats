@@ -32,6 +32,8 @@ def test_page_is_complete(site, name):
     path = site / name
     page = path.read_text(encoding="utf-8")
     assert not re.search(r"\{\{|\{(en|es|/)\}", page)
+    # What accents and quotes turn into when a file is read in the wrong encoding.
+    assert not re.search("Ã|Â|â€|\N{REPLACEMENT CHARACTER}", page)
     ids = re.findall(r'\bid="([^"]+)"', page)
     assert len(ids) == len(set(ids))
     for link in re.findall(r'(?:href|src)="([^":]*)"', page):
@@ -56,7 +58,7 @@ def test_search_box_finds_what_search_tools_finds(site):
         "console.log(JSON.stringify(asked.map((q) => best(index, q).slice(0, 5))));"
     )
     done = subprocess.run(
-        ["node", "-"], check=False, input=code, capture_output=True, text=True
+        ["node", "-"], check=False, input=code, capture_output=True, encoding="utf-8"
     )
     assert done.returncode == 0, done.stderr
     tools = list(asyncio.run(mcp._list_tools()))
