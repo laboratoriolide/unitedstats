@@ -198,7 +198,12 @@ def _report_rows(
     by_year: dict[str | None, ReportRow] = {}
     for row in table.rows:
         if _label(row) == name:
-            by_year.setdefault(_year_in(row.section or ""), row)
+            year = _year_in(row.section or "")
+            if year in by_year:
+                raise InvalidInput(
+                    f"The table has several rows called {name!r}. Cite another row."
+                )
+            by_year[year] = row
     return list(by_year.items())
 
 
@@ -206,7 +211,8 @@ def _report_units(name: str, section: str | None, basis: str) -> str | None:
     """The unit of a column: in its heading, over its rows, or under the title."""
     text = f"{name} {section or ''}".lower()
     basis = basis.lower()
-    if "percent" in text or "rate" in name.lower().split(" | "):
+    # Not "percentile": incomes at a percentile are in dollars.
+    if re.search(r"\bpercent(age)?\b", text) or "rate" in name.lower().split(" | "):
         return "Percent"
     if "thousands" in text:
         return "Thousands"

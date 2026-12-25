@@ -197,6 +197,24 @@ def rates() -> bytes:
     return _book(rows, "A2:C2 A3:E3 A4:E4 A5:E5 B6:C6 D6:E6")
 
 
+def expansion() -> bytes:
+    """Insurance table 7: the same labels under children and under adults."""
+    rows = [
+        (HIDDEN,),
+        ("Table 7. Percentage of People Without Health Insurance Coverage",),
+        ("Characteristic", raised("2024", "1"), None),
+        (None, "Percent", MARGIN),
+        (raised("Under 19 years", "4"), 6.1, 0.3),
+        ("..Below 100 percent of poverty", 10.3, 1.5),
+        ("..At or above 400 percent of poverty", 2.7, 0.4),
+        ("19 to 64 years", 11.1, 0.3),  # made up
+        ("..Below 100 percent of poverty", 23.7, 1.3),
+        ("..At or above 400 percent of poverty", 4.0, 0.3),  # made up
+        (SOURCE,),
+    ]
+    return _book(rows, "A2:C2 A3:A4 B3:C3")
+
+
 def by_year() -> bytes:
     """Insurance table 3: a year is given only in the label of its first row."""
     rows = [
@@ -227,4 +245,5 @@ def files() -> dict[str, bytes]:
         "/insurance/table3.xlsx": by_year(),
         "/insurance/table5.xlsx": panels(),
         "/insurance/table6.xlsx": rates(),
+        "/insurance/table7.xlsx": expansion(),
     }

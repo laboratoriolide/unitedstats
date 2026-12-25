@@ -211,6 +211,10 @@ async def check_poverty_and_insurance() -> None:
             print("       twice:", len(twice))
             for row in twice[:4]:
                 print("        ", row.label, row.footnotes, row.values[:4])
+            if any(len(r.label) > 4 for r in twice):
+                problems.append(f"{kind} {table}: rows with the same name")
+            if len(whole.rows) < 25:
+                print("       rows:", [(r.section, r.label) for r in whole.rows])
             print("       notes:", [n[:90] for n in whole.notes][:9])
             check(f"{kind} {table} has notes", bool(whole.notes), True)
             check(f"{kind} {table}: title", f"Table {table}." in whole.title, True)

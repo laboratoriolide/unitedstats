@@ -7,6 +7,7 @@ hold several smaller tables. This reads all of that.
 """
 
 import re
+from collections import Counter
 from collections.abc import Iterator
 from io import BytesIO
 from typing import NamedTuple
@@ -99,8 +100,8 @@ SUPPLEMENTAL = {4, 5, 6, 8}
 OFFICIAL_PLUS = {9}
 MEASURES = {
     "official": (
-        "Official poverty measure: cash income before taxes against a threshold based "
-        "on the cost of food in 1963. This is the official poverty rate."
+        "Official poverty measure, the one behind the official poverty rate: cash "
+        "income before taxes against a threshold based on the cost of food in 1963."
     ),
     "supplemental": (
         "Supplemental Poverty Measure (SPM), not the official rate: it adds noncash "
@@ -211,6 +212,12 @@ class _Sheet:
             return match[1], [*marks, match[2]]
         return text, marks
 
+    def indent(self, row: int) -> int:
+        """The dots or spaces before a label."""
+        value = self.sheet.cell(row, self.first).value
+        text = str(value) if value is not None else ""
+        return len(text) - len(text.lstrip(". "))
+
     def text(self, row: int, column: int) -> str:
         block = self.spans.get((row, column))
         at = (block.min_row, block.min_col) if block else (row, column)
@@ -262,6 +269,28 @@ def _section(levels: list[str | None]) -> str | None:
     return " > ".join(text for text in levels if text) or None
 
 
+def _with_parents(rows: list[ReportRow], indents: list[int]) -> list[ReportRow]:
+    """Tell apart rows that share a name, by the row each one is printed under.
+
+    "Below 100 percent of poverty" comes once under children and once under adults.
+    """
+    names = Counter((row.section, row.label) for row in rows)
+    result = []
+    for i, row in enumerate(rows):
+        if names[row.section, row.label] > 1 and not YEAR.fullmatch(row.label):
+            above = [
+                (rows[j].label, indents[j])
+                for j in range(i - 1, -1, -1)
+                if rows[j].section == row.section
+                and names[rows[j].section, rows[j].label] == 1
+            ]
+            closer = [label for label, indent in above if indent < indents[i]]
+            parent = next(iter(closer or [label for label, _ in above]), None)
+            row = row.model_copy(update={"section": _section([row.section, parent])})
+        result.append(row)
+    return result
+
+
 def _is_heading(sheet: _Sheet, row: int, known: set[str]) -> bool:
     """Whether a row below the headings repeats them."""
     if sheet.label(row)[0] in sheet.titles:
@@ -276,7 +305,8 @@ def _is_heading(sheet: _Sheet, row: int, known: set[str]) -> bool:
 
 def _body(
     sheet: _Sheet, rows: range, columns: dict[int, str], known: set[str], panel: str
-) -> Iterator[ReportRow]:
+) -> Iterator[tuple[ReportRow, int]]:
+    """Each row, and how far its label is indented."""
     years = sum(YEAR.fullmatch(sheet.label(row)[0]) is not None for row in rows)
     by_year = years > len(rows) / 3
     levels: list[str | None] = [None] * len(LEVELS)
@@ -287,6 +317,7 @@ def _body(
         if _is_heading(sheet, row, known):
             continue
         label, marks = sheet.label(row)
+        indent = sheet.indent(row)
         label = label.lstrip(". ")
         if not label:
             continue
@@ -311,13 +342,14 @@ def _body(
             values.append(value)
             if marked:
                 significant.append(heading)
-        yield ReportRow(
+        printed = ReportRow(
             section=_section([panel, *levels]),
             label=label,
             values=values,
             significant=significant,
             footnotes=marks,
         )
+        yield printed, indent
 
 
 def parse(content: bytes) -> Parsed:
@@ -351,7 +383,8 @@ def parse(content: bytes) -> Parsed:
         for row in range(end + 1, sheet.sheet.max_row + 1)
         if sheet.label(row)[0] and any(map(_is_number, sheet.beyond_label(row)))
     )
-    rows = list(_body(sheet, range(end + 1, last + 1), columns, known, panel))
+    body = list(_body(sheet, range(end + 1, last + 1), columns, known, panel))
+    rows = _with_parents([row for row, _ in body], [indent for _, indent in body])
 
     filled = [
         i for i in range(len(columns)) if any(r.values[i] is not None for r in rows)

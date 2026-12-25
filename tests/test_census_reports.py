@@ -9,6 +9,7 @@ import report_files
 from unitedstats.answer_check.schemas import CitedFigure
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.census import constants, files, report
+from unitedstats.census.checks import _report_units
 from unitedstats.census.questions import counties
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, UpstreamError
@@ -101,6 +102,31 @@ def test_insurance_tables():
         "19 to 64 Years",
         "19 to 64 Years > Region",
     ]
+
+
+def test_rows_with_the_same_name_say_what_they_are_under():
+    rows = get(7, "health_insurance", rows="Below 100").rows
+    assert [(r.section, r.values[0]) for r in rows] == [
+        ("Under 19 years", 10.3),
+        ("19 to 64 years", 23.7),
+    ]
+    name = "health-insurance/7/Percent/19 to 64 years > Below 100 percent of poverty"
+    assert check(name, "23.7", "2024").confirmed == [0]
+    vague = check(
+        "health-insurance/7/Percent/Below 100 percent of poverty", "10.3", "2024"
+    )
+    assert "Name one row" in vague.problems[0].problem
+
+
+def test_units_of_the_columns():
+    def units(name, section=None, basis=""):
+        return _report_units(name, section, basis)
+
+    assert units("Income at selected percentiles (dollars) | 10th percentile") == (
+        "Dollars"
+    )
+    assert units("Estimate", "Shares by Percentile (Percent)") == "Percent"
+    assert units("Threshold", None, "In nominal dollars") == "Dollars"
 
 
 def test_unknown_text_among_the_figures_is_an_error(served):
