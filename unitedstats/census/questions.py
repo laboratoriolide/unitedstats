@@ -495,6 +495,37 @@ def dates(question: str) -> Dates | None:
     )
 
 
+PUBLISHED_IN = r"\b(?:published|released|reported|announced|came out) (?:in|on) "
+
+
+def months(question: str) -> tuple[list[str], list[str]]:
+    """The months a question asks about, and the ones it says a figure came out in.
+
+    A date with its day is when something was published, and counts as neither. A year
+    without a month stands for its twelve.
+    """
+    text = question.lower()
+
+    def take(pattern: str) -> list[str]:
+        nonlocal text
+        found: list[str] = []
+        for match in re.finditer(pattern, text):
+            named = _read_date(match)
+            if named and named.unit != "day":
+                first = named.first.year * 12 + named.first.month - 1
+                last = named.last.year * 12 + named.last.month - 1
+                found += [f"{n // 12}-{n % 12 + 1:02d}" for n in range(first, last + 1)]
+        text = re.sub(pattern, " ", text)
+        return found
+
+    published = [m for p in _DATES for m in take(PUBLISHED_IN + p.pattern)]
+    asked = [m for p in _DATES for m in take(p.pattern)]
+    if not asked and (years := period(text)) and years.first and years.last:
+        listed = years.listed or range(years.first, years.last + 1)
+        asked = [f"{y}-{n:02d}" for y in listed for n in range(1, 13)]
+    return sorted(set(asked)), sorted(set(published))
+
+
 def in_fiscal_years(question: str) -> str:
     """The question with "October 2025" written as 2026, the fiscal year it is in."""
 
