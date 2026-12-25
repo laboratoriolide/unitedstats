@@ -15,6 +15,7 @@ from unitedstats.fema import scripts as fema
 from unitedstats.fhfa import scripts as fhfa
 from unitedstats.frb import scripts as frb
 from unitedstats.irs import scripts as irs
+from unitedstats.noaa import scripts as noaa
 from unitedstats.nyfed import scripts as nyfed
 from unitedstats.reproduce.schemas import Language, ReproductionCode
 from unitedstats.treasury import scripts as treasury
@@ -57,6 +58,8 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "irs_get_state_income": irs.income_scripts,
     "irs_get_state_migration": irs.state_migration_scripts,
     "irs_get_migration_flows": irs.flows_scripts,
+    "noaa_get_climate": noaa.climate_scripts,
+    "noaa_rank_places": noaa.ranking_scripts,
 }
 
 

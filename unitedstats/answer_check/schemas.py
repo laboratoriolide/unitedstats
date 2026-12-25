@@ -53,7 +53,24 @@ SERIES_IDS = (
     "'interest/total' (or public_issues, government_accounts). "
     "fhfa: 'purchase-only/TX', index and place; add -nsa to the index if it is not "
     "seasonally adjusted. "
-    "frb: the series name, such as IP.B50001.S."
+    "frb: the series name, such as IP.B50001.S. "
+    "noaa: 'average_temperature/month/Texas' (measure, span and place of "
+    "noaa_get_climate); add -departure or -percent_of_normal to the measure. "
+    "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
+    "years'; 'infant-mortality/Infant mortality'; 'state-death-rate/Suicide/Texas'; "
+    "'births/Texas'; 'final-deaths/Cancer/Texas'. "
+    "dhs: 'permanent_residents/Ecuador', 'naturalizations/Ecuador', "
+    "'green-card-class/Refugees and asylees/Ecuador', 'encounters/southwest/Ecuador' "
+    "(border all, southwest, northern or other). "
+    "fema: 'total_assistance/Texas', 'declarations/Texas/Hurricane', by year declared; "
+    "'disaster/4827/public_assistance'. "
+    "fdic: 'industry/net_income/United States', 'bank/628/assets' (certificate), "
+    "'failures/count/United States', 'deposits/Miami-Dade, Florida'; "
+    "'commercial/institutions/United States' for yearly commercial bank totals. "
+    "irs: 'income/wages/amount/Texas'; 'migration/net_people/Texas', or "
+    "'.../Texas/California' for one other state, with periods like 2023-2024. "
+    "usaspending: 'contracts/agency/NASA', 'total/country/Ecuador', "
+    "'grants/recipient-state/Texas', 'total/all'. Its quarters are calendar ones."
 )
 
 
@@ -68,15 +85,16 @@ class CitedFigure(BaseModel):
     period: str = Field(
         pattern=PATTERN,
         description="Reference period: '2026-11', '2026-Q3', '2026-H1', '2026', "
-        "'2026-11-30' for a day, 'FY2026' for a federal fiscal year, or '2020-2024' "
-        "for a 5-year ACS estimate.",
+        "'2026-11-30' for a day, 'FY2026' for a federal fiscal year, '2020-2024' for "
+        "a 5-year ACS estimate, or '2023-2024' for IRS migration.",
     )
     series_id: str | None = Field(
         default=None, description="Which series, written by source. " + SERIES_IDS
     )
     source: str = Field(
         default="bls",
-        description="'bls', 'census', 'nyfed', 'treasury', 'fhfa' or 'frb'.",
+        description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
+        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending' or 'noaa'.",
     )
     unit: str | None = Field(
         default=None,

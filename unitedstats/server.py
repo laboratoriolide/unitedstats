@@ -20,6 +20,7 @@ from unitedstats.core.search import ToolSearch
 from unitedstats.core.size import SizeLimitMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
 from unitedstats.dhs import tools as dhs
+from unitedstats.docs import tools as docs
 from unitedstats.export import files
 from unitedstats.export.tools import export_excel
 from unitedstats.fdic import tools as fdic
@@ -28,6 +29,7 @@ from unitedstats.fhfa import tools as fhfa
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
+from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
@@ -44,8 +46,9 @@ mcp = FastMCP(
         "prices), the CDC (births and deaths), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
-        "returns), the FDIC (banks and bank failures) and USAspending.gov (federal "
-        "contracts, grants and other awards). Start with "
+        "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
+        "contracts, grants and other awards) and NOAA (temperature and "
+        "precipitation). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -55,7 +58,8 @@ mcp = FastMCP(
         "check_answer on every figure and correct what it reports. Then offer "
         "reproduce_code, which writes a Python or R script for the same data, or "
         "export_excel, which puts it in a workbook. "
-        "us_get_vintage gives a figure as it stood on a past date."
+        "us_get_vintage gives a figure as it stood on a past date. us_search_docs finds "
+        "how an agency defines or measures something, in its own words."
     ),
 )
 names = []
@@ -63,6 +67,8 @@ for function in (
     plan_query,
     check_answer,
     reproduce_code,
+    docs.us_search_docs,
+    docs.us_read_doc,
     export_excel,
     bls.bls_search_series,
     bls.bls_get_series,
@@ -107,6 +113,8 @@ for function in (
     irs.irs_get_state_income,
     irs.irs_get_state_migration,
     irs.irs_get_migration_flows,
+    noaa.noaa_get_climate,
+    noaa.noaa_rank_places,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
