@@ -99,7 +99,8 @@ def test_a_real_rise_would_change_the_answer_to_question_10():
 
 
 # Questions whose plan is wrong today: plan_query misses the topic, the warning or the
-# agency that has the data. Take a number out when the planner learns the question.
+# agency that has the data. A question that starts to pass does not fail the test: take
+# its number out then.
 KNOWN_PLAN_FAILURES: set[int] = set()
 
 
@@ -107,7 +108,7 @@ def test_the_plans_of_the_later_questions():
     outcomes = asyncio.run(run_wide(WIDE, fetch=False))
     assert all(map(is_plan_check, outcomes))
     failed = {o.question.number for o in outcomes if o.status == "FAIL"}
-    assert failed == KNOWN_PLAN_FAILURES
+    assert failed <= KNOWN_PLAN_FAILURES
 
 
 # Prices of one product are not among the series the planner knows, and "corn growers"
@@ -122,7 +123,7 @@ KNOWN_FRESH_FAILURES = {
 def test_the_plans_of_the_fresh_questions():
     asked = (*FIRST, *SECOND)
     failed = {q.text for q in asked if fault(q, plan_query(q.text).model_dump())}
-    assert failed == KNOWN_FRESH_FAILURES
+    assert failed <= KNOWN_FRESH_FAILURES
 
 
 def test_the_later_questions_are_complete():

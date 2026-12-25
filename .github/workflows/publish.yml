@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked
-      - run: uv run pytest
+      - run: uv run pytest -n auto
       - run: uv build
       - name: Install the wheel and start it
         # Outside the clone, so that a file missing from the wheel is not found there.

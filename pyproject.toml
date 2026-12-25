@@ -41,6 +41,7 @@ dev = [
     "pypdf>=6",
     "types-xlrd>=2.0.0.20261216",
     "xlwt>=1.3.0",
+    "pytest-xdist>=3.9.0",
 ]
 docs = []
 

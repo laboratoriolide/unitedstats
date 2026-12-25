@@ -249,14 +249,19 @@ def test_a_site_with_real_slow_answers_gets_one_long_attempt(site):
 @pytest.mark.parametrize("nested", [False, True])
 def test_a_tool_that_runs_out_of_time_counts_against_the_site(site, nested):
     async def never(*_):
+        if len(site.requests) % 2 == 0:
+            # Both downloads have started: the time of the tool ends now.
+            limits[-1].reschedule(0)
         await asyncio.Event().wait()
 
+    limits = []
     site.answer = never
-    # Long enough for a busy machine to start the downloads before it ends.
-    server = FastMCP("slow", middleware=[ToolTimeoutMiddleware(0.5)])
+    server = FastMCP("slow", middleware=[ToolTimeoutMiddleware(60)])
 
     @server.tool
     async def read_two() -> None:
+        limits.append(shared.tool_limit.get())
+
         # Two downloads of one call are one failure, however deep they wait.
         async def work():
             await asyncio.gather(http.get_file(URL), http.get_file(URL + "2"))

@@ -570,7 +570,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 
 Every result with figures carries a `Provenance` block and a citation. Searches, which only name series, places or datasets, need not. The weekly workflow runs every `scripts/live_check*.py`, so a new one needs no other setup. Errors are raised, never returned.
 
-Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest`. The R scripts are tested only where R, dplyr, httr2, jsonlite, readxl and xml2 are installed.
+Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest -n auto`. The R scripts are tested only where R, dplyr, httr2, jsonlite, readxl and xml2 are installed.
 
 ## Benchmark questions
 

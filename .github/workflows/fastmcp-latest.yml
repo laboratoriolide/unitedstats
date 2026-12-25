@@ -26,5 +26,5 @@ jobs:
           --upgrade-package fastmcp --upgrade-package fastmcp-slim fastmcp
       - run: uv pip show --python .venv/bin/python fastmcp | tee -a "$GITHUB_STEP_SUMMARY"
       - run: uv run --no-sync mypy unitedstats
-      - run: uv run --no-sync pytest -q
+      - run: uv run --no-sync pytest -q -n auto
         if: always()
