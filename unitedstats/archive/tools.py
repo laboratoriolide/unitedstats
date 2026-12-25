@@ -127,7 +127,10 @@ async def us_get_vintage(
     vintages = _vintages((await store.read_index()).copies, file_id)
     if not vintages:
         raise NotFound(f"The archive has no copy of {file_id} yet.")
-    chosen, warnings = _choose(vintages, as_of)
+    try:
+        chosen, warnings = _choose(vintages, as_of)
+    except NotFound as exc:
+        raise NotFound(f"{exc} {file.earlier}".strip()) from exc
 
     found: dict[str, list[PublishedValue]] = {period: [] for period in wanted}
     reading = None
@@ -171,7 +174,7 @@ async def us_get_vintage(
     if as_of is None:
         warnings.append(
             "Revisions made before the first copy, "
-            f"{vintages[0].public_by:%Y-%m-%d}, are not included."
+            f"{vintages[0].public_by:%Y-%m-%d}, are not included. {file.earlier}".strip()
         )
 
     when = f"as published on {as_of}" if as_of else "all kept versions"

@@ -149,6 +149,17 @@ THE_ECONOMY_GREW = (
     rf"|\b(?:big|size|large)\b{NEAR}\beconomy\b"
 )
 
+# A payroll figure of an earlier report. "Published in November" may ask for one too.
+REVISED_JOBS = (
+    r"\brevis\w+|\bvintages?\b"
+    r"|\b(?:first|initially|originally|previously) (?:\w+ )?"
+    r"(?:report|publish|releas|estimat|announc|said|count)\w*"
+    r"|\b(?:first|initial|original|advance|earlier|previous) "
+    r"(?:estimate|figure|number|print|reading|report|release)s?\b"
+    r"|\b(?:published|reported|released|announced) (?:in|on)\b"
+    r"|\breal[- ]time data\b"
+)
+
 # Homes, food and weather
 HOME_COSTS = (
     r"\b(?:homes?|houses?|housing)\b[^.?!]{0,25}?"

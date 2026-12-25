@@ -24,11 +24,13 @@ from unitedstats.census import files as census_files
 from unitedstats.core import cache
 from unitedstats.core.errors import NotFound
 from unitedstats.core.http import Download
+from unitedstats.phillyfed import client as phillyfed_client
 from unitedstats.server import mcp
 
 REPLIES = Path(__file__).parent / "replies"
 BLS_REPLIES = REPLIES / "bls.json"
 CENSUS_REPLIES = REPLIES / "census"
+PAYROLL_REPLY = REPLIES / "phillyfed" / "employMvMd.xlsx"
 
 PLAN_LABEL = "Names the right tool"
 PLAN_CHECKS = (PLAN_LABEL, "Warns about the usual mistake", "Says it has no data")
@@ -66,7 +68,7 @@ def saved_replies() -> Iterator[None]:
             "Results": {"series": series},
         }
 
-    with _replaced_post(post), _saved_census_files():
+    with _replaced_post(post), _saved_census_files(), _saved_payrolls():
         yield
 
 
@@ -92,6 +94,23 @@ def _saved_census_files() -> Iterator[None]:
     finally:
         census_files.get_file, census_files._first_lines = original
         cache.clear()
+
+
+@contextmanager
+def _saved_payrolls() -> Iterator[None]:
+    """The months and reports since 2024, cut from the file of 2026-12-25."""
+
+    async def get_file(url: str) -> Download:
+        return Download(
+            PAYROLL_REPLY.read_bytes(), datetime(2026, 12, 25, tzinfo=UTC), None
+        )
+
+    original = phillyfed_client.get_file
+    phillyfed_client.get_file = get_file
+    try:
+        yield
+    finally:
+        phillyfed_client.get_file = original
 
 
 @contextmanager
@@ -189,7 +208,11 @@ async def ask(question: Question, session: Client, today: date | None) -> list[O
             "call_tool",
             {
                 "name": step["tool"],
-                "arguments": {**step["arguments"], **question.arguments},
+                "arguments": {
+                    **step["arguments"],
+                    # They are years for BLS, which other tools do not take.
+                    **(question.arguments if step["tool"].startswith("bls_") else {}),
+                },
             },
             raise_on_error=False,
         )

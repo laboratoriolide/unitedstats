@@ -30,6 +30,7 @@ from unitedstats.irs.constants import (
     MIGRATION_KNOWN_YEAR,
     STATES,
 )
+from unitedstats.phillyfed.constants import MAX_MONTHS as MAX_REVISED_MONTHS
 from unitedstats.planner import wording
 from unitedstats.planner.dates import Source, write
 from unitedstats.planner.wording import said
@@ -1428,6 +1429,34 @@ def _rates_when(
     return [step(purpose, "M", when, note)]
 
 
+def _revised_jobs(question: str) -> tuple[PlanStep, ...]:
+    """The number of jobs as earlier reports gave it, if the question asks for it."""
+    if not re.search(wording.REVISED_JOBS, question.lower()):
+        return ()
+    asked, published = questions.months(question)
+    past = [month for month in asked if month < f"{today():%Y-%m}"]
+    arguments: dict[str, Any] = {}
+    note = ""
+    if past and len(past) <= MAX_REVISED_MONTHS:
+        arguments["months"] = past
+    elif past:
+        note = (
+            f"phillyfed_get_payroll_revisions takes {MAX_REVISED_MONTHS} months at a "
+            "time. Without `months` it gives the last six: repeat the call for the "
+            "months you need."
+        )
+    elif len(published) == 1:
+        arguments["as_of"] = published[0]
+    return (
+        PlanStep(
+            "phillyfed_get_payroll_revisions",
+            "National jobs added, as the first reports gave them and as revised",
+            arguments,
+            note,
+        ),
+    )
+
+
 def _market_rates(question: str) -> tuple[PlanStep, ...]:
     text = question.lower()
     named = [
@@ -1750,6 +1779,7 @@ TOPICS = (
                 "from an earlier release as if it still stood."
             ),
         ),
+        _revised_jobs,
         overall=True,
     ),
     Topic(
@@ -2809,7 +2839,9 @@ TOPICS = (
         (
             (
                 "The archive only goes back to its first copy. For an earlier date, "
-                "say so instead of giving the current figure."
+                "say so instead of giving the current figure. The exception is the number "
+                "of payroll jobs: phillyfed_get_payroll_revisions has every report since "
+                "December 1964."
             ),
         ),
         takes=("state", "city", "country"),
