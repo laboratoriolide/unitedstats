@@ -38,6 +38,9 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_get_report_table` | Returns a table of the yearly report Income in the United States |
 | `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
+| `calc_acs_total` | Adds up ACS estimates over places or lines, or divides them, with the margin of error of the result |
+| `calc_real_values` | Puts dollar figures of any agency in the prices of one period, and gives the change before and after inflation |
+| `calc_per_person` | Divides a total of any agency by the population of its year, for the nation, a state or a county |
 | `check_answer` | Reads the figures a draft answer cites again and reports the wrong ones, each with a fix |
 | `nyfed_get_rates` | Returns the effective federal funds rate with its target range, SOFR and related overnight rates, by day |
 | `nyfed_get_target_changes` | Lists every change in the federal funds target since July 2000 |
@@ -75,6 +78,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
+| `us_get_release_calendar` | Lists when the next figures come out: BLS, BEA, Census indicators, and the main Federal Reserve releases and meetings |
 | `us_search_docs` | Finds how an agency defines or measures something, in its own words, with a citation |
 | `us_read_doc` | Returns the full text of a section that `us_search_docs` found |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -287,6 +291,21 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, shares, sums or other calculations.
 
+## Calculations
+
+The `calc_` tools read their inputs from the agencies again, so no number is copied by hand. Each result has the formula and a citation for every input. `calc_difference_test` is the exception: it takes the numbers you give it.
+
+| Tool | Formula | Limits |
+|---|---|---|
+| `calc_acs_total` | The Census Bureau's, from [chapter 8 of its ACS handbook](https://www.census.gov/content/dam/Census/library/publications/2018/acs/acs_general_handbook_2018_ch08.pdf). Of several estimates of zero, only the largest margin counts | Refuses medians and averages, places of different levels, and a line together with its own parts |
+| `calc_real_values` | Figure × index of the chosen period / index of its own period, with the CPI-U or the chained C-CPI-U | Dollar figures, house price indexes and employment cost indexes only |
+| `calc_per_person` | Total / population on July 1 of the same year | From 2020. Refuses averages, rates and indexes |
+
+- An amount for a year uses the average index of its months. An amount on a date, such as the debt, uses the index of that month.
+- A monthly figure adjusted for season uses the adjusted CPI-U, as BLS does in [Real Earnings](https://www.bls.gov/news.release/realer.tn.htm). The others use the one not adjusted.
+- BLS has no index for October 2025. Averages leave it out, [as BLS's own do](https://www.bls.gov/cpi/additional-resources/2025-federal-government-shutdown-impact-cpi-faq.htm), and a figure for that month alone cannot be adjusted.
+- Series are written as in the table of `check_answer` above.
+
 ## Immigration data
 
 The DHS tools read published pages and files and need no key.
@@ -381,6 +400,12 @@ Agencies replace old figures when they revise them. The `Archive` workflow downl
 
 To keep copies in your own folder, run `uv run python -m unitedstats.archive.collect FOLDER` and set `UNITEDSTATS_ARCHIVE_DIR` to that folder.
 
+## Release calendar
+
+`us_get_release_calendar` reads the calendars of BEA and of the Census economic indicators as they stand, with no key. BLS refuses cloud machines on its website, so its dates are a copy, in `unitedstats/calendar/dates.py`, with those of the Federal Reserve. Every answer with a copied date says so.
+
+Each November, copy the next year there from the [BLS](https://www.bls.gov/schedule/), [FOMC](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) and OMB ("Principal Federal Economic Indicators") schedules, and update the OMB address in that file. The "Live calendar check" workflow runs every month, compares the copy with the OMB schedule, and fails once less than two months are left.
+
 ## Definitions and methods
 
 `us_search_docs` searches the text of these documents. The `Documents` workflow reads them every Monday and keeps the text in `library.json.gz` on the `docs` branch, where the server finds it with no account.
@@ -416,7 +441,7 @@ Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unit
 
 ## Benchmark questions
 
-`benchmark/questions.py` holds ten questions whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
+`benchmark/questions.py` holds the first ten questions, whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
 
 ```bash
 uv run python -m benchmark                # saved replies, no network
@@ -430,7 +455,16 @@ uv run python -m benchmark --live FILE    # asks BLS its four questions now, sav
 | REVISED | The live figure differs, after a date on which BLS announced a revision |
 | PENDING | The server has no data for it yet |
 
-CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
+`benchmark/wide.py` adds questions 11 to 66, over every agency the server reads, worded as a person would ask them. Each one is judged on two things: the plan (does `plan_query` name the right tool, give the warning, or say it has no data?) and the figures. If the plan's own calls do not return a figure, the run asks the right tool directly, so a bad plan is not mistaken for a wrong figure.
+
+```bash
+uv run python -m benchmark --wide plan    # only the plans, no network
+uv run python -m benchmark --wide live    # the figures too, from every agency now
+```
+
+The `Live benchmark` workflow runs the second one and shows the table on its run page. It stops with an error if a figure is wrong or a tool does not answer. The plans known to fail are listed in `tests/test_benchmark.py`.
+
+CI runs the saved version of the first ten, and the plans of the rest, in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
 
 ## Independence
 

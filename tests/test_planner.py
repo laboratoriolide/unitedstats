@@ -80,6 +80,7 @@ from unitedstats.server import mcp
         ),
         ("How many households go hungry?", "Food insecurity and hunger"),
         ("How was it originally reported?", "Revisions and past versions of a figure"),
+        ("When is the next CPI report?", "Dates of the next releases"),
         ("What is the definition of gross rent?", "Definitions and methods"),
     ],
 )

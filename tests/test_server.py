@@ -29,6 +29,8 @@ def test_three_entry_tools():
     [
         ("which census survey asks about voting", "census_search_datasets"),
         ("codebook answer codes of a variable", "census_search_variables"),
+        ("when is the next CPI release", "us_get_release_calendar"),
+        ("economic calendar this week", "us_get_release_calendar"),
         ("definition of a household", "us_search_docs"),
         ("methodology documentation", "us_search_docs"),
         ("inflation", "bls_get_series"),
@@ -42,6 +44,9 @@ def test_three_entry_tools():
         ("net migration by state", "census_get_population"),
         ("find an ACS variable", "census_search_acs"),
         ("is the change statistically significant", "calc_difference_test"),
+        ("combined margin of error of three counties", "calc_acs_total"),
+        ("wages adjusted for inflation", "calc_real_values"),
+        ("debt per person", "calc_per_person"),
         ("verify the figures in my answer", "check_answer"),
         ("federal funds rate", "nyfed_get_rates"),
         ("SOFR", "nyfed_get_rates"),
