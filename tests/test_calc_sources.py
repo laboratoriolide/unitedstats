@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 import pytest
 
 from unitedstats.answer_check.schemas import Reading, ReadObservation, ReadSeries
+from unitedstats.answer_check.tools import READERS
 from unitedstats.calc import adjust, survey
 from unitedstats.calc.schemas import SurveyEstimate
 from unitedstats.census.schemas import AcsLine, AcsObservation, AcsResult
@@ -446,6 +447,26 @@ def test_calculations_are_planned(question, tool, arguments):
     step = plan_query(question).topics[0].steps[0]
     assert step.tool == tool
     assert arguments.items() <= step.arguments.items()
+
+
+@pytest.mark.parametrize(
+    "question, tool",
+    [
+        ("¿Los sueldos reales son más altos que en 2019?", "calc_real_values"),
+        ("¿Los salarios le ganaron a la inflación desde 2019?", "calc_real_values"),
+        ("¿Cuánta deuda pública hay por habitante?", "calc_per_person"),
+        (
+            "¿Cuánta gente pobre suman Harris County y Travis County, Texas?",
+            "calc_acs_total",
+        ),
+    ],
+)
+def test_calculations_are_planned_in_spanish(question, tool):
+    assert plan_query(question).topics[0].steps[0].tool == tool
+
+
+def test_every_source_has_a_name_to_cite():
+    assert set(READERS) == set(adjust.AGENCIES)
 
 
 def test_other_debts_are_not_the_national_debt():

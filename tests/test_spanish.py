@@ -85,6 +85,9 @@ FIRST_TOPIC = {
     "Food prices": ["¿Cuánto subieron los precios de los alimentos?"],
     "Farm income": ["¿Cuál fue el ingreso agrícola en Iowa?"],
     "Food insecurity": ["¿Cuántos hogares sufren inseguridad alimentaria?"],
+    "Amounts per person": ["¿Cuánta deuda pública hay por habitante?"],
+    "Real values": ["¿Los sueldos reales son más altos que en 2019?"],
+    "Sums and shares": ["¿Cuánta gente pobre suman Texas y Ohio?"],
     "Revisions": ["¿Cómo se publicó originalmente la cifra?"],
     "Definitions": [
         "¿Cuál es la definición de alquiler bruto?",

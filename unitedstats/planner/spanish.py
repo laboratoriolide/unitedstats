@@ -123,6 +123,7 @@ estatal | state
 gobierno | government
 persona | people
 por persona | per person
+por (?:habitante|cabeza) | per person
 principales | main
 creciendo | growing
 educacion | education
@@ -217,6 +218,15 @@ solicitud(?:es)? (?:de|por) (?:seguro|subsidio|beneficios?) (?:de|por) desempleo
 emplead@ | employed
 salario | wages
 sueldo | wages
+(?:salarios?|sueldos?) real(?:es)? | real wages
+ajustad@ (?:por|a) (?:la )?inflacion | adjusted for inflation
+descontad[oa]s? (?:de )?la inflacion | adjusted for inflation
+en terminos reales | in real terms
+poder (?:adquisitivo|de compra) | purchasing power
+ganar(?:on|le)? a la inflacion | outpaced inflation
+gan(?:o|an) a la inflacion | outpaced inflation
+(?:gente|personas?) pobres? sum(?:a|an) | people in poverty add up to
+en conjunto | combined
 remuneracion | earnings
 (?:salario|sueldo) minimo | minimum wage
 gana | earn

@@ -46,6 +46,7 @@ AGENCIES = {
     "fdic": "Federal Deposit Insurance Corporation",
     "irs": "Internal Revenue Service",
     "usaspending": "USAspending.gov",
+    "ers": "USDA Economic Research Service",
 }
 LATEST = "latest"
 MAX_PERIODS = 8
