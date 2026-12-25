@@ -1,0 +1,19 @@
+{en}Tools and sources · UnitedStats{es}Herramientas y fuentes · UnitedStats{/}
+{en}Search the UnitedStats tools and see what each US official source covers.{es}Busca entre las herramientas de UnitedStats y mira qué cubre cada fuente oficial de EE. UU.{/}
+<section class="top field">
+  <h1>{en}{{tool_count}} tools over {{source_count}} official sources{es}{{tool_count}} herramientas para {{source_count}} fuentes oficiales{/}</h1>
+  <p class="intro">{en}Your assistant sees three tools and finds the rest with this same search. Try it in English or Spanish.{es}Tu asistente ve tres herramientas y encuentra las demás con esta misma búsqueda. Pruébala en español o en inglés.{/}</p>
+  <form class="search" role="search">
+    <label for="q">{en}What do you want to know?{es}¿Qué quieres saber?{/}</label>
+    <input id="q" type="search" autocomplete="off" placeholder="{en}mortgage, banks, immigration from Ecuador…{es}vivienda, bancos, inmigración de Ecuador…{/}">
+    <p class="tries">{en}<button type="button">national debt</button><button type="button">wages by state</button><button type="button">hurricane aid</button><button type="button">leaving California</button>{es}<button type="button">deuda pública</button><button type="button">salarios por estado</button><button type="button">huracanes</button><button type="button">exportaciones a Ecuador</button>{/}</p>
+  </form>
+</section>
+<section class="tools">
+  <p id="found" aria-live="polite" data-none="{en}No tool matches those words.{es}Ninguna herramienta coincide con esas palabras.{/}" data-some="{en}Best matches first{es}Primero las que mejor coinciden{/}"></p>
+  <div id="results"></div>
+  <div id="all">
+{{tool_groups}}
+  </div>
+</section>
+<script type="application/json" id="index">{{search_index}}</script>

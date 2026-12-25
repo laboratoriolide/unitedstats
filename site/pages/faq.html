@@ -1,0 +1,39 @@
+{en}Questions · UnitedStats{es}Preguntas frecuentes · UnitedStats{/}
+{en}Cost, privacy, accuracy and reuse: common questions about UnitedStats.{es}Costo, privacidad, exactitud y uso de los datos: preguntas frecuentes sobre UnitedStats.{/}
+<section class="top field">
+  <h1>{en}Questions people ask{es}Preguntas frecuentes{/}</h1>
+</section>
+<section class="faq">
+  <h2>{en}Using it{es}Uso{/}</h2>
+  <div>
+    <h3>{en}What is UnitedStats, in plain words?{es}¿Qué es UnitedStats, en palabras simples?{/}</h3>
+    <p>{en}A program that your AI assistant can call when it needs a US statistic. Instead of answering from memory, the assistant gets the figure from the agency that publishes it. The connection uses the Model Context Protocol (MCP), a standard that many AI programs support.{es}Un programa que tu asistente de IA puede consultar cuando necesita una estadística de EE. UU. En lugar de responder de memoria, el asistente obtiene la cifra de la agencia que la publica. La conexión usa el Model Context Protocol (MCP), un estándar que aceptan muchos programas de IA.{/}</p>
+    <h3>{en}Does it cost anything?{es}¿Cuesta algo?{/}</h3>
+    <p>{en}No. It is free, the code is open under the MIT licence, and the data are public. Your AI program may have its own price.{es}No. Es gratis, el código es abierto con licencia MIT y los datos son públicos. Tu programa de IA puede tener su propio precio.{/}</p>
+    <h3>{en}Can I ask in Spanish?{es}¿Puedo preguntar en español?{/}</h3>
+    <p>{en}Yes. The search understands Spanish, and your assistant answers in your language. The names of series and the citations stay in English, as the agencies publish them.{es}Sí. La búsqueda entiende español y tu asistente responde en tu idioma. Los nombres de las series y las citas quedan en inglés, como los publican las agencias.{/}</p>
+    <h3>{en}What can it not answer yet?{es}¿Qué no puede responder todavía?{/}</h3>
+    <p>{en}The server knows these gaps and says so instead of guessing:{es}El servidor conoce estos vacíos y lo dice en lugar de inventar (lista en inglés):{/}</p>
+    <ul lang="en">{{gaps}}</ul>
+  </div>
+  <h2>{en}Trust{es}Confianza{/}</h2>
+  <div>
+    <h3>{en}Is this an official government service?{es}¿Es un servicio oficial del gobierno?{/}</h3>
+    <p>{en}No. It is an independent project of LIDE, a research center. No US agency has endorsed it.{es}No. Es un proyecto independiente de LIDE, un centro de investigación. Ninguna agencia de EE. UU. lo respalda.{/}</p>
+    <h3>{en}Can the answers be wrong?{es}¿Las respuestas pueden estar mal?{/}</h3>
+    <p>{en}Yes. The server returns figures as the agency publishes them, but the assistant writes the answer and can misread them. Ask it to run <code>check_answer</code>, and open the citation before you use a figure in something important. It is not financial, tax or legal advice.{es}Sí. El servidor devuelve las cifras como las publica la agencia, pero el asistente escribe la respuesta y puede interpretarlas mal. Pídele que use <code>check_answer</code> y abre la cita antes de usar una cifra en algo importante. No es asesoría financiera, tributaria ni legal.{/}</p>
+    <h3>{en}How recent are the data?{es}¿Qué tan recientes son los datos?{/}</h3>
+    <p>{en}It reads each source when you ask and keeps the reply for some hours, a day at most, so a new release can take that long to appear.{es}Lee cada fuente cuando preguntas y guarda la respuesta por unas horas, un día como máximo, así que una publicación nueva puede tardar ese tiempo en aparecer.{/}</p>
+    <h3>{en}Who sees my questions?{es}¿Quién ve mis preguntas?{/}</h3>
+    <p>{en}The server runs on your computer and sends us nothing. It asks the agencies for the data it needs, and reads past figures and definitions from our public GitHub repository. The company behind your AI program receives your conversation, under its own privacy policy.{es}El servidor funciona en tu computadora y no nos envía nada. Les pide a las agencias los datos que necesita, y lee las cifras pasadas y las definiciones de nuestro repositorio público en GitHub. La empresa de tu programa de IA recibe tu conversación, según su propia política de privacidad.{/}</p>
+  </div>
+  <h2>{en}Reuse{es}Uso de los datos{/}</h2>
+  <div>
+    <h3>{en}Can I publish the figures?{es}¿Puedo publicar las cifras?{/}</h3>
+    <p>{en}In general yes, naming the agency as the source. Some sources ask for a notice beside the data, such as the New York Fed. The Philadelphia Fed limits its content to informational, educational and research use. Each result carries the terms and the notice of its source.{es}En general sí, nombrando a la agencia como fuente. Algunas fuentes piden un aviso junto a los datos, como la Fed de Nueva York. La Fed de Filadelfia limita su contenido a usos informativos, educativos y de investigación. Cada resultado incluye las condiciones y el aviso de su fuente.{/}</p>
+    <h3>{en}How do I cite a figure?{es}¿Cómo cito una cifra?{/}</h3>
+    <p>{en}Copy the citation that comes with it. It names the agency, the table or series and the date it was read. Cite the agency, not UnitedStats, as the source of the data.{es}Copia la cita que viene con ella. Nombra a la agencia, la tabla o serie y la fecha en que se leyó. La fuente de los datos es la agencia, no UnitedStats.{/}</p>
+    <h3>{en}I found a mistake. What do I do?{es}Encontré un error. ¿Qué hago?{/}</h3>
+    <p>{en}<a href="{{repo}}/issues">Open an issue on GitHub</a> with your question, the figure you got and the one you expected.{es}<a href="{{repo}}/issues">Abre un reporte en GitHub</a> con tu pregunta, la cifra que recibiste y la que esperabas.{/}</p>
+  </div>
+</section>

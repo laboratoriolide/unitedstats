@@ -1,0 +1,106 @@
+{en}UnitedStats: US official statistics for AI assistants{es}UnitedStats: estadísticas oficiales de EE. UU. para asistentes de IA{/}
+{en}An open-source server that gives AI assistants US official statistics with citations, margins of error and a way to check the answer. A LIDE project.{es}Un servidor de código abierto que da a los asistentes de IA estadísticas oficiales de EE. UU. con citas, márgenes de error y una forma de verificar la respuesta. Un proyecto de LIDE.{/}
+<section class="hero">
+  <div class="hero-text">
+    <h1>{en}Official US statistics your AI can back up{es}Estadísticas oficiales de EE. UU. que tu IA puede respaldar{/}</h1>
+    <p class="lede">{en}Ask a question in plain words. UnitedStats gets the figure from one of {{source_count}} official sources, with its citation, and gives your assistant a way to check its answer.{es}Haz una pregunta con tus palabras. UnitedStats busca la cifra en una de {{source_count}} fuentes oficiales, con su cita, y le da a tu asistente una forma de verificar su respuesta.{/}</p>
+    <p class="actions"><a class="button" href="install.html">{en}Install it{es}Instálalo{/}</a> <a href="#examples">{en}See real answers{es}Ver respuestas reales{/}</a></p>
+    <p class="byline">{en}Free and open source, in early development. Main developer: <a href="#about">Daniel Sánchez Pazmiño</a>. A project of <a href="#about">LIDE</a>.{es}Gratis y de código abierto, en desarrollo inicial. Desarrollador principal: <a href="#about">Daniel Sánchez Pazmiño</a>. Un proyecto de <a href="#about">LIDE</a>.{/}</p>
+  </div>
+  <figure class="stripes">
+    <figcaption>{en}The 13 countries that sell the most goods to the US, 2025, in billions of dollars{es}Los 13 países que más bienes le venden a EE. UU., 2025, en miles de millones de dólares{/}</figcaption>
+    {{partners}}
+    <p class="cite">{en}Source: U.S. Census Bureau, fetched with <code>census_get_trade</code>{es}Fuente: U.S. Census Bureau, obtenido con <code>census_get_trade</code>{/}</p>
+  </figure>
+</section>
+
+<section id="how">
+  <h2>{en}One question, from start to finish{es}Una pregunta, de principio a fin{/}</h2>
+  <p class="intro">{en}“How did consumer prices change in November 2026?” These are the server's real replies, from data saved in December 2026.{es}«¿Cómo cambiaron los precios al consumidor en noviembre de 2026?» Estas son las respuestas reales del servidor, en inglés, con datos guardados en diciembre de 2026.{/}</p>
+  <ol class="trace">
+    <li>
+      <div><h3>{en}It plans{es}Planifica{/}</h3><p>{en}<code>plan_query</code> names the data to fetch and the usual mistake.{es}<code>plan_query</code> indica qué datos buscar y cuál es el error común.{/}</p></div>
+      <blockquote lang="en">{{plan_warning}}</blockquote>
+    </li>
+    <li>
+      <div><h3>{en}It fetches{es}Obtiene los datos{/}</h3><p>{en}<code>bls_get_series</code> reads the index from the Bureau of Labor Statistics, with its citation.{es}<code>bls_get_series</code> lee el índice del Bureau of Labor Statistics, con su cita.{/}</p></div>
+      <div class="values">{{cpi_rows}}</div>
+    </li>
+    <li>
+      <div><h3>{en}It checks the draft{es}Revisa el borrador{/}</h3><p>{en}Suppose the assistant uses the wrong series and writes that prices fell 0.4%, seasonally adjusted. <code>check_answer</code> reads the source again and objects.{es}Supón que el asistente usa la serie equivocada y escribe que los precios bajaron 0,4%, con ajuste estacional. <code>check_answer</code> vuelve a leer la fuente y lo corrige.{/}</p></div>
+      <dl class="problems" lang="en">{{problems}}</dl>
+    </li>
+    <li>
+      <div><h3>{en}You get the right figure{es}Recibes la cifra correcta{/}</h3><p>{en}The other figure mixed in the usual seasonal swing.{es}La otra cifra incluía el cambio normal de la temporada.{/}</p></div>
+      <p class="answer">{en}Consumer prices fell <strong>{{cpi_change}}%</strong> in November 2026, seasonally adjusted.{es}Los precios al consumidor bajaron <strong>{{cpi_change}}%</strong> en noviembre de 2026, con ajuste estacional.{/} <span class="cite">{en}Bureau of Labor Statistics, series CUSR0000SA0{es}Bureau of Labor Statistics, serie CUSR0000SA0{/}</span></p>
+    </li>
+  </ol>
+</section>
+
+<section id="examples" class="tint">
+  <h2>{en}Six questions it answers{es}Seis preguntas que responde{/}</h2>
+  <p class="intro">{en}Every figure below came from the server on {{captured}}. Open the call to see what it ran, or copy the script to get the same data yourself.{es}Todas estas cifras salieron del servidor el {{captured}}. Abre la consulta para ver qué ejecutó, o copia el código para obtener los mismos datos por tu cuenta.{/}</p>
+  <div class="tabs examples">
+{{examples}}
+  </div>
+</section>
+
+<section id="margin">
+  <div class="split">
+    <div>
+      <h2>{en}It also says when the data cannot tell{es}También dice cuándo los datos no alcanzan{/}</h2>
+      <p class="intro">{en}Did the Ecuadorian-origin population of the US grow in 2025? The estimate rose by {{diff}}. But it comes from a survey, and the change is smaller than the survey can detect.{es}¿Creció en 2025 la población de origen ecuatoriano en EE. UU.? La estimación subió en {{diff}}. Pero viene de una encuesta, y el cambio es menor de lo que la encuesta puede detectar.{/}</p>
+      <p class="intro">{en}UnitedStats gives survey figures with their margin of error and runs the test, so the assistant does not report a growth that may not exist.{es}UnitedStats da las cifras de encuestas con su margen de error y hace la prueba, para que el asistente no reporte un crecimiento que quizás no existe.{/}</p>
+    </div>
+    <figure class="ranges">
+      {{range_rows}}
+      <div class="x">{{range_axis}}</div>
+      <figcaption class="cite">{en}Bars show the 90% margin of error. The change is not statistically significant. Source: U.S. Census Bureau, American Community Survey 1-year estimates, table B03001.{es}Las barras muestran el margen de error al 90%. El cambio no es estadísticamente significativo. Fuente: U.S. Census Bureau, American Community Survey, estimaciones de 1 año, tabla B03001.{/}</figcaption>
+    </figure>
+  </div>
+  <div class="features">
+    <div><h3>{en}Work you can repeat{es}Trabajo que puedes repetir{/}</h3><p>{en}{{script_count}} tools also write a Python or R script that gets the same data from the agency, without UnitedStats. A script can also use a dated copy, so its figures never change.{es}{{script_count}} herramientas también escriben un código en Python o R que obtiene los mismos datos de la agencia, sin UnitedStats. El código también puede usar una copia fechada, para que las cifras nunca cambien.{/}</p></div>
+    <div><h3>{en}Figures as first published{es}Cifras como se publicaron{/}</h3><p>{en}Agencies revise their data. Since December 23, 2026, dated copies of the main revised files show what a figure was on a past date. For jobs and GDP growth, the record goes back to the 1960s.{es}Las agencias revisan sus datos. Desde el 23 de diciembre de 2026, copias fechadas de los principales archivos muestran cuál era una cifra en una fecha pasada. Para el empleo y el crecimiento del PIB, el registro empieza en los años 60.{/}</p></div>
+    <div><h3>{en}Official definitions{es}Definiciones oficiales{/}</h3><p>{en}It searches the agencies' glossaries and methods, so the assistant explains a term in the agency's words.{es}Busca en los glosarios y métodos de las agencias, para que el asistente explique un término con las palabras de la agencia.{/}</p></div>
+    <div><h3>{en}Excel files{es}Archivos de Excel{/}</h3><p>{en}Any table can become a workbook, with a sheet for its sources and warnings.{es}Cualquier tabla puede convertirse en un libro de Excel, con una hoja para sus fuentes y advertencias.{/}</p></div>
+    <div><h3>{en}Inflation and population{es}Inflación y población{/}</h3><p>{en}It adjusts dollar figures for inflation and divides totals by the number of people, and shows the formula.{es}Ajusta los montos por inflación y divide los totales por el número de personas, y muestra la fórmula.{/}</p></div>
+    <div><h3>{en}The next release{es}La próxima publicación{/}</h3><p>{en}It knows when the next jobs report, inflation figure or Fed decision comes out.{es}Sabe cuándo sale el próximo informe de empleo, dato de inflación o decisión de la Fed.{/}</p></div>
+  </div>
+</section>
+
+<section id="sources" class="field">
+  <h2>{en}{{source_count}} sources, no account and no key{es}{{source_count}} fuentes, sin cuenta y sin clave{/}</h2>
+  <div class="sources">
+{{source_cards}}
+  </div>
+  <p class="more"><a href="tools.html">{en}Search all {{tool_count}} tools{es}Buscar entre las {{tool_count}} herramientas{/}</a></p>
+</section>
+
+<section class="start">
+  <div class="split">
+    <div>
+      <h2>{en}Install it with one command{es}Instálalo con un comando{/}</h2>
+      <p class="intro">{en}For Claude Code, with <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and <a href="https://git-scm.com/downloads">Git</a> installed. It runs on your computer. There is no hosted version yet.{es}Para Claude Code, con <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> y <a href="https://git-scm.com/downloads">Git</a> instalados. Funciona en tu computadora. Todavía no hay una versión en línea.{/}</p>
+      <p class="more"><a href="install.html">{en}Steps for Claude Desktop, Cursor, VS Code and others{es}Pasos para Claude Desktop, Cursor, VS Code y otros{/}</a></p>
+    </div>
+    <div>{{install_code}}</div>
+  </div>
+</section>
+
+<section id="about">
+  <h2>{en}Who makes it{es}Quién lo hace{/}</h2>
+  <div class="split">
+    <div>
+      <h3>Daniel Sánchez Pazmiño</h3>
+      <p class="role">{en}Main developer{es}Desarrollador principal{/}</p>
+      <p>{en}Daniel is an economist and co-director of LIDE. He also develops <a href="https://maplestats.danielstats.io/">MapleStats</a>, the server for Canadian open data that UnitedStats takes its design and core code from, and helps maintain <a href="https://dweskz.github.io/EcuDataMCP/">EcuDataMCP</a>, for Ecuador.{es}Daniel es economista y codirector de LIDE. También desarrolla <a href="https://maplestats.danielstats.io/">MapleStats</a>, el servidor de datos abiertos de Canadá del que UnitedStats toma su diseño y su código base, y ayuda a mantener <a href="https://dweskz.github.io/EcuDataMCP/">EcuDataMCP</a>, para Ecuador.{/}</p>
+      <p><a href="https://danielstats.io">danielstats.io</a> · <a href="https://github.com/dsanchezp18">GitHub</a></p>
+    </div>
+    <div>
+      <h3>LIDE</h3>
+      <p class="role">{en}Publisher{es}Responsable del proyecto{/}</p>
+      <p>{en}LIDE, the Ecuadorian Development Research Lab, is an independent, nonpartisan research center founded in 2020. It evaluates public policy and trains young researchers.{es}LIDE, el Laboratorio de Investigación para el Desarrollo del Ecuador, es un centro de investigación independiente y no partidista fundado en 2020. Evalúa políticas públicas y forma a jóvenes investigadores.{/}</p>
+      <p><a href="{en}https://laboratoriolide.org/en/{es}https://laboratoriolide.org/es/{/}">laboratoriolide.org</a></p>
+    </div>
+  </div>
+</section>

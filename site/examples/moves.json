@@ -1,0 +1,2067 @@
+{
+ "rows": [
+  {
+   "state": "AL",
+   "name": "Alabama",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 54522,
+    "people": 102657,
+    "agi": 3854032
+   },
+   "left": {
+    "returns": 47328,
+    "people": 83603,
+    "agi": 3267199
+   },
+   "net": {
+    "returns": 7194,
+    "people": 19054,
+    "agi": 586833
+   },
+   "arrived_from_abroad": {
+    "returns": 720,
+    "people": 1621,
+    "agi": 54328
+   },
+   "left_abroad": {
+    "returns": 833,
+    "people": 1699,
+    "agi": 60998
+   },
+   "moved_within_state": {
+    "returns": 63033,
+    "people": 117953,
+    "agi": 3751170
+   },
+   "stayed": {
+    "returns": 1707772,
+    "people": 3538435,
+    "agi": 146322184
+   }
+  },
+  {
+   "state": "AK",
+   "name": "Alaska",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 14113,
+    "people": 25142,
+    "agi": 970776
+   },
+   "left": {
+    "returns": 15669,
+    "people": 29636,
+    "agi": 1186849
+   },
+   "net": {
+    "returns": -1556,
+    "people": -4494,
+    "agi": -216073
+   },
+   "arrived_from_abroad": {
+    "returns": 494,
+    "people": 1025,
+    "agi": 36147
+   },
+   "left_abroad": {
+    "returns": 541,
+    "people": 984,
+    "agi": 33279
+   },
+   "moved_within_state": {
+    "returns": 5799,
+    "people": 10347,
+    "agi": 426008
+   },
+   "stayed": {
+    "returns": 273362,
+    "people": 544775,
+    "agi": 27717428
+   }
+  },
+  {
+   "state": "AZ",
+   "name": "Arizona",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 115559,
+    "people": 193761,
+    "agi": 10855602
+   },
+   "left": {
+    "returns": 100715,
+    "people": 169272,
+    "agi": 7947259
+   },
+   "net": {
+    "returns": 14844,
+    "people": 24489,
+    "agi": 2908343
+   },
+   "arrived_from_abroad": {
+    "returns": 1483,
+    "people": 2909,
+    "agi": 114275
+   },
+   "left_abroad": {
+    "returns": 2082,
+    "people": 3703,
+    "agi": 169742
+   },
+   "moved_within_state": {
+    "returns": 54776,
+    "people": 100571,
+    "agi": 3704353
+   },
+   "stayed": {
+    "returns": 2766441,
+    "people": 5456637,
+    "agi": 265096783
+   }
+  },
+  {
+   "state": "AR",
+   "name": "Arkansas",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 35622,
+    "people": 66233,
+    "agi": 2429967
+   },
+   "left": {
+    "returns": 30762,
+    "people": 55989,
+    "agi": 1914797
+   },
+   "net": {
+    "returns": 4860,
+    "people": 10244,
+    "agi": 515170
+   },
+   "arrived_from_abroad": {
+    "returns": 314,
+    "people": 633,
+    "agi": 18390
+   },
+   "left_abroad": {
+    "returns": 420,
+    "people": 709,
+    "agi": 27871
+   },
+   "moved_within_state": {
+    "returns": 44375,
+    "people": 83632,
+    "agi": 2350021
+   },
+   "stayed": {
+    "returns": 1038217,
+    "people": 2180153,
+    "agi": 91752731
+   }
+  },
+  {
+   "state": "CA",
+   "name": "California",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 233782,
+    "people": 364865,
+    "agi": 22144937
+   },
+   "left": {
+    "returns": 334693,
+    "people": 556782,
+    "agi": 36432369
+   },
+   "net": {
+    "returns": -100911,
+    "people": -191917,
+    "agi": -14287432
+   },
+   "arrived_from_abroad": {
+    "returns": 9077,
+    "people": 16092,
+    "agi": 1006428
+   },
+   "left_abroad": {
+    "returns": 15991,
+    "people": 26476,
+    "agi": 2098750
+   },
+   "moved_within_state": {
+    "returns": 462996,
+    "people": 768537,
+    "agi": 46462925
+   },
+   "stayed": {
+    "returns": 15257821,
+    "people": 30105981,
+    "agi": 1837594455
+   }
+  },
+  {
+   "state": "CO",
+   "name": "Colorado",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 113474,
+    "people": 175789,
+    "agi": 9929144
+   },
+   "left": {
+    "returns": 109406,
+    "people": 178910,
+    "agi": 9664388
+   },
+   "net": {
+    "returns": 4068,
+    "people": -3121,
+    "agi": 264756
+   },
+   "arrived_from_abroad": {
+    "returns": 1817,
+    "people": 3643,
+    "agi": 171474
+   },
+   "left_abroad": {
+    "returns": 2727,
+    "people": 4994,
+    "agi": 231208
+   },
+   "moved_within_state": {
+    "returns": 144398,
+    "people": 223209,
+    "agi": 11752349
+   },
+   "stayed": {
+    "returns": 2370668,
+    "people": 4525989,
+    "agi": 272660381
+   }
+  },
+  {
+   "state": "CT",
+   "name": "Connecticut",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 45655,
+    "people": 72593,
+    "agi": 5167599
+   },
+   "left": {
+    "returns": 50821,
+    "people": 77391,
+    "agi": 5668745
+   },
+   "net": {
+    "returns": -5166,
+    "people": -4798,
+    "agi": -501146
+   },
+   "arrived_from_abroad": {
+    "returns": 726,
+    "people": 1324,
+    "agi": 101703
+   },
+   "left_abroad": {
+    "returns": 1438,
+    "people": 2243,
+    "agi": 159297
+   },
+   "moved_within_state": {
+    "returns": 35176,
+    "people": 54854,
+    "agi": 2870156
+   },
+   "stayed": {
+    "returns": 1496411,
+    "people": 2850844,
+    "agi": 202147409
+   }
+  },
+  {
+   "state": "DE",
+   "name": "Delaware",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 20460,
+    "people": 34319,
+    "agi": 1948405
+   },
+   "left": {
+    "returns": 16977,
+    "people": 27639,
+    "agi": 1350313
+   },
+   "net": {
+    "returns": 3483,
+    "people": 6680,
+    "agi": 598092
+   },
+   "arrived_from_abroad": {
+    "returns": 234,
+    "people": 420,
+    "agi": 14445
+   },
+   "left_abroad": {
+    "returns": 361,
+    "people": 592,
+    "agi": 25592
+   },
+   "moved_within_state": {
+    "returns": 4408,
+    "people": 7699,
+    "agi": 296911
+   },
+   "stayed": {
+    "returns": 409099,
+    "people": 787025,
+    "agi": 39348901
+   }
+  },
+  {
+   "state": "DC",
+   "name": "District of Columbia",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 31271,
+    "people": 39667,
+    "agi": 2747765
+   },
+   "left": {
+    "returns": 30417,
+    "people": 42850,
+    "agi": 3677390
+   },
+   "net": {
+    "returns": 854,
+    "people": -3183,
+    "agi": -929625
+   },
+   "arrived_from_abroad": {
+    "returns": 584,
+    "people": 996,
+    "agi": 72950
+   },
+   "left_abroad": {
+    "returns": 1142,
+    "people": 1841,
+    "agi": 144335
+   },
+   "moved_within_state": null,
+   "stayed": {
+    "returns": 272766,
+    "people": 441659,
+    "agi": 40480986
+   }
+  },
+  {
+   "state": "FL",
+   "name": "Florida",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 320803,
+    "people": 548573,
+    "agi": 39460873
+   },
+   "left": {
+    "returns": 298995,
+    "people": 498777,
+    "agi": 23643796
+   },
+   "net": {
+    "returns": 21808,
+    "people": 49796,
+    "agi": 15817077
+   },
+   "arrived_from_abroad": {
+    "returns": 8167,
+    "people": 15631,
+    "agi": 724010
+   },
+   "left_abroad": {
+    "returns": 10758,
+    "people": 17512,
+    "agi": 784740
+   },
+   "moved_within_state": {
+    "returns": 385465,
+    "people": 657455,
+    "agi": 27871350
+   },
+   "stayed": {
+    "returns": 8772420,
+    "people": 16489128,
+    "agi": 899706084
+   }
+  },
+  {
+   "state": "GA",
+   "name": "Georgia",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 137784,
+    "people": 247859,
+    "agi": 10392898
+   },
+   "left": {
+    "returns": 128742,
+    "people": 225922,
+    "agi": 9475933
+   },
+   "net": {
+    "returns": 9042,
+    "people": 21937,
+    "agi": 916965
+   },
+   "arrived_from_abroad": {
+    "returns": 2203,
+    "people": 4418,
+    "agi": 182700
+   },
+   "left_abroad": {
+    "returns": 3091,
+    "people": 5716,
+    "agi": 252724
+   },
+   "moved_within_state": {
+    "returns": 233949,
+    "people": 430421,
+    "agi": 15278456
+   },
+   "stayed": {
+    "returns": 3751542,
+    "people": 7671754,
+    "agi": 351631872
+   }
+  },
+  {
+   "state": "HI",
+   "name": "Hawaii",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 23921,
+    "people": 43151,
+    "agi": 1909026
+   },
+   "left": {
+    "returns": 26575,
+    "people": 50296,
+    "agi": 2013586
+   },
+   "net": {
+    "returns": -2654,
+    "people": -7145,
+    "agi": -104560
+   },
+   "arrived_from_abroad": {
+    "returns": 1258,
+    "people": 2895,
+    "agi": 106909
+   },
+   "left_abroad": {
+    "returns": 1490,
+    "people": 3057,
+    "agi": 125961
+   },
+   "moved_within_state": {
+    "returns": 2819,
+    "people": 4630,
+    "agi": 181959
+   },
+   "stayed": {
+    "returns": 578891,
+    "people": 1091297,
+    "agi": 52121817
+   }
+  },
+  {
+   "state": "ID",
+   "name": "Idaho",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 36497,
+    "people": 67104,
+    "agi": 3106041
+   },
+   "left": {
+    "returns": 28408,
+    "people": 50527,
+    "agi": 1929431
+   },
+   "net": {
+    "returns": 8089,
+    "people": 16577,
+    "agi": 1176610
+   },
+   "arrived_from_abroad": {
+    "returns": 351,
+    "people": 691,
+    "agi": 24656
+   },
+   "left_abroad": {
+    "returns": 448,
+    "people": 856,
+    "agi": 30105
+   },
+   "moved_within_state": {
+    "returns": 25034,
+    "people": 47188,
+    "agi": 1480078
+   },
+   "stayed": {
+    "returns": 715068,
+    "people": 1527582,
+    "agi": 66290024
+   }
+  },
+  {
+   "state": "IL",
+   "name": "Illinois",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 114131,
+    "people": 176297,
+    "agi": 9229367
+   },
+   "left": {
+    "returns": 138477,
+    "people": 220830,
+    "agi": 14956132
+   },
+   "net": {
+    "returns": -24346,
+    "people": -44533,
+    "agi": -5726765
+   },
+   "arrived_from_abroad": {
+    "returns": 2295,
+    "people": 3704,
+    "agi": 175230
+   },
+   "left_abroad": {
+    "returns": 3317,
+    "people": 5336,
+    "agi": 347644
+   },
+   "moved_within_state": {
+    "returns": 137791,
+    "people": 233104,
+    "agi": 10665550
+   },
+   "stayed": {
+    "returns": 5010990,
+    "people": 9864554,
+    "agi": 544299161
+   }
+  },
+  {
+   "state": "IN",
+   "name": "Indiana",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 67918,
+    "people": 118520,
+    "agi": 4606107
+   },
+   "left": {
+    "returns": 66852,
+    "people": 111569,
+    "agi": 4832527
+   },
+   "net": {
+    "returns": 1066,
+    "people": 6951,
+    "agi": -226420
+   },
+   "arrived_from_abroad": {
+    "returns": 641,
+    "people": 1131,
+    "agi": 38537
+   },
+   "left_abroad": {
+    "returns": 1103,
+    "people": 1756,
+    "agi": 76298
+   },
+   "moved_within_state": {
+    "returns": 106943,
+    "people": 185804,
+    "agi": 6584159
+   },
+   "stayed": {
+    "returns": 2640690,
+    "people": 5365182,
+    "agi": 231329778
+   }
+  },
+  {
+   "state": "IA",
+   "name": "Iowa",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 33562,
+    "people": 57518,
+    "agi": 2183263
+   },
+   "left": {
+    "returns": 34456,
+    "people": 57050,
+    "agi": 2364548
+   },
+   "net": {
+    "returns": -894,
+    "people": 468,
+    "agi": -181285
+   },
+   "arrived_from_abroad": {
+    "returns": 274,
+    "people": 489,
+    "agi": 13967
+   },
+   "left_abroad": {
+    "returns": 435,
+    "people": 743,
+    "agi": 33460
+   },
+   "moved_within_state": {
+    "returns": 45614,
+    "people": 75011,
+    "agi": 2788426
+   },
+   "stayed": {
+    "returns": 1225219,
+    "people": 2521749,
+    "agi": 116697720
+   }
+  },
+  {
+   "state": "KS",
+   "name": "Kansas",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 39258,
+    "people": 69478,
+    "agi": 2701405
+   },
+   "left": {
+    "returns": 41414,
+    "people": 72745,
+    "agi": 2924604
+   },
+   "net": {
+    "returns": -2156,
+    "people": -3267,
+    "agi": -223199
+   },
+   "arrived_from_abroad": {
+    "returns": 552,
+    "people": 1203,
+    "agi": 34942
+   },
+   "left_abroad": {
+    "returns": 700,
+    "people": 1427,
+    "agi": 46704
+   },
+   "moved_within_state": {
+    "returns": 35509,
+    "people": 61342,
+    "agi": 2042635
+   },
+   "stayed": {
+    "returns": 1111007,
+    "people": 2290196,
+    "agi": 106370823
+   }
+  },
+  {
+   "state": "KY",
+   "name": "Kentucky",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 48016,
+    "people": 85944,
+    "agi": 3134341
+   },
+   "left": {
+    "returns": 45613,
+    "people": 80017,
+    "agi": 3041434
+   },
+   "net": {
+    "returns": 2403,
+    "people": 5927,
+    "agi": 92907
+   },
+   "arrived_from_abroad": {
+    "returns": 431,
+    "people": 940,
+    "agi": 32377
+   },
+   "left_abroad": {
+    "returns": 645,
+    "people": 1250,
+    "agi": 40289
+   },
+   "moved_within_state": {
+    "returns": 63442,
+    "people": 115808,
+    "agi": 3511912
+   },
+   "stayed": {
+    "returns": 1600113,
+    "people": 3299962,
+    "agi": 131374063
+   }
+  },
+  {
+   "state": "LA",
+   "name": "Louisiana",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 35437,
+    "people": 64219,
+    "agi": 2156104
+   },
+   "left": {
+    "returns": 43278,
+    "people": 77743,
+    "agi": 2886119
+   },
+   "net": {
+    "returns": -7841,
+    "people": -13524,
+    "agi": -730015
+   },
+   "arrived_from_abroad": {
+    "returns": 450,
+    "people": 924,
+    "agi": 28369
+   },
+   "left_abroad": {
+    "returns": 683,
+    "people": 1218,
+    "agi": 44564
+   },
+   "moved_within_state": {
+    "returns": 61948,
+    "people": 117479,
+    "agi": 3186398
+   },
+   "stayed": {
+    "returns": 1535984,
+    "people": 3150735,
+    "agi": 124132652
+   }
+  },
+  {
+   "state": "ME",
+   "name": "Maine",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 19786,
+    "people": 30700,
+    "agi": 1791764
+   },
+   "left": {
+    "returns": 16517,
+    "people": 25178,
+    "agi": 1270792
+   },
+   "net": {
+    "returns": 3269,
+    "people": 5522,
+    "agi": 520972
+   },
+   "arrived_from_abroad": {
+    "returns": 298,
+    "people": 472,
+    "agi": 15893
+   },
+   "left_abroad": {
+    "returns": 390,
+    "people": 609,
+    "agi": 26344
+   },
+   "moved_within_state": {
+    "returns": 19248,
+    "people": 29610,
+    "agi": 1204135
+   },
+   "stayed": {
+    "returns": 585937,
+    "people": 1081462,
+    "agi": 51335753
+   }
+  },
+  {
+   "state": "MD",
+   "name": "Maryland",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 83037,
+    "people": 134199,
+    "agi": 6954204
+   },
+   "left": {
+    "returns": 91337,
+    "people": 146949,
+    "agi": 8488229
+   },
+   "net": {
+    "returns": -8300,
+    "people": -12750,
+    "agi": -1534025
+   },
+   "arrived_from_abroad": {
+    "returns": 1800,
+    "people": 3731,
+    "agi": 153181
+   },
+   "left_abroad": {
+    "returns": 2684,
+    "people": 5103,
+    "agi": 242804
+   },
+   "moved_within_state": {
+    "returns": 85208,
+    "people": 145449,
+    "agi": 6267597
+   },
+   "stayed": {
+    "returns": 2436938,
+    "people": 4730438,
+    "agi": 275212106
+   }
+  },
+  {
+   "state": "MA",
+   "name": "Massachusetts",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 79859,
+    "people": 112283,
+    "agi": 7540634
+   },
+   "left": {
+    "returns": 96816,
+    "people": 141314,
+    "agi": 11011727
+   },
+   "net": {
+    "returns": -16957,
+    "people": -29031,
+    "agi": -3471093
+   },
+   "arrived_from_abroad": {
+    "returns": 1956,
+    "people": 3139,
+    "agi": 187420
+   },
+   "left_abroad": {
+    "returns": 3757,
+    "people": 5492,
+    "agi": 358756
+   },
+   "moved_within_state": {
+    "returns": 100354,
+    "people": 149478,
+    "agi": 10889836
+   },
+   "stayed": {
+    "returns": 2880742,
+    "people": 5404747,
+    "agi": 383252548
+   }
+  },
+  {
+   "state": "MI",
+   "name": "Michigan",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 73582,
+    "people": 129475,
+    "agi": 5668109
+   },
+   "left": {
+    "returns": 75056,
+    "people": 118677,
+    "agi": 6009778
+   },
+   "net": {
+    "returns": -1474,
+    "people": 10798,
+    "agi": -341669
+   },
+   "arrived_from_abroad": {
+    "returns": 1210,
+    "people": 2232,
+    "agi": 107492
+   },
+   "left_abroad": {
+    "returns": 1982,
+    "people": 3215,
+    "agi": 169346
+   },
+   "moved_within_state": {
+    "returns": 157185,
+    "people": 259022,
+    "agi": 9844306
+   },
+   "stayed": {
+    "returns": 3974641,
+    "people": 7760963,
+    "agi": 358012058
+   }
+  },
+  {
+   "state": "MN",
+   "name": "Minnesota",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 55151,
+    "people": 88580,
+    "agi": 4126039
+   },
+   "left": {
+    "returns": 54473,
+    "people": 85102,
+    "agi": 5079571
+   },
+   "net": {
+    "returns": 678,
+    "people": 3478,
+    "agi": -953532
+   },
+   "arrived_from_abroad": {
+    "returns": 671,
+    "people": 1221,
+    "agi": 59941
+   },
+   "left_abroad": {
+    "returns": 1224,
+    "people": 1957,
+    "agi": 90806
+   },
+   "moved_within_state": {
+    "returns": 117149,
+    "people": 190224,
+    "agi": 7949863
+   },
+   "stayed": {
+    "returns": 2343054,
+    "people": 4680207,
+    "agi": 250026271
+   }
+  },
+  {
+   "state": "MS",
+   "name": "Mississippi",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 29645,
+    "people": 55714,
+    "agi": 1774913
+   },
+   "left": {
+    "returns": 31069,
+    "people": 56180,
+    "agi": 1766070
+   },
+   "net": {
+    "returns": -1424,
+    "people": -466,
+    "agi": 8843
+   },
+   "arrived_from_abroad": {
+    "returns": 338,
+    "people": 734,
+    "agi": 19797
+   },
+   "left_abroad": {
+    "returns": 443,
+    "people": 778,
+    "agi": 24100
+   },
+   "moved_within_state": {
+    "returns": 38475,
+    "people": 75731,
+    "agi": 1899665
+   },
+   "stayed": {
+    "returns": 990679,
+    "people": 2071593,
+    "agi": 71131720
+   }
+  },
+  {
+   "state": "MO",
+   "name": "Missouri",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 72140,
+    "people": 124773,
+    "agi": 4986348
+   },
+   "left": {
+    "returns": 66962,
+    "people": 113200,
+    "agi": 4881205
+   },
+   "net": {
+    "returns": 5178,
+    "people": 11573,
+    "agi": 105143
+   },
+   "arrived_from_abroad": {
+    "returns": 718,
+    "people": 1423,
+    "agi": 50940
+   },
+   "left_abroad": {
+    "returns": 1198,
+    "people": 2140,
+    "agi": 91483
+   },
+   "moved_within_state": {
+    "returns": 101538,
+    "people": 178411,
+    "agi": 5941627
+   },
+   "stayed": {
+    "returns": 2306144,
+    "people": 4642993,
+    "agi": 212709641
+   }
+  },
+  {
+   "state": "MT",
+   "name": "Montana",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 20725,
+    "people": 33759,
+    "agi": 1663412
+   },
+   "left": {
+    "returns": 17886,
+    "people": 29183,
+    "agi": 1245322
+   },
+   "net": {
+    "returns": 2839,
+    "people": 4576,
+    "agi": 418090
+   },
+   "arrived_from_abroad": {
+    "returns": 243,
+    "people": 435,
+    "agi": 14643
+   },
+   "left_abroad": {
+    "returns": 292,
+    "people": 466,
+    "agi": 17033
+   },
+   "moved_within_state": {
+    "returns": 12839,
+    "people": 20964,
+    "agi": 773932
+   },
+   "stayed": {
+    "returns": 448079,
+    "people": 866213,
+    "agi": 42070701
+   }
+  },
+  {
+   "state": "NE",
+   "name": "Nebraska",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 22065,
+    "people": 38340,
+    "agi": 1392024
+   },
+   "left": {
+    "returns": 23225,
+    "people": 39975,
+    "agi": 1612690
+   },
+   "net": {
+    "returns": -1160,
+    "people": -1635,
+    "agi": -220666
+   },
+   "arrived_from_abroad": {
+    "returns": 308,
+    "people": 667,
+    "agi": 19662
+   },
+   "left_abroad": {
+    "returns": 409,
+    "people": 772,
+    "agi": 22638
+   },
+   "moved_within_state": {
+    "returns": 28212,
+    "people": 47427,
+    "agi": 1743619
+   },
+   "stayed": {
+    "returns": 775674,
+    "people": 1614095,
+    "agi": 76343781
+   }
+  },
+  {
+   "state": "NV",
+   "name": "Nevada",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 65082,
+    "people": 109283,
+    "agi": 6204708
+   },
+   "left": {
+    "returns": 54356,
+    "people": 93939,
+    "agi": 4147128
+   },
+   "net": {
+    "returns": 10726,
+    "people": 15344,
+    "agi": 2057580
+   },
+   "arrived_from_abroad": {
+    "returns": 899,
+    "people": 1660,
+    "agi": 74768
+   },
+   "left_abroad": {
+    "returns": 1129,
+    "people": 1962,
+    "agi": 101916
+   },
+   "moved_within_state": {
+    "returns": 10346,
+    "people": 17475,
+    "agi": 774440
+   },
+   "stayed": {
+    "returns": 1273469,
+    "people": 2418970,
+    "agi": 128287690
+   }
+  },
+  {
+   "state": "NH",
+   "name": "New Hampshire",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 26855,
+    "people": 41216,
+    "agi": 3027209
+   },
+   "left": {
+    "returns": 23673,
+    "people": 35601,
+    "agi": 2131182
+   },
+   "net": {
+    "returns": 3182,
+    "people": 5615,
+    "agi": 896027
+   },
+   "arrived_from_abroad": {
+    "returns": 298,
+    "people": 503,
+    "agi": 24776
+   },
+   "left_abroad": {
+    "returns": 450,
+    "people": 741,
+    "agi": 37272
+   },
+   "moved_within_state": {
+    "returns": 15872,
+    "people": 24327,
+    "agi": 1348888
+   },
+   "stayed": {
+    "returns": 602158,
+    "people": 1127956,
+    "agi": 70459756
+   }
+  },
+  {
+   "state": "NJ",
+   "name": "New Jersey",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 103948,
+    "people": 165202,
+    "agi": 10805831
+   },
+   "left": {
+    "returns": 120007,
+    "people": 192820,
+    "agi": 13033301
+   },
+   "net": {
+    "returns": -16059,
+    "people": -27618,
+    "agi": -2227470
+   },
+   "arrived_from_abroad": {
+    "returns": 1879,
+    "people": 3470,
+    "agi": 192922
+   },
+   "left_abroad": {
+    "returns": 3503,
+    "people": 5790,
+    "agi": 423464
+   },
+   "moved_within_state": {
+    "returns": 124521,
+    "people": 207384,
+    "agi": 12635015
+   },
+   "stayed": {
+    "returns": 3740571,
+    "people": 7406956,
+    "agi": 469035265
+   }
+  },
+  {
+   "state": "NM",
+   "name": "New Mexico",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 29129,
+    "people": 49622,
+    "agi": 1987757
+   },
+   "left": {
+    "returns": 29853,
+    "people": 52029,
+    "agi": 2198523
+   },
+   "net": {
+    "returns": -724,
+    "people": -2407,
+    "agi": -210766
+   },
+   "arrived_from_abroad": {
+    "returns": 596,
+    "people": 1202,
+    "agi": 35813
+   },
+   "left_abroad": {
+    "returns": 711,
+    "people": 1325,
+    "agi": 49464
+   },
+   "moved_within_state": {
+    "returns": 18985,
+    "people": 32396,
+    "agi": 1082766
+   },
+   "stayed": {
+    "returns": 804754,
+    "people": 1536946,
+    "agi": 60336848
+   }
+  },
+  {
+   "state": "NY",
+   "name": "New York",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 186319,
+    "people": 263012,
+    "agi": 18694659
+   },
+   "left": {
+    "returns": 240189,
+    "people": 383245,
+    "agi": 25980997
+   },
+   "net": {
+    "returns": -53870,
+    "people": -120233,
+    "agi": -7286338
+   },
+   "arrived_from_abroad": {
+    "returns": 5046,
+    "people": 7906,
+    "agi": 632196
+   },
+   "left_abroad": {
+    "returns": 9429,
+    "people": 14092,
+    "agi": 1288717
+   },
+   "moved_within_state": {
+    "returns": 247690,
+    "people": 394863,
+    "agi": 22819675
+   },
+   "stayed": {
+    "returns": 8050762,
+    "people": 15001878,
+    "agi": 937124533
+   }
+  },
+  {
+   "state": "NC",
+   "name": "North Carolina",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 167243,
+    "people": 290836,
+    "agi": 14031069
+   },
+   "left": {
+    "returns": 128548,
+    "people": 222606,
+    "agi": 9736318
+   },
+   "net": {
+    "returns": 38695,
+    "people": 68230,
+    "agi": 4294751
+   },
+   "arrived_from_abroad": {
+    "returns": 2451,
+    "people": 5181,
+    "agi": 206985
+   },
+   "left_abroad": {
+    "returns": 3364,
+    "people": 6509,
+    "agi": 265530
+   },
+   "moved_within_state": {
+    "returns": 181060,
+    "people": 320586,
+    "agi": 12134634
+   },
+   "stayed": {
+    "returns": 3898218,
+    "people": 7869363,
+    "agi": 365178616
+   }
+  },
+  {
+   "state": "ND",
+   "name": "North Dakota",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 13928,
+    "people": 23328,
+    "agi": 845511
+   },
+   "left": {
+    "returns": 13770,
+    "people": 24170,
+    "agi": 937975
+   },
+   "net": {
+    "returns": 158,
+    "people": -842,
+    "agi": -92464
+   },
+   "arrived_from_abroad": {
+    "returns": 188,
+    "people": 381,
+    "agi": 10186
+   },
+   "left_abroad": {
+    "returns": 276,
+    "people": 478,
+    "agi": 14226
+   },
+   "moved_within_state": {
+    "returns": 8901,
+    "people": 14452,
+    "agi": 550057
+   },
+   "stayed": {
+    "returns": 304495,
+    "people": 614248,
+    "agi": 32729882
+   }
+  },
+  {
+   "state": "OH",
+   "name": "Ohio",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 91817,
+    "people": 153792,
+    "agi": 6525098
+   },
+   "left": {
+    "returns": 93728,
+    "people": 151336,
+    "agi": 7553990
+   },
+   "net": {
+    "returns": -1911,
+    "people": 2456,
+    "agi": -1028892
+   },
+   "arrived_from_abroad": {
+    "returns": 1215,
+    "people": 2394,
+    "agi": 91665
+   },
+   "left_abroad": {
+    "returns": 1907,
+    "people": 3108,
+    "agi": 144171
+   },
+   "moved_within_state": {
+    "returns": 173972,
+    "people": 285555,
+    "agi": 10950577
+   },
+   "stayed": {
+    "returns": 4721756,
+    "people": 9136148,
+    "agi": 417427666
+   }
+  },
+  {
+   "state": "OK",
+   "name": "Oklahoma",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 43755,
+    "people": 82803,
+    "agi": 2766551
+   },
+   "left": {
+    "returns": 38761,
+    "people": 71258,
+    "agi": 2512770
+   },
+   "net": {
+    "returns": 4994,
+    "people": 11545,
+    "agi": 253781
+   },
+   "arrived_from_abroad": {
+    "returns": 615,
+    "people": 1304,
+    "agi": 36539
+   },
+   "left_abroad": {
+    "returns": 848,
+    "people": 1652,
+    "agi": 57789
+   },
+   "moved_within_state": {
+    "returns": 64063,
+    "people": 122753,
+    "agi": 3682406
+   },
+   "stayed": {
+    "returns": 1355371,
+    "people": 2861966,
+    "agi": 115840535
+   }
+  },
+  {
+   "state": "OR",
+   "name": "Oregon",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 60960,
+    "people": 93950,
+    "agi": 4645272
+   },
+   "left": {
+    "returns": 60131,
+    "people": 95116,
+    "agi": 5115933
+   },
+   "net": {
+    "returns": 829,
+    "people": -1166,
+    "agi": -470661
+   },
+   "arrived_from_abroad": {
+    "returns": 687,
+    "people": 1226,
+    "agi": 47827
+   },
+   "left_abroad": {
+    "returns": 1300,
+    "people": 2142,
+    "agi": 124319
+   },
+   "moved_within_state": {
+    "returns": 63150,
+    "people": 97674,
+    "agi": 4491459
+   },
+   "stayed": {
+    "returns": 1666628,
+    "people": 3178067,
+    "agi": 161056364
+   }
+  },
+  {
+   "state": "PA",
+   "name": "Pennsylvania",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 120669,
+    "people": 193917,
+    "agi": 9578292
+   },
+   "left": {
+    "returns": 127359,
+    "people": 201089,
+    "agi": 11171643
+   },
+   "net": {
+    "returns": -6690,
+    "people": -7172,
+    "agi": -1593351
+   },
+   "arrived_from_abroad": {
+    "returns": 1841,
+    "people": 3358,
+    "agi": 147279
+   },
+   "left_abroad": {
+    "returns": 3051,
+    "people": 4902,
+    "agi": 224867
+   },
+   "moved_within_state": {
+    "returns": 146928,
+    "people": 236484,
+    "agi": 10915296
+   },
+   "stayed": {
+    "returns": 5219074,
+    "people": 10114837,
+    "agi": 520629147
+   }
+  },
+  {
+   "state": "RI",
+   "name": "Rhode Island",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 17549,
+    "people": 26202,
+    "agi": 1514608
+   },
+   "left": {
+    "returns": 17604,
+    "people": 27135,
+    "agi": 1513642
+   },
+   "net": {
+    "returns": -55,
+    "people": -933,
+    "agi": 966
+   },
+   "arrived_from_abroad": {
+    "returns": 261,
+    "people": 473,
+    "agi": 16421
+   },
+   "left_abroad": {
+    "returns": 364,
+    "people": 639,
+    "agi": 26493
+   },
+   "moved_within_state": {
+    "returns": 9029,
+    "people": 13846,
+    "agi": 785813
+   },
+   "stayed": {
+    "returns": 461993,
+    "people": 839866,
+    "agi": 44673019
+   }
+  },
+  {
+   "state": "SC",
+   "name": "South Carolina",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 98114,
+    "people": 174090,
+    "agi": 9046385
+   },
+   "left": {
+    "returns": 69711,
+    "people": 118655,
+    "agi": 4960915
+   },
+   "net": {
+    "returns": 28403,
+    "people": 55435,
+    "agi": 4085470
+   },
+   "arrived_from_abroad": {
+    "returns": 1099,
+    "people": 2306,
+    "agi": 84665
+   },
+   "left_abroad": {
+    "returns": 1436,
+    "people": 2740,
+    "agi": 102881
+   },
+   "moved_within_state": {
+    "returns": 75869,
+    "people": 136126,
+    "agi": 4601305
+   },
+   "stayed": {
+    "returns": 1951948,
+    "people": 3906011,
+    "agi": 169860555
+   }
+  },
+  {
+   "state": "SD",
+   "name": "South Dakota",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 15630,
+    "people": 26704,
+    "agi": 1177106
+   },
+   "left": {
+    "returns": 14211,
+    "people": 24076,
+    "agi": 973941
+   },
+   "net": {
+    "returns": 1419,
+    "people": 2628,
+    "agi": 203165
+   },
+   "arrived_from_abroad": {
+    "returns": 191,
+    "people": 408,
+    "agi": 16153
+   },
+   "left_abroad": {
+    "returns": 255,
+    "people": 447,
+    "agi": 14952
+   },
+   "moved_within_state": {
+    "returns": 14731,
+    "people": 24588,
+    "agi": 953964
+   },
+   "stayed": {
+    "returns": 357753,
+    "people": 733199,
+    "agi": 36104199
+   }
+  },
+  {
+   "state": "TN",
+   "name": "Tennessee",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 111093,
+    "people": 193310,
+    "agi": 9380700
+   },
+   "left": {
+    "returns": 88254,
+    "people": 154257,
+    "agi": 6459554
+   },
+   "net": {
+    "returns": 22839,
+    "people": 39053,
+    "agi": 2921146
+   },
+   "arrived_from_abroad": {
+    "returns": 956,
+    "people": 1943,
+    "agi": 80877
+   },
+   "left_abroad": {
+    "returns": 1333,
+    "people": 2362,
+    "agi": 107075
+   },
+   "moved_within_state": {
+    "returns": 106263,
+    "people": 191229,
+    "agi": 7034905
+   },
+   "stayed": {
+    "returns": 2618006,
+    "people": 5300941,
+    "agi": 249810535
+   }
+  },
+  {
+   "state": "TX",
+   "name": "Texas",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 285373,
+    "people": 513195,
+    "agi": 24230439
+   },
+   "left": {
+    "returns": 250381,
+    "people": 447839,
+    "agi": 20925784
+   },
+   "net": {
+    "returns": 34992,
+    "people": 65356,
+    "agi": 3304655
+   },
+   "arrived_from_abroad": {
+    "returns": 6626,
+    "people": 13607,
+    "agi": 678788
+   },
+   "left_abroad": {
+    "returns": 9046,
+    "people": 17022,
+    "agi": 931178
+   },
+   "moved_within_state": {
+    "returns": 561019,
+    "people": 1032349,
+    "agi": 42669957
+   },
+   "stayed": {
+    "returns": 10808387,
+    "people": 22786779,
+    "agi": 1102611514
+   }
+  },
+  {
+   "state": "UT",
+   "name": "Utah",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 45281,
+    "people": 79140,
+    "agi": 3744250
+   },
+   "left": {
+    "returns": 43138,
+    "people": 78055,
+    "agi": 3243988
+   },
+   "net": {
+    "returns": 2143,
+    "people": 1085,
+    "agi": 500262
+   },
+   "arrived_from_abroad": {
+    "returns": 675,
+    "people": 1465,
+    "agi": 53911
+   },
+   "left_abroad": {
+    "returns": 1331,
+    "people": 2224,
+    "agi": 77502
+   },
+   "moved_within_state": {
+    "returns": 47170,
+    "people": 87332,
+    "agi": 3255126
+   },
+   "stayed": {
+    "returns": 1226262,
+    "people": 2744447,
+    "agi": 129718302
+   }
+  },
+  {
+   "state": "VT",
+   "name": "Vermont",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 10806,
+    "people": 15928,
+    "agi": 927441
+   },
+   "left": {
+    "returns": 11520,
+    "people": 16708,
+    "agi": 882291
+   },
+   "net": {
+    "returns": -714,
+    "people": -780,
+    "agi": 45150
+   },
+   "arrived_from_abroad": {
+    "returns": 158,
+    "people": 268,
+    "agi": 9768
+   },
+   "left_abroad": {
+    "returns": 283,
+    "people": 420,
+    "agi": 19595
+   },
+   "moved_within_state": {
+    "returns": 6446,
+    "people": 9574,
+    "agi": 402970
+   },
+   "stayed": {
+    "returns": 279595,
+    "people": 509647,
+    "agi": 25524397
+   }
+  },
+  {
+   "state": "VA",
+   "name": "Virginia",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 133268,
+    "people": 226373,
+    "agi": 11607230
+   },
+   "left": {
+    "returns": 129460,
+    "people": 221807,
+    "agi": 11857186
+   },
+   "net": {
+    "returns": 3808,
+    "people": 4566,
+    "agi": -249956
+   },
+   "arrived_from_abroad": {
+    "returns": 4686,
+    "people": 11259,
+    "agi": 522025
+   },
+   "left_abroad": {
+    "returns": 5643,
+    "people": 12332,
+    "agi": 623240
+   },
+   "moved_within_state": {
+    "returns": 190172,
+    "people": 326175,
+    "agi": 14176191
+   },
+   "stayed": {
+    "returns": 3273481,
+    "people": 6557846,
+    "agi": 375838286
+   }
+  },
+  {
+   "state": "WA",
+   "name": "Washington",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 115829,
+    "people": 183542,
+    "agi": 10670745
+   },
+   "left": {
+    "returns": 107547,
+    "people": 183501,
+    "agi": 10855433
+   },
+   "net": {
+    "returns": 8282,
+    "people": 41,
+    "agi": -184688
+   },
+   "arrived_from_abroad": {
+    "returns": 3201,
+    "people": 5932,
+    "agi": 363112
+   },
+   "left_abroad": {
+    "returns": 4819,
+    "people": 8502,
+    "agi": 590134
+   },
+   "moved_within_state": {
+    "returns": 100570,
+    "people": 165376,
+    "agi": 8568288
+   },
+   "stayed": {
+    "returns": 3099185,
+    "people": 6089231,
+    "agi": 389483379
+   }
+  },
+  {
+   "state": "WV",
+   "name": "West Virginia",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 21119,
+    "people": 36885,
+    "agi": 1355574
+   },
+   "left": {
+    "returns": 19136,
+    "people": 32180,
+    "agi": 1210081
+   },
+   "net": {
+    "returns": 1983,
+    "people": 4705,
+    "agi": 145493
+   },
+   "arrived_from_abroad": {
+    "returns": 119,
+    "people": 219,
+    "agi": 6308
+   },
+   "left_abroad": {
+    "returns": 179,
+    "people": 263,
+    "agi": 11745
+   },
+   "moved_within_state": {
+    "returns": 17299,
+    "people": 30150,
+    "agi": 847094
+   },
+   "stayed": {
+    "returns": 650649,
+    "people": 1295884,
+    "agi": 48278324
+   }
+  },
+  {
+   "state": "WI",
+   "name": "Wisconsin",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 56017,
+    "people": 89142,
+    "agi": 4367533
+   },
+   "left": {
+    "returns": 53815,
+    "people": 83569,
+    "agi": 4207005
+   },
+   "net": {
+    "returns": 2202,
+    "people": 5573,
+    "agi": 160528
+   },
+   "arrived_from_abroad": {
+    "returns": 734,
+    "people": 1345,
+    "agi": 42555
+   },
+   "left_abroad": {
+    "returns": 1168,
+    "people": 1796,
+    "agi": 64910
+   },
+   "moved_within_state": {
+    "returns": 92708,
+    "people": 145500,
+    "agi": 6198234
+   },
+   "stayed": {
+    "returns": 2448583,
+    "people": 4783437,
+    "agi": 233367945
+   }
+  },
+  {
+   "state": "WY",
+   "name": "Wyoming",
+   "period": "2023-2024",
+   "arrived": {
+    "returns": 12536,
+    "people": 21892,
+    "agi": 1008361
+   },
+   "left": {
+    "returns": 12004,
+    "people": 20579,
+    "agi": 815045
+   },
+   "net": {
+    "returns": 532,
+    "people": 1313,
+    "agi": 193316
+   },
+   "arrived_from_abroad": {
+    "returns": 167,
+    "people": 295,
+    "agi": 9647
+   },
+   "left_abroad": {
+    "returns": 178,
+    "people": 303,
+    "agi": 10940
+   },
+   "moved_within_state": {
+    "returns": 4411,
+    "people": 7537,
+    "agi": 280330
+   },
+   "stayed": {
+    "returns": 229830,
+    "people": 464481,
+    "agi": 27146869
+   }
+  }
+ ],
+ "total_states": 51,
+ "note": "Counts people on tax returns filed in both years, not everyone who moved: those who did not file in both years are missing. The address is the one on the return. The income is what movers reported on the return filed after the move, so it is not income one state lost or another gained. Abroad includes Puerto Rico, the other territories and military addresses.",
+ "warnings": [],
+ "citations": [
+  "Internal Revenue Service, Statistics of Income, Migration Data, 2023-2024, https://www.irs.gov/pub/irs-soi/stateinflow2324.csv, retrieved 2026-12-25.",
+  "Internal Revenue Service, Statistics of Income, Migration Data, 2023-2024, https://www.irs.gov/pub/irs-soi/stateoutflow2324.csv, retrieved 2026-12-25."
+ ],
+ "provenance": [
+  {
+   "source": "irs-soi-migration",
+   "url": "https://www.irs.gov/pub/irs-soi/stateinflow2324.csv",
+   "queried_at": "2026-12-25T02:13:48.030805Z",
+   "cached": false,
+   "limits": null,
+   "licence": "The IRS states no licence or limit on reuse with these files. They are works of the U.S. government, which have no copyright in the United States (17 U.S.C. 105).",
+   "notice": null
+  },
+  {
+   "source": "irs-soi-migration",
+   "url": "https://www.irs.gov/pub/irs-soi/stateoutflow2324.csv",
+   "queried_at": "2026-12-25T02:13:48.008580Z",
+   "cached": false,
+   "limits": null,
+   "licence": "The IRS states no licence or limit on reuse with these files. They are works of the U.S. government, which have no copyright in the United States (17 U.S.C. 105).",
+   "notice": null
+  }
+ ]
+}

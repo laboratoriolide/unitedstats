@@ -1,0 +1,19 @@
+{en}Test questions · UnitedStats{es}Preguntas de prueba · UnitedStats{/}
+{en}The questions with known answers that UnitedStats is tested on, and the results.{es}Las preguntas con respuesta conocida con las que se prueba UnitedStats, y los resultados.{/}
+<section class="top field">
+  <h1>{en}{{passed}} of {{asked}} test questions pass{es}{{passed}} de {{asked}} preguntas de prueba aprobadas{/}</h1>
+  <p class="intro">{en}Each question has an answer read on the agency's own page and a usual wrong answer. The test runs again with every change to the code.{es}Cada pregunta tiene una respuesta leída en la página de la propia agencia y un error común. La prueba se repite con cada cambio en el código.{/}</p>
+  <div class="tally" role="img" aria-label="{en}{{passed}} of {{asked}} pass{es}{{passed}} de {{asked}} aprobadas{/}">{{tally}}</div>
+</section>
+<section>
+  <p class="intro">{en}<strong>What it measures:</strong> the data and the warnings the server returns, using replies saved from the agencies. <strong>What it does not:</strong> what an AI model writes with them. The project's own team wrote the questions.</p>
+  <p class="intro">Another <a href="{{repo}}/blob/main/benchmark/wide.py">{{more_questions}} questions</a>, over all the agencies, run against their live data. The server was corrected with those same questions, so passing them proves less.{es}<strong>Qué mide:</strong> los datos y las advertencias que devuelve el servidor, con respuestas guardadas de las agencias. <strong>Qué no mide:</strong> lo que un modelo de IA escribe con ellos. El propio equipo del proyecto escribió las preguntas.</p>
+  <p class="intro">Otras <a href="{{repo}}/blob/main/benchmark/wide.py">{{more_questions}} preguntas</a>, sobre todas las agencias, se prueban con sus datos en vivo. El servidor se corrigió con esas mismas preguntas, así que aprobarlas demuestra menos.{/}</p>
+  <table>
+    <thead><tr><th>{en}Question{es}Pregunta{/}</th><th>{en}Usual mistake{es}Error común{/}</th><th>{en}Result{es}Resultado{/}</th></tr></thead>
+    <tbody>
+{{benchmark_rows}}
+    </tbody>
+  </table>
+  <p class="intro">{en}“Data pending” means the server does not have the data yet. The <a href="{{repo}}/blob/main/benchmark/questions.py">questions and answers</a> are in the repository.{es}«Faltan datos» significa que el servidor todavía no tiene los datos. Las <a href="{{repo}}/blob/main/benchmark/questions.py">preguntas y respuestas</a> están en el repositorio.{/}</p>
+</section>

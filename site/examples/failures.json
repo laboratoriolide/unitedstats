@@ -1,0 +1,681 @@
+{
+ "units": "Thousands of U.S. dollars, so 1,000,000 is one billion dollars",
+ "citation": "Federal Deposit Insurance Corporation, BankFind Suite API, Bank Failures and Assistance, https://api.fdic.gov/banks/docs/, failures of 1934 to 2025, loaded by FDIC on 2026-12-07, retrieved 2026-12-25.",
+ "warnings": [
+  "Losses are estimates that FDIC revises until it has sold what the banks owned. Null means it gives none, not that there was no loss.",
+  "Counts are from FDIC's list as loaded on the day in the citation, which can miss a failure of the last few weeks.",
+  "`banks` lists 1 of 3520. Raise limit for more."
+ ],
+ "provenance": {
+  "source": "fdic-bankfind-suite-api",
+  "url": "https://api.fdic.gov/banks/failures?filters=FAILYR:%5B1934+TO+2025%5D+AND+RESTYPE:FAILURE&fields=NAME,CERT,CITY,PSTALP,FAILDATE,RESTYPE,RESTYPE1,QBFASSET,QBFDEP,COST,COSTMOSTRECENTASOF,BIDNAME&limit=10000",
+  "queried_at": "2026-12-25T02:13:47.665695Z",
+  "cached": false,
+  "limits": null,
+  "licence": "Public domain. FDIC asks for appropriate acknowledgment in any later use (https://archive.fdic.gov/Content%20and%20Copyright).",
+  "notice": null
+ },
+ "total": 3520,
+ "years": [
+  {
+   "year": 2025,
+   "count": 2,
+   "assets": 126404.0,
+   "deposits": 114117.0,
+   "estimated_loss": 44006.667
+  },
+  {
+   "year": 2024,
+   "count": 2,
+   "assets": 5974040.0,
+   "deposits": 4471442.0,
+   "estimated_loss": 751164.359
+  },
+  {
+   "year": 2023,
+   "count": 5,
+   "assets": 532228416.0,
+   "deposits": 440610038.0,
+   "estimated_loss": 33838434.35
+  },
+  {
+   "year": 2022,
+   "count": 0,
+   "assets": 0.0,
+   "deposits": 0.0,
+   "estimated_loss": 0.0
+  },
+  {
+   "year": 2021,
+   "count": 0,
+   "assets": 0.0,
+   "deposits": 0.0,
+   "estimated_loss": 0.0
+  },
+  {
+   "year": 2020,
+   "count": 4,
+   "assets": 454986.0,
+   "deposits": 437138.0,
+   "estimated_loss": 90091.576
+  },
+  {
+   "year": 2019,
+   "count": 4,
+   "assets": 208767.0,
+   "deposits": 190547.0,
+   "estimated_loss": 24897.884
+  },
+  {
+   "year": 2018,
+   "count": 0,
+   "assets": 0.0,
+   "deposits": 0.0,
+   "estimated_loss": 0.0
+  },
+  {
+   "year": 2017,
+   "count": 8,
+   "assets": 5081737.0,
+   "deposits": 4683360.0,
+   "estimated_loss": 1013163.0900000001
+  },
+  {
+   "year": 2016,
+   "count": 5,
+   "assets": 277182.0,
+   "deposits": 268516.0,
+   "estimated_loss": 42474.293
+  },
+  {
+   "year": 2015,
+   "count": 8,
+   "assets": 6706038.0,
+   "deposits": 4870464.0,
+   "estimated_loss": 846556.3289999999
+  },
+  {
+   "year": 2014,
+   "count": 18,
+   "assets": 2913503.0,
+   "deposits": 2691485.0,
+   "estimated_loss": 375127.99
+  },
+  {
+   "year": 2013,
+   "count": 24,
+   "assets": 6044051.0,
+   "deposits": 5132246.0,
+   "estimated_loss": 1202630.0489999999
+  },
+  {
+   "year": 2012,
+   "count": 51,
+   "assets": 11617348.0,
+   "deposits": 11009630.0,
+   "estimated_loss": 2377021.466
+  },
+  {
+   "year": 2011,
+   "count": 92,
+   "assets": 34922997.0,
+   "deposits": 31071862.0,
+   "estimated_loss": 6371513.547
+  },
+  {
+   "year": 2010,
+   "count": 157,
+   "assets": 92084988.0,
+   "deposits": 78290185.0,
+   "estimated_loss": 15762562.032
+  },
+  {
+   "year": 2009,
+   "count": 140,
+   "assets": 169709160.0,
+   "deposits": 137835208.0,
+   "estimated_loss": 25797611.55
+  },
+  {
+   "year": 2008,
+   "count": 25,
+   "assets": 371945480.0,
+   "deposits": 234321715.0,
+   "estimated_loss": 17726905.8
+  },
+  {
+   "year": 2007,
+   "count": 3,
+   "assets": 2614928.0,
+   "deposits": 2424187.0,
+   "estimated_loss": 157440.056
+  },
+  {
+   "year": 2006,
+   "count": 0,
+   "assets": 0.0,
+   "deposits": 0.0,
+   "estimated_loss": 0.0
+  },
+  {
+   "year": 2005,
+   "count": 0,
+   "assets": 0.0,
+   "deposits": 0.0,
+   "estimated_loss": 0.0
+  },
+  {
+   "year": 2004,
+   "count": 4,
+   "assets": 170099.0,
+   "deposits": 156733.0,
+   "estimated_loss": 3917.087
+  },
+  {
+   "year": 2003,
+   "count": 3,
+   "assets": 947317.0,
+   "deposits": 901978.0,
+   "estimated_loss": 62646.643000000004
+  },
+  {
+   "year": 2002,
+   "count": 11,
+   "assets": 2872720.0,
+   "deposits": 2512834.0,
+   "estimated_loss": 415314.46521
+  },
+  {
+   "year": 2001,
+   "count": 4,
+   "assets": 1821760.0,
+   "deposits": 1661214.0,
+   "estimated_loss": 292464.589
+  },
+  {
+   "year": 2000,
+   "count": 7,
+   "assets": 410160.0,
+   "deposits": 342584.0,
+   "estimated_loss": 32538.144
+  },
+  {
+   "year": 1999,
+   "count": 8,
+   "assets": 1592189.0,
+   "deposits": 1320573.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1998,
+   "count": 3,
+   "assets": 290238.0,
+   "deposits": 260675.0,
+   "estimated_loss": 223049.833
+  },
+  {
+   "year": 1997,
+   "count": 1,
+   "assets": 27923.0,
+   "deposits": 27511.0,
+   "estimated_loss": 5025.538
+  },
+  {
+   "year": 1996,
+   "count": 6,
+   "assets": 232634.0,
+   "deposits": 230390.0,
+   "estimated_loss": 60615.031
+  },
+  {
+   "year": 1995,
+   "count": 8,
+   "assets": 1225943.0,
+   "deposits": 1191079.0,
+   "estimated_loss": 112664.68614
+  },
+  {
+   "year": 1994,
+   "count": 15,
+   "assets": 1600689.0,
+   "deposits": 1524526.0,
+   "estimated_loss": 190522.63436
+  },
+  {
+   "year": 1993,
+   "count": 50,
+   "assets": 9976901.0,
+   "deposits": 8390802.0,
+   "estimated_loss": 900241.55884
+  },
+  {
+   "year": 1992,
+   "count": 179,
+   "assets": 89554183.0,
+   "deposits": 74694534.0,
+   "estimated_loss": 6965419.038977778
+  },
+  {
+   "year": 1991,
+   "count": 268,
+   "assets": 143444562.0,
+   "deposits": 118115433.0,
+   "estimated_loss": 15228446.278714357
+  },
+  {
+   "year": 1990,
+   "count": 381,
+   "assets": 146585865.0,
+   "deposits": 114049222.0,
+   "estimated_loss": 18833880.773880087
+  },
+  {
+   "year": 1989,
+   "count": 530,
+   "assets": 163862508.0,
+   "deposits": 137759203.0,
+   "estimated_loss": 53353918.04794671
+  },
+  {
+   "year": 1988,
+   "count": 232,
+   "assets": 48363949.0,
+   "deposits": 37321949.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1987,
+   "count": 217,
+   "assets": 15823491.0,
+   "deposits": 15367551.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1986,
+   "count": 162,
+   "assets": 15307286.0,
+   "deposits": 14062855.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1985,
+   "count": 139,
+   "assets": 9901523.0,
+   "deposits": 8910855.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1984,
+   "count": 83,
+   "assets": 4188925.237,
+   "deposits": 3219559.783,
+   "estimated_loss": null
+  },
+  {
+   "year": 1983,
+   "count": 50,
+   "assets": 3833144.08,
+   "deposits": 3044824.804,
+   "estimated_loss": null
+  },
+  {
+   "year": 1982,
+   "count": 34,
+   "assets": 4652702.689,
+   "deposits": 3749157.084,
+   "estimated_loss": null
+  },
+  {
+   "year": 1981,
+   "count": 9,
+   "assets": 1377909.844,
+   "deposits": 1147715.204,
+   "estimated_loss": null
+  },
+  {
+   "year": 1980,
+   "count": 10,
+   "assets": 239316.0,
+   "deposits": 219890.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1979,
+   "count": 10,
+   "assets": 132987.0,
+   "deposits": 110753.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1978,
+   "count": 7,
+   "assets": 994034.0,
+   "deposits": 854150.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1977,
+   "count": 5,
+   "assets": 42358.0,
+   "deposits": 34577.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1976,
+   "count": 16,
+   "assets": 1039292.0,
+   "deposits": 865108.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1975,
+   "count": 13,
+   "assets": 419950.0,
+   "deposits": 339597.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1974,
+   "count": 4,
+   "assets": 3822596.0,
+   "deposits": 1575832.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1973,
+   "count": 6,
+   "assets": 1309675.0,
+   "deposits": 971291.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1972,
+   "count": 1,
+   "assets": 22054.0,
+   "deposits": 20385.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1971,
+   "count": 6,
+   "assets": 196519.0,
+   "deposits": 131682.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1970,
+   "count": 7,
+   "assets": 62147.0,
+   "deposits": 52340.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1969,
+   "count": 9,
+   "assets": 43571.0,
+   "deposits": 40128.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1968,
+   "count": 3,
+   "assets": 25155.0,
+   "deposits": 22524.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1967,
+   "count": 4,
+   "assets": 11993.0,
+   "deposits": 10878.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1966,
+   "count": 7,
+   "assets": 120646.0,
+   "deposits": 103522.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1965,
+   "count": 5,
+   "assets": 58750.0,
+   "deposits": 43877.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1964,
+   "count": 7,
+   "assets": 25849.0,
+   "deposits": 23323.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1963,
+   "count": 2,
+   "assets": 26179.0,
+   "deposits": 23441.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1962,
+   "count": 1,
+   "assets": 0.0,
+   "deposits": 3011.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1961,
+   "count": 5,
+   "assets": 9819.0,
+   "deposits": 8819.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1960,
+   "count": 1,
+   "assets": 7506.0,
+   "deposits": 6955.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1959,
+   "count": 3,
+   "assets": 2859.0,
+   "deposits": 2539.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1958,
+   "count": 4,
+   "assets": 8905.0,
+   "deposits": 8239.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1957,
+   "count": 1,
+   "assets": 1253.0,
+   "deposits": 1163.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1956,
+   "count": 2,
+   "assets": 12914.0,
+   "deposits": 11281.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1955,
+   "count": 5,
+   "assets": 11986.0,
+   "deposits": 11963.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1954,
+   "count": 2,
+   "assets": 1138.0,
+   "deposits": 990.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1953,
+   "count": 2,
+   "assets": 18811.0,
+   "deposits": 18262.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1952,
+   "count": 3,
+   "assets": 2389.0,
+   "deposits": 3157.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1951,
+   "count": 2,
+   "assets": 3050.0,
+   "deposits": 3408.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1950,
+   "count": 4,
+   "assets": 4005.0,
+   "deposits": 5765.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1949,
+   "count": 4,
+   "assets": 4885.0,
+   "deposits": 4978.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1948,
+   "count": 3,
+   "assets": 10360.0,
+   "deposits": 10455.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1947,
+   "count": 5,
+   "assets": 6798.0,
+   "deposits": 6966.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1946,
+   "count": 1,
+   "assets": 351.0,
+   "deposits": 316.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1945,
+   "count": 1,
+   "assets": 6392.0,
+   "deposits": 5695.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1944,
+   "count": 2,
+   "assets": 2098.0,
+   "deposits": 1864.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1943,
+   "count": 5,
+   "assets": 14059.0,
+   "deposits": 12172.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1942,
+   "count": 20,
+   "assets": 1602.0,
+   "deposits": 18574.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1941,
+   "count": 15,
+   "assets": 17811.0,
+   "deposits": 29617.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1940,
+   "count": 43,
+   "assets": 7959.0,
+   "deposits": 143772.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1939,
+   "count": 60,
+   "assets": 43923.0,
+   "deposits": 160777.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1938,
+   "count": 74,
+   "assets": 13919.0,
+   "deposits": 62064.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1937,
+   "count": 75,
+   "assets": 19284.0,
+   "deposits": 32804.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1936,
+   "count": 69,
+   "assets": 12927.0,
+   "deposits": 27762.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1935,
+   "count": 25,
+   "assets": 12324.0,
+   "deposits": 13377.0,
+   "estimated_loss": null
+  },
+  {
+   "year": 1934,
+   "count": 9,
+   "assets": 2661.0,
+   "deposits": 1966.0,
+   "estimated_loss": null
+  }
+ ],
+ "banks": [
+  {
+   "name": "SANTA ANNA NATIONAL BANK",
+   "cert": 5520,
+   "city": "SANTA ANNA",
+   "state": "TX",
+   "date": "2025-06-27",
+   "kind": "failure",
+   "resolution": "another bank took insured deposits only",
+   "acquirer": "COLEMAN COUNTY STATE BANK",
+   "assets": 76938.0,
+   "deposits": 71376.0,
+   "estimated_loss": 12373.112,
+   "loss_as_of": "2026-09-30"
+  }
+ ]
+}

@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/laboratoriolide/unitedstats-mcp/main/unitedstats/logo.svg" alt="" width="88" height="88">
+
 # UnitedStats
 
 **US official statistics, cited.**
@@ -564,6 +566,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`. Let its script builders take `pins`, as `unitedstats/fhfa/scripts.py` does, and add a case to `scripts/live_check_copies.py`; `tests/test_pins.py` fails until each file has one.
 6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
 7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
+8. Describe it in English and Spanish in `site/content.toml`, for the website. Its tools and its `NOTICE` appear there by themselves.
 
 Every result with figures carries a `Provenance` block and a citation. Searches, which only name series, places or datasets, need not. The weekly workflow runs every `scripts/live_check*.py`, so a new one needs no other setup. Errors are raised, never returned.
 
@@ -597,6 +600,18 @@ The `Live benchmark` workflow runs the second one and shows the table on its run
 `benchmark/fresh.py` holds 120 more questions that judge only the plan. They were written before any of them was run, because a question used to correct `plan_query` no longer says how it does with a new one. The first 60 scored 42 and were then corrected against. The other 60, never seen before those corrections, scored 37 after them and 33 on the code before them. So about four in ten new wordings were still missed, and `plan_query` now names the closest tools when it recognizes none. To measure it again, write new questions.
 
 CI runs the saved version of the first ten, and the plans of the rest, in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
+
+## Website
+
+`site/pages/` holds the text in English and Spanish, and `site/layout.html` what every page shares. The logo is `unitedstats/logo.svg`, which the server also sends to its clients. The tools, counts and benchmark results come from the code, so they follow it.
+
+```bash
+uv run python -m scripts.build_site      # writes build/site, no network
+```
+
+The charts use answers saved in `site/examples/`, from the calls in `site/examples.toml`. The `Website examples` workflow runs those calls against the agencies again. If a new answer contradicts a sentence on the page, the build stops and says which one.
+
+The `Website` workflow publishes it on GitHub Pages after CI passes on `main`.
 
 ## Independence
 
