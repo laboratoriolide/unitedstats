@@ -944,6 +944,93 @@ TOPICS = (
         ),
     ),
     Topic(
+        "Treasury yields and other market interest rates",
+        (
+            "treasury yield",
+            "treasury rate",
+            "treasury bill",
+            "treasury note",
+            "treasury bond",
+            "bond yield",
+            "bond rate",
+            "government bond",
+            "t-bill",
+            "yield curve",
+            "tips yield",
+            "real yield",
+            *(
+                f"{years}{mark}year {what}"
+                for years in (1, 2, 3, 5, 7, 10, 20, 30, "ten", "thirty")
+                for mark in "- "
+                for what in ("treasury", "yield", "note", "bond")
+            ),
+            "prime rate",
+            "discount rate",
+            "discount window",
+            "commercial paper",
+            "h.15",
+        ),
+        (
+            PlanStep(
+                "frb_get_series",
+                "The newest yields of 3-month, 2-year, 10-year and 30-year Treasury "
+                "securities, by day",
+                {
+                    "series_names": [
+                        "RIFLGFCM03_N.B",
+                        "RIFLGFCY02_N.B",
+                        "RIFLGFCY10_N.B",
+                        "RIFLGFCY30_N.B",
+                    ],
+                    "latest": 5,
+                },
+            ),
+            PlanStep(
+                "frb_get_series",
+                "The 10-year yield by month, for its history. Replace the years, or "
+                "write .A for .M to get years",
+                {"series_names": ["RIFLGFCY10_N.M"]},
+            ),
+            PlanStep(
+                "frb_get_series",
+                "The bank prime rate and the Fed's discount rate now",
+                {"series_names": ["RIFSPBLP_N.D", "RIFSRP_F02_N.D"], "latest": 1},
+            ),
+            PlanStep(
+                "frb_search_series",
+                "Other maturities, inflation-indexed yields, Treasury bills and "
+                "commercial paper. Replace the query",
+                {"query": "10-year inflation-indexed Treasury yield"},
+            ),
+            PlanStep(
+                "treasury_get_interest_rates",
+                "Only if the question is about the average rate the government pays on "
+                "its bonds, notes or bills",
+                {},
+            ),
+        ),
+        (
+            (
+                "These are market yields: what buyers earn at that day's price. The "
+                "average rate the government pays on its debt is another figure "
+                "(treasury_get_interest_rates)."
+            ),
+            (
+                "Say whether a rate is for one day or an average of a month or year, and "
+                "give its date. The newest one is not today's."
+            ),
+            (
+                "Give a change in percentage points, not in percent. The slope of the "
+                "yield curve is one yield minus another on the same day; say it is "
+                "computed."
+            ),
+            (
+                "The series named RIFSGFS are Treasury bills quoted on a discount basis, "
+                "which gives a lower number. Do not compare them with these yields."
+            ),
+        ),
+    ),
+    Topic(
         "Federal funds and overnight interest rates",
         (
             "interest rate",
@@ -1923,6 +2010,12 @@ NOT_COVERED = (
         "https://hts.usitc.gov/",
     ),
     Gap(
+        "Corporate bond yields",
+        ("corporate bond",),
+        "Department of the Treasury",
+        "https://home.treasury.gov/data/treasury-coupon-issues-and-corporate-bond-yield-curve/corporate-bond-yield-curve",
+    ),
+    Gap(
         "Mortgage rates",
         ("mortgage",),
         "Freddie Mac",
@@ -1933,11 +2026,5 @@ NOT_COVERED = (
         ("credit union",),
         "National Credit Union Administration",
         "https://ncua.gov/analysis",
-    ),
-    Gap(
-        "The bank prime rate and the discount rate",
-        ("prime rate", "discount rate"),
-        "Federal Reserve Board",
-        "https://www.federalreserve.gov/releases/h15/",
     ),
 )

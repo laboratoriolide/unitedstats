@@ -290,6 +290,12 @@ politica monetaria | monetary policy
 (?:sub|aument)(?:o|e|a|io|ieron|aron|ir|ar) (?:las tasas|los tipos|la tasa)(?! hipotec) | raised rates
 (?:alza|aumento|subida) (?:de|en) (?:las? )?tasas? | rate hike
 tasa preferencial | prime rate
+curva de rendimientos? | yield curve
+letras? del tesoro | Treasury bill
+notas? del tesoro | Treasury note
+bonos? corporativos? | corporate bond
+bonos? de empresas? | corporate bond
+papel comercial | commercial paper
 tasa de descuento | discount rate
 rendimientos? de(?:l| los) (?:bonos? del )?tesoro | Treasury yield
 bonos? del tesoro | Treasury bond
