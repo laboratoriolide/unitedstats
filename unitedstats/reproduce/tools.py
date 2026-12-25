@@ -27,6 +27,7 @@ from unitedstats.frb import scripts as frb
 from unitedstats.irs import scripts as irs
 from unitedstats.noaa import scripts as noaa
 from unitedstats.nyfed import scripts as nyfed
+from unitedstats.phillyfed import scripts as phillyfed
 from unitedstats.reproduce.schemas import Language, ReproductionCode, Script
 from unitedstats.treasury import scripts as treasury
 from unitedstats.usaspending import scripts as usaspending
@@ -78,6 +79,7 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "ers_get_food_security": ers.security_scripts,
     "noaa_get_climate": noaa.climate_scripts,
     "noaa_rank_places": noaa.ranking_scripts,
+    "phillyfed_get_payroll_revisions": phillyfed.revisions_scripts,
 }
 
 

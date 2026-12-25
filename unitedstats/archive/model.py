@@ -45,6 +45,8 @@ class ArchivedFile:
     notice: str | None = None
     # Only for sources that are not a plain file at `url`.
     fetch: Callable[[], Awaitable[Download]] | None = None
+    # Where figures from before the first copy are, for the caller.
+    earlier: str = ""
 
     async def download(self) -> Download:
         return await (self.fetch() if self.fetch else get_file(self.url))

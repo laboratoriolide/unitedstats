@@ -65,6 +65,16 @@ class Question:
     follow_up: tuple[str, Callable[[Values], dict[str, Any]]] | None = None
 
 
+def payroll_values(results: list[dict[str, Any]]) -> Values:
+    """BLS's series, and 'jobs added, report of 2026-11' for each past report."""
+    values = bls_values([r for r in results if "series" in r])
+    for month in (m for r in results for m in r.get("months", [])):
+        for version in month["versions"]:
+            report = f"jobs added, report of {version['release']}"
+            values[report, month["month"]] = version["change"]
+    return values
+
+
 def acs_values(results: list[dict[str, Any]]) -> Values:
     """'VARIABLE' for the estimate and 'VARIABLE margin' for its margin of error."""
     values: Values = {}
@@ -184,11 +194,12 @@ QUESTIONS = (
             Check(
                 "Figure before the revision, thousands",
                 60,
-                waiting_for="the BLS file of earlier payroll estimates",
+                level("jobs added, report of 2026-11", "2026-09"),
             ),
         ),
         warning="BLS revises recent months",
         arguments=YEARS_2025_2026,
+        read=payroll_values,
     ),
     Question(
         3,
