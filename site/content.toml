@@ -12,8 +12,8 @@ es = "Precios, desempleo, empleo, salarios, horas y rotación laboral, con desem
 [[sources]]
 prefix = "census_"
 name = "Census Bureau"
-en = "Goods trade with any country, the American Community Survey, household income and population estimates."
-es = "Comercio de bienes con cualquier país, la American Community Survey, ingresos de los hogares y estimaciones de población."
+en = "Trade with any country, population, income, poverty, health insurance, retail sales, construction and homeownership."
+es = "Comercio con cualquier país, población, ingresos, pobreza, seguro de salud, ventas minoristas, construcción y vivienda propia."
 
 [[sources]]
 prefix = "treasury_"
@@ -30,8 +30,8 @@ es = "La tasa de fondos federales y su rango objetivo desde 2000, SOFR y otras t
 [[sources]]
 prefix = "frb_"
 name = "Federal Reserve Board"
-en = "Industrial production, capacity utilization and consumer credit."
-es = "Producción industrial, uso de la capacidad instalada y crédito de consumo."
+en = "Treasury yields and other market interest rates, industrial production and consumer credit."
+es = "Rendimientos del Tesoro y otras tasas de mercado, producción industrial y crédito de consumo."
 
 [[sources]]
 prefix = "fhfa_"

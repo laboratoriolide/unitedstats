@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/laboratoriolide/unitedstats-mcp/main/unitedstats/logo.svg" alt="" width="88" height="88">
+
 # UnitedStats
 
 **US official statistics, cited.**
@@ -498,7 +500,7 @@ CI runs the saved version of the first ten, and the plans of the rest, in `tests
 
 ## Website
 
-`site/pages/` holds the text in English and Spanish, and `site/layout.html` what every page shares. The tools, counts and benchmark results come from the code, so they follow it.
+`site/pages/` holds the text in English and Spanish, and `site/layout.html` what every page shares. The logo is `unitedstats/logo.svg`, which the server also sends to its clients. The tools, counts and benchmark results come from the code, so they follow it.
 
 ```bash
 uv run python -m scripts.build_site      # writes build/site, no network

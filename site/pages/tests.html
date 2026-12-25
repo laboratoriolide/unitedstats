@@ -6,7 +6,9 @@
   <div class="tally" role="img" aria-label="{en}{{passed}} of {{asked}} pass{es}{{passed}} de {{asked}} aprobadas{/}">{{tally}}</div>
 </section>
 <section>
-  <p class="intro">{en}<strong>What it measures:</strong> the data and the warnings the server returns, using replies saved from the agencies. <strong>What it does not:</strong> what an AI model writes with them. The project's own team wrote the questions.{es}<strong>Qué mide:</strong> los datos y las advertencias que devuelve el servidor, con respuestas guardadas de las agencias. <strong>Qué no mide:</strong> lo que un modelo de IA escribe con ellos. El propio equipo del proyecto escribió las preguntas.{/}</p>
+  <p class="intro">{en}<strong>What it measures:</strong> the data and the warnings the server returns, using replies saved from the agencies. <strong>What it does not:</strong> what an AI model writes with them. The project's own team wrote the questions.</p>
+  <p class="intro">Another <a href="{{repo}}/blob/main/benchmark/wide.py">{{more_questions}} questions</a>, over all the agencies, run against their live data. The server was corrected with those same questions, so passing them proves less.{es}<strong>Qué mide:</strong> los datos y las advertencias que devuelve el servidor, con respuestas guardadas de las agencias. <strong>Qué no mide:</strong> lo que un modelo de IA escribe con ellos. El propio equipo del proyecto escribió las preguntas.</p>
+  <p class="intro">Otras <a href="{{repo}}/blob/main/benchmark/wide.py">{{more_questions}} preguntas</a>, sobre todas las agencias, se prueban con sus datos en vivo. El servidor se corrigió con esas mismas preguntas, así que aprobarlas demuestra menos.{/}</p>
   <table>
     <thead><tr><th>{en}Question{es}Pregunta{/}</th><th>{en}Usual mistake{es}Error común{/}</th><th>{en}Result{es}Resultado{/}</th></tr></thead>
     <tbody>

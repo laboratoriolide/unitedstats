@@ -19,6 +19,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from benchmark import wide
 from benchmark.questions import QUESTIONS, percent_change
 from benchmark.run import question_status, run, saved_replies
 from scripts.site_examples import EXAMPLES, Language, partners
@@ -372,6 +373,7 @@ def page_values(found: dict[str, Any], content: Any, lang: str) -> dict[str, str
         ),
         "benchmark_rows": benchmark_rows(content, found["benchmark"], lang),
         "passed": str(sum(s == "PASS" for _, s in found["benchmark"])),
+        "more_questions": str(len(wide.QUESTIONS)),
         "asked": str(len(found["benchmark"])),
         "notices": "\n".join(
             f"<li>{escape(notice)}</li>" for notice in notices(content)
@@ -385,6 +387,8 @@ def build(out: Path = OUT) -> None:
     found = asyncio.run(facts())
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(SITE / "assets", out / "assets")
+    for logo in ("logo.svg", "logo.png"):
+        shutil.copy(ROOT / "unitedstats" / logo, out / "assets")
     for lang in LANGUAGES:
         values = page_values(found, content, lang)
         folder = out if lang == "en" else out / lang

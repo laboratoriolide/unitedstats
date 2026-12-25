@@ -65,6 +65,10 @@ def test_search_box_finds_what_search_tools_finds(site):
     assert json.loads(done.stdout) == expected
 
 
+def test_the_server_sends_the_logo():
+    assert [icon.mime_type for icon in mcp.icons] == ["image/svg+xml", "image/png"]
+
+
 def test_every_source_is_described():
     """A new agency needs a [[sources]] block in site/content.toml."""
     content = tomllib.loads((SITE / "content.toml").read_text())

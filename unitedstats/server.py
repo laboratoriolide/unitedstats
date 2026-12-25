@@ -5,8 +5,12 @@ found with search_tools and run with call_tool, so the list stays short as agenc
 are added.
 """
 
+from base64 import b64encode
+from pathlib import Path
+
 from fastmcp import FastMCP
 from fastmcp.server.transforms.search import serialize_tools_for_output_markdown
+from mcp.types import Icon
 
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
@@ -40,8 +44,20 @@ from unitedstats.reproduce.tools import reproduce_code
 from unitedstats.treasury import tools as treasury
 from unitedstats.usaspending import tools as usaspending
 
+
+def _logo(file: str, kind: str, size: str) -> Icon:
+    """The logo inside the reply, so that a client needs no other request to show it."""
+    data = b64encode((Path(__file__).parent / file).read_bytes()).decode()
+    return Icon(src=f"data:{kind};base64,{data}", mime_type=kind, sizes=[size])
+
+
 mcp = FastMCP(
     "UnitedStats",
+    website_url="https://laboratoriolide.github.io/unitedstats-mcp/",
+    icons=[
+        _logo("logo.svg", "image/svg+xml", "any"),
+        _logo("logo.png", "image/png", "256x256"),
+    ],
     instructions=(
         "US official statistics from the Bureau of Labor Statistics (jobs, wages, "
         "prices), the Census Bureau (population, income, poverty, health insurance, "
