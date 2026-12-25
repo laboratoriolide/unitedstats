@@ -5,6 +5,7 @@ from fastmcp.tools import tool
 from unitedstats.bls.catalogue import describe
 from unitedstats.census import questions
 from unitedstats.planner.schemas import NotCovered, QueryPlan, Step, TopicMatch
+from unitedstats.planner.spanish import to_english
 from unitedstats.planner.topics import NOT_COVERED, TOPICS, PlanStep
 
 # A question is a sentence or two. Longer text is cut, so it cannot stall the server.
@@ -43,9 +44,10 @@ def plan_query(question: str) -> QueryPlan:
     call, with their arguments filled in, the mistakes to avoid with those figures,
     and the parts of the question this server has no data for yet. It matches the
     question against a fixed map and contacts no agency. To find one tool, use
-    search_tools instead.
+    search_tools instead. The question can be in English or Spanish.
     """
-    question = question[:MAX_QUESTION_CHARS]
+    asked = question[:MAX_QUESTION_CHARS]
+    question = to_english(asked)
     # "New York Fed" names the bank, not the state.
     text = question.lower().replace("new york fed", "ny fed")
     # A trade deficit is not the budget deficit.
@@ -100,6 +102,15 @@ def plan_query(question: str) -> QueryPlan:
             "Nothing in the map matched. Try search_tools with the topic in a few "
             "words. If that finds nothing, say this server does not cover it."
         )
+    if question != asked:
+        guidance.append(
+            "The plan was made from `read_as`, a word-by-word reading of the question. If "
+            "it lost a topic, a place or a date, call plan_query again in English."
+        )
     return QueryPlan(
-        question=question, topics=topics, not_covered=gaps, guidance=guidance
+        question=asked,
+        read_as=question if question != asked else None,
+        topics=topics,
+        not_covered=gaps,
+        guidance=guidance,
     )

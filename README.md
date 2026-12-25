@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, and temperature and precipitation from NOAA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -14,7 +14,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 
 | Tool | What it does |
 |---|---|
-| `plan_query` | Names the calls that answer a question, the mistakes to avoid, and what this server cannot answer yet |
+| `plan_query` | Names the calls that answer a question, the mistakes to avoid, and what this server cannot answer yet. Takes English or Spanish |
 | `search_tools` | Finds a tool from a plain description |
 | `call_tool` | Runs a tool |
 
@@ -66,6 +66,11 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `irs_get_state_income` | Returns income, federal income tax and other lines of tax returns by state and size of income |
 | `irs_get_state_migration` | Returns the taxpayers, and their income, that moved into and out of each state |
 | `irs_get_migration_flows` | Returns where those moving to a state came from and where those leaving went |
+| `ers_get_food_prices` | Returns food price changes by type of food, with USDA's forecast for this year and next |
+| `ers_get_food_price_forecasts` | Returns every monthly forecast of a year, next to what happened |
+| `ers_search_farm_series` | Finds a series on farm income, sales, costs, government payments, assets or debt |
+| `ers_get_farm_finances` | Returns those series for the nation or states, in current or constant dollars |
+| `ers_get_food_security` | Returns the share of households that are food insecure, by group or state |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
@@ -327,6 +332,23 @@ The tools read the files of the IRS's Statistics of Income, which need no key. T
 
 UnitedStats is not affiliated with or endorsed by the IRS, and does not give tax advice.
 
+## USDA food and farm data
+
+The `ers_` tools read files the [Economic Research Service](https://www.ers.usda.gov/data-products/) publishes, with no key. They are in the public domain, and [USDA asks to be credited](https://www.usda.gov/policies-and-links). Results are cached for six hours.
+
+| Data | From | Updated |
+|---|---|---|
+| Food price changes and forecasts | 1974; forecasts for this year and next | Monthly |
+| Forecasts made each month | 2003 | Monthly |
+| Farm income, sales, costs, assets and debt | 1910 for the nation; for states, 1924 for sales and 1949 for income | February, September and December |
+| Food insecurity | 2001 for the nation, 2006-2008 for states | Ended: 2024 is the last year |
+
+- Food price forecasts dated before 2023 are what today's method would have given, not what ERS published then. Results say so.
+- National farm figures after the last year with state figures are forecasts, and are marked.
+- [USDA ended the food security report](https://www.fna.usda.gov/newsroom/usda-0219.25) in September 2025.
+- The archive below does not keep these files. ERS keeps its own past farm releases and food price forecasts on its pages.
+- Not covered: SNAP, harvests and numbers of farms, which other USDA agencies publish.
+
 ## NOAA climate
 
 The tools read the monthly files of the [U.S. Climate Divisional Database](https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc:C00005/html) (NClimDiv), which are in the public domain and need no key. NOAA replaces them once a month and revises the two newest years.
@@ -376,7 +398,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 1. Add the tools to `unitedstats/server.py`, with the everyday words for them in each docstring. `search_tools` matches on those words.
 2. Add the script builders to `BUILDERS` in `unitedstats/reproduce/tools.py`.
 3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/frb/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Say how its series are written in `SERIES_IDS`, and add one of each kind to `scripts/live_check_answers.py`. Until then `check_answer` lists the agency's figures as not checked.
-4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
+4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there. Add their Spanish words to `unitedstats/planner/spanish.py` and a question to `tests/test_spanish.py`, which fails until each topic has one.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
 6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
 7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
