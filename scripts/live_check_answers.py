@@ -10,7 +10,7 @@ import sys
 
 from unitedstats.answer_check.periods import parts, period_end
 from unitedstats.answer_check.schemas import CitedFigure, Wanted
-from unitedstats.answer_check.tools import READERS, check_answer
+from unitedstats.answer_check.tools import MAX_FIGURES, READERS, check_answer
 from unitedstats.census import checks as census
 from unitedstats.census import report
 
@@ -237,17 +237,21 @@ NEWEST = [
 
 
 async def known() -> None:
-    result = await check_answer(
-        "In 2017, 2019, 2021-2022, 2024, 2025 and 2026?",
-        [CitedFigure(**figure) for figure, _ in KNOWN],
-    )
-    print(result.model_dump_json(indent=2, exclude={"provenance"}))
-    wrong = {p.figure: p.check for p in result.problems}
-    for index, (figure, expected) in enumerate(KNOWN):
-        confirmed = index in result.confirmed
-        if wrong.get(index) != expected or confirmed != (expected is None):
-            problems.append(f"{figure} gave {wrong.get(index, 'no verdict')}")
-    if not any("not statistically significant" in n.note for n in result.notes):
+    notes = []
+    for start in range(0, len(KNOWN), MAX_FIGURES):
+        group = KNOWN[start : start + MAX_FIGURES]
+        result = await check_answer(
+            "In 2017, 2019, 2021-2022, 2024, 2025 and 2026?",
+            [CitedFigure(**figure) for figure, _ in group],
+        )
+        print(result.model_dump_json(indent=2, exclude={"provenance"}))
+        notes += result.notes
+        wrong = {p.figure: p.check for p in result.problems}
+        for index, (figure, expected) in enumerate(group):
+            confirmed = index in result.confirmed
+            if wrong.get(index) != expected or confirmed != (expected is None):
+                problems.append(f"{figure} gave {wrong.get(index, 'no verdict')}")
+    if not any("not statistically significant" in n.note for n in notes):
         problems.append("the change in Ecuadorian origin was not flagged")
 
 

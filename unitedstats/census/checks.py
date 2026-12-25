@@ -184,19 +184,22 @@ def _report_rows(
     if sum(_year_in(row.label) is not None for row in table.rows) > len(table.rows) / 2:
         sections = [row.section or table.title for row in table.rows]
         section = _only("section", wanted, sections)
-        return [
+        found = [
             (_year_in(row.label), row)
             for row in table.rows
             if (row.section or table.title) == section
         ]
+        # Census prints a year twice when it changed its method, with the new one
+        # nearer to today.
+        return found if (found[0][0] or "") >= (found[-1][0] or "") else found[::-1]
     names = [_label(row) for row in table.rows]
     same = {_label(r) for r in table.rows if r.label.lower() == wanted.lower()}
     name = same.pop() if len(same) == 1 else _only("row", wanted, names)
-    found: dict[str | None, ReportRow] = {}
+    by_year: dict[str | None, ReportRow] = {}
     for row in table.rows:
         if _label(row) == name:
-            found.setdefault(_year_in(row.section or ""), row)
-    return list(found.items())
+            by_year.setdefault(_year_in(row.section or ""), row)
+    return list(by_year.items())
 
 
 def _report_units(name: str, section: str | None, basis: str) -> str | None:
@@ -243,8 +246,6 @@ async def _report(rest: str, wanted: Wanted, kind: Report = "income") -> Read:
         for (year, heading, margin), value in zip(columns, row.values, strict=True):
             if heading == name:
                 period = row_year or year or whole
-                # Census prints a year twice when it changed its method, with the new
-                # one first.
                 (margins if margin else values).setdefault(period, value)
     first = rows[0][1]
     place = first.label if first.label in constants.STATE_FIPS else NATION

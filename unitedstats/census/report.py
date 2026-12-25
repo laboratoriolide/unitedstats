@@ -150,10 +150,16 @@ def _split(value: object) -> tuple[str, list[str]]:
     parts = value if isinstance(value, CellRichText) else [value]
     text, marks = "", []
     for part in parts:
-        if isinstance(part, TextBlock) and part.font.vertAlign == "superscript":
+        # "Official+" is the name of a measure, not a note.
+        if (
+            isinstance(part, TextBlock)
+            and part.font.vertAlign == "superscript"
+            and part.text.strip() != "+"
+        ):
             marks += [m for m in re.split(r"[,\s]+", part.text) if m]
         else:
             text += str(part)
+    text = text.replace("\N{NON-BREAKING HYPHEN}", "-")
     return " ".join(text.split()), marks
 
 
@@ -294,6 +300,9 @@ def _body(
             )
             levels[level:] = [label, *[None] * (len(LEVELS) - level - 1)]
             continue
+        if total := re.fullmatch(rf"({YEAR.pattern}) (Total)", label):
+            # One table starts each year this way, with no heading for the year.
+            levels, label = [total[1], *[None] * (len(LEVELS) - 1)], total[2]
         values: list[float | None] = []
         significant = []
         for column, heading in columns.items():
@@ -410,8 +419,8 @@ async def get_report_table(
         )
     if parsed.left_out:
         warnings.append(
-            f"{parsed.left_out} columns that hold no numbers are left out. They are in "
-            "the Excel file."
+            f"Columns left out because they hold no numbers: {parsed.left_out}. The "
+            "Excel file has them."
         )
     about = published(report)
     return ReportTable(

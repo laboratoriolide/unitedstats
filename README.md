@@ -33,7 +33,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
 | `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
-| `census_get_report_table` | Returns a table of the yearly report Income in the United States |
+| `census_get_report_table` | Returns a table of the yearly reports on income, poverty and health insurance |
 | `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
 | `check_answer` | Reads the figures a draft answer cites again and reports the wrong ones, each with a fix |
@@ -173,10 +173,14 @@ The Census tools read public files and need no key.
 | ACS 5-year | From the period 2017-2021. The nation, regions, states and counties |
 | Population estimates | From 2020, for the nation, regions, divisions, states and counties. No cities, metro areas or Puerto Rico municipios |
 | Income report | The 12 tables of report P60-289, for 2025. Table 2 goes back to 1967 |
+| Poverty report | Tables 1 to 18 of report P60-290, for 2025. The official rate goes back to 1959, the Supplemental Poverty Measure to 2009. States as 3-year averages |
+| Health insurance report | The 8 tables of report P60-291, for 2025. The uninsured rate goes back to 2013 |
+
+The official poverty rate, the Supplemental Poverty Measure and the ACS poverty rate are three measures. Every result of the poverty report says which one it is, and `check_answer` repeats it. The same goes for the uninsured: the report counts people without coverage for the whole year, the ACS those without it on the day of the interview. The SAIPE estimates, which Census recommends for poverty in small counties, are not covered.
 
 Census publishes each new year of state population in December or January, and of counties in March. The server finds the newest files by itself.
 
-Each September, when Census publishes a new income report, update the `REPORT_` lines in `unitedstats/census/constants.py`.
+Each September, when Census publishes the new reports, update the `REPORT_`, `POVERTY_` and `INSURANCE_` lines in `unitedstats/census/constants.py`.
 
 ## New York Fed rates
 

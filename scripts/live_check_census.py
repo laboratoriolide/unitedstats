@@ -206,10 +206,20 @@ async def check_poverty_and_insurance() -> None:
             print("       last:", whole.rows[-1].label)
             empty = [r.label for r in whole.rows if not any(r.values)]
             print("       rows without a figure:", empty[:10], len(empty))
+            seen = [(r.section, r.label) for r in whole.rows]
+            twice = [r for r in whole.rows if seen.count((r.section, r.label)) > 1]
+            print("       twice:", len(twice))
+            for row in twice[:4]:
+                print("        ", row.label, row.footnotes, row.values[:4])
+            print("       notes:", [n[:90] for n in whole.notes][:9])
             check(f"{kind} {table} has notes", bool(whole.notes), True)
             check(f"{kind} {table}: title", f"Table {table}." in whole.title, True)
             short = await report.get_report_table(table, None, kind)
             check(f"{kind} {table}: rows", short.total_rows, len(whole.rows))
+    children = await figure(
+        "poverty", 7, "All people", "Official+ | Percent", section=None
+    )
+    check("Official+ keeps its name", children, 10.2)
     states = (await report.read_table("poverty", 17)).value.rows
     check("states in table 17", len(states), 52)
 

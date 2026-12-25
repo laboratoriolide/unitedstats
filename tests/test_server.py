@@ -35,6 +35,8 @@ def test_three_entry_tools():
         ("R script to replicate", "reproduce_code"),
         ("trade deficit with Ecuador", "census_get_trade"),
         ("median household income", "census_get_report_table"),
+        ("official poverty rate", "census_get_report_table"),
+        ("people without health insurance", "census_get_report_table"),
         ("population estimates with margin of error", "census_get_acs"),
         ("fastest growing counties", "census_get_population"),
         ("net migration by state", "census_get_population"),
