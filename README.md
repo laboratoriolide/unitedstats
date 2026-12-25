@@ -419,7 +419,7 @@ uv run python -m benchmark --live FILE    # asks BLS its four questions now, sav
 | REVISED | The live figure differs, after a date on which BLS announced a revision |
 | PENDING | The server has no data for it yet |
 
-`benchmark/wide.py` adds questions 11 to 65, over every agency the server reads, worded as a person would ask them. Each one is judged on two things: the plan (does `plan_query` name the right tool, give the warning, or say it has no data?) and the figures. If the plan's own calls do not return a figure, the run asks the right tool directly, so a bad plan is not mistaken for a wrong figure.
+`benchmark/wide.py` adds questions 11 to 66, over every agency the server reads, worded as a person would ask them. Each one is judged on two things: the plan (does `plan_query` name the right tool, give the warning, or say it has no data?) and the figures. If the plan's own calls do not return a figure, the run asks the right tool directly, so a bad plan is not mistaken for a wrong figure.
 
 ```bash
 uv run python -m benchmark --wide plan    # only the plans, no network

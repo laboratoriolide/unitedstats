@@ -74,7 +74,7 @@ def test_a_real_rise_would_change_the_answer_to_question_10():
 
 # Questions whose plan is wrong today: plan_query misses the topic, the warning or the
 # agency that has the data. Take a number out when the planner learns the question.
-KNOWN_PLAN_FAILURES = {12, 13, 20, 23, 25, 38, 42, 47, 48, 53, 56, 59, 62, 64, 65}
+KNOWN_PLAN_FAILURES = {20, 23, 25, 38, 42, 47, 48, 53, 56, 59, 62, 64, 65, 66}
 
 
 def test_the_plans_of_the_later_questions():

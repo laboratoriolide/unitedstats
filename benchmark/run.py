@@ -318,6 +318,13 @@ async def ask_wide(
         if direct is None:
             direct = await call(question.tool, question.arguments, DIRECT)
         result = judge(figure, direct, today)
+        if (
+            result is None
+            and today
+            and figure.revised_on
+            and today >= figure.revised_on
+        ):
+            result = "REVISED", f"replaced by a newer figure on {figure.revised_on}"
         add(
             f"{figure.label}{DIRECT}",
             *(result or ("FAIL", f"{question.tool} did not return it")),

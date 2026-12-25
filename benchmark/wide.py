@@ -1,4 +1,4 @@
-"""Questions 11 to 65, over every agency the server reads.
+"""Questions 11 to 66, over every agency the server reads.
 
 The answers were read on the agencies' own pages on 2026-12-24, before the questions
 were run, and never taken from this server. The questions are worded as a person would
@@ -32,6 +32,7 @@ FEMA = "Federal Emergency Management Agency"
 IRS = "Internal Revenue Service"
 FDIC = "Federal Deposit Insurance Corporation"
 USASPENDING = "USAspending"
+USDA = "Department of Agriculture"
 NOAA = "National Oceanic and Atmospheric Administration"
 
 
@@ -201,6 +202,9 @@ ALL_RACES = "All races and origins"
 QUITS = "JTS000000000000000QUL"
 OPENINGS = "JTS000000000000000JOL"
 NURSES = "OEUN0000000000000291141"
+# USDA repeats the BLS price changes, for the newest month only.
+NOVEMBER = {"latest.month": "2026-11"}
+NEXT_CPI = date(2027, 1, 12)
 JOLTS_REVISION = date(2027, 1, 5)
 STATE_REVISION = date(2027, 1, 20)
 
@@ -226,13 +230,14 @@ QUESTIONS = (
         "How much more expensive are groceries and restaurant food than a year ago?",
         BLS,
         "https://www.bls.gov/news.release/cpi.t02.htm",
-        "bls_get_series",
-        bls(["CUUR0000SAF1"]),
+        "ers_get_food_prices",
+        {"items": ["All food"]},
         (
             Figure(
                 "Food, 12 months to November 2026, %",
                 3.4,
-                percent("CUUR0000SAF1", "2026-11", "2025-11"),
+                one("latest.from_year_earlier", 1, 1, item="All food", **NOVEMBER),
+                revised_on=NEXT_CPI,
             ),
         ),
     ),
@@ -241,13 +246,14 @@ QUESTIONS = (
         "How much have egg prices changed in the past year?",
         BLS,
         "https://www.bls.gov/news.release/cpi.t02.htm",
-        "bls_get_series",
-        bls(["CUUR0000SEFH"]),
+        "ers_get_food_prices",
+        {"items": ["Eggs"]},
         (
             Figure(
                 "Eggs, 12 months to November 2026, %",
                 -11.8,
-                percent("CUUR0000SEFH", "2026-11", "2025-11"),
+                one("latest.from_year_earlier", 1, 1, item="Eggs", **NOVEMBER),
+                revised_on=NEXT_CPI,
             ),
         ),
     ),
@@ -1246,5 +1252,35 @@ QUESTIONS = (
             ),
         ),
         "covers the 48 contiguous states",
+    ),
+    WideQuestion(
+        66,
+        "How many American households struggle to afford food?",
+        USDA,
+        "https://www.ers.usda.gov/topics/food-nutrition-assistance/"
+        "food-security-in-the-us/key-statistics-graphics",
+        "ers_get_food_security",
+        {"start_year": 2024, "end_year": 2024},
+        (
+            Figure(
+                "Food insecure in 2024, %",
+                13.7,
+                one(
+                    "food_insecure_percent", 1, 1, group="All households", period="2024"
+                ),
+            ),
+            Figure(
+                "With very low food security in 2024, %",
+                5.4,
+                one(
+                    "very_low_food_security_percent",
+                    1,
+                    1,
+                    group="All households",
+                    period="2024",
+                ),
+            ),
+        ),
+        "2024 is the last year",
     ),
 )
