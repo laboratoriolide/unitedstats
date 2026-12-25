@@ -21,6 +21,11 @@ from unitedstats.archive.schemas import Copy
 PAUSE_SECONDS = 3
 
 
+def _check_readable(file: ArchivedFile, content: bytes) -> None:
+    if file.read(content, file.example_series) is None:
+        raise ValueError(f"kept, but {file.example_series} is not in the newest copy")
+
+
 async def keep(file: ArchivedFile, folder: Path) -> str:
     """Check one file, keep it if it changed, and say what happened."""
     download = await file.download()
@@ -32,6 +37,8 @@ async def keep(file: ArchivedFile, folder: Path) -> str:
     if latest and latest.sha256 == digest:
         latest.last_seen_at = download.retrieved_at
         store.save_index(folder, index)
+        # Again on every run: read only once, a problem would look solved a day later.
+        _check_readable(file, download.content)
         return "unchanged"
     blob = store.write_copy(
         folder, file.file_id, download.retrieved_at, download.content
@@ -50,8 +57,7 @@ async def keep(file: ArchivedFile, folder: Path) -> str:
     )
     store.save_index(folder, index)
     # Read it only now: a copy we cannot read yet is still worth keeping.
-    if file.read(download.content, file.example_series) is None:
-        raise ValueError(f"kept, but {file.example_series} is not in the new copy")
+    _check_readable(file, download.content)
     return f"new copy, {len(download.content):,} bytes"
 
 

@@ -256,6 +256,13 @@ def test_files_are_cached_and_checked(server):
 
 
 def run_script(tool, arguments, language, folder):
+    done = execute(tool, arguments, language, folder)
+    assert done.returncode == 0, done.stderr
+    with open(folder / "out.csv", encoding="utf-8") as file:
+        return list(csv.DictReader(file))
+
+
+def execute(tool, arguments, language, folder):
     rscript = shutil.which("Rscript")
     if language == "r" and not rscript:
         assert not os.environ.get("REQUIRE_R"), "Rscript is not installed"
@@ -264,12 +271,9 @@ def run_script(tool, arguments, language, folder):
     code = reproduce_code(tool, arguments, language).scripts[0].code
     path.write_text(code + SAVE[language], encoding="utf-8")
     command = [sys.executable if language == "python" else rscript, str(path)]
-    done = subprocess.run(
+    return subprocess.run(
         command, check=False, cwd=folder, capture_output=True, text=True, timeout=60
     )
-    assert done.returncode == 0, done.stderr
-    with open(folder / "out.csv", encoding="utf-8") as file:
-        return list(csv.DictReader(file))
 
 
 def number(text):
@@ -283,6 +287,10 @@ def number(text):
         {"partners": ["Ecuador", "South Korea"]},
         {"partners": ["all countries"], "start_year": 2025, "end_year": 2025},
         {"partners": ["ecuador"], "frequency": "monthly"},
+        # Sudan has two codes. The tool keeps the one still in use.
+        {"partners": ["Sudan"], "start_year": 2011, "end_year": 2025},
+        {"partners": ["all countries", "World"], "start_year": 2025},
+        {"partners": ["European Union", "0004"], "start_year": 2025},
     ],
 )
 def test_trade_scripts_match_the_tool(language, arguments, tmp_path):
@@ -305,6 +313,63 @@ def test_trade_scripts_match_the_tool(language, arguments, tmp_path):
         for r in rows
     }
     assert found == expected
+
+
+@pytest.mark.parametrize("language", ["python", "r"])
+@pytest.mark.parametrize(
+    "arguments, message",
+    [
+        ({"partners": ["Ecuador", "European"]}, "European"),
+        ({"partners": ["European"]}, "European"),
+        ({"partners": ["Ecuador"], "end_year": 1990}, "No data"),
+    ],
+)
+def test_trade_scripts_stop_when_a_partner_is_not_found(
+    arguments, message, language, tmp_path
+):
+    done = execute("census_get_trade", arguments, language, tmp_path)
+    assert done.returncode != 0 and message in done.stderr
+    assert not (tmp_path / "out.csv").exists()
+
+
+@pytest.mark.parametrize("language", ["python", "r"])
+def test_acs_scripts_read_every_county(language, server, tmp_path):
+    """A 5-year file with more lines before the last county than any real one."""
+    _, served = server
+    folder = "/acs/2024/table-based-SF"
+    table = f"{folder}/data/5YRData/acsdt5y2024-b01003.dat"
+    names = f"{folder}/documentation/Geos20245YR.txt"
+    last = "0500000US72153"
+    made_up = [f"0500000US99{n:04}" for n in range(5000)]
+    changed = {
+        table: "\n".join(
+            [
+                "GEO_ID|B01003_E001|B01003_M001",
+                *(f"{code}|1|1" for code in [*made_up, last]),
+                "0600000US0100190171|3|3",
+            ]
+        ),
+        names: "\n".join(
+            [
+                census_files.GEO_HEADING,
+                *(f"ACSSF|US|050|00|{code}|Place {code}" for code in [*made_up, last]),
+                "ACSSF|US|060|00|0600000US0100190171|A smaller place",
+            ]
+        ),
+    }
+    original = {path: served[path] for path in changed}
+    served |= {path: text.encode() for path, text in changed.items()}
+    try:
+        arguments = {
+            "variables": ["B01003_001"],
+            "geographies": [last],
+            "years": [2024],
+            "dataset": "5-year",
+        }
+        rows = run_script("census_get_acs", arguments, language, tmp_path)
+    finally:
+        served |= original
+    assert [row["geo_id"] for row in rows] == [last]
 
 
 @pytest.mark.parametrize("language", ["python", "r"])

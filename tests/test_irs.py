@@ -26,7 +26,40 @@ SAVE = {
     "r": '\nwrite.csv(data, "out.csv", row.names = FALSE)\n',
 }
 FIPS = {postal: code for code, postal in FIPS_TO_POSTAL.items()}
-ITEM_COLUMNS = [c for item in ITEMS.values() for c in item[1:] if c != "N1"]
+# Written out, not read from ITEMS, so that a wrong code there fails. For tax year 2023
+# the nation's amount in each A column is the one the IRS prints under the label at the
+# right in its Excel table, irs.gov/pub/irs-soi/23in54us.xlsx.
+COLUMNS = {
+    "agi": "A00100",  # Adjusted gross income (AGI)
+    "total_income": "A02650",  # Total income
+    "wages": "A00200",  # Salaries and wages in AGI
+    "interest": "A00300",  # Taxable interest
+    "dividends": "A00600",  # Ordinary dividends
+    "business_income": "A00900",  # Business or profession net income (less loss)
+    "capital_gains": "A01000",  # Net capital gain (less loss)
+    "ira_distributions": "A01400",  # Taxable individual retirement arrangements ...
+    "pensions": "A01700",  # Taxable pensions and annuities
+    "social_security": "A02500",  # Taxable social security benefits
+    "unemployment": "A02300",  # Unemployment compensation
+    "partnership_income": "A26270",  # Partnership/S-corp net income (less loss)
+    "itemized_deductions": "A04470",  # Total itemized deductions
+    "state_local_income_tax": "A18425",  # State and local income taxes
+    "real_estate_tax": "A18500",  # Real estate taxes
+    "mortgage_interest": "A19300",  # Home mortgage interest paid
+    "charitable_contributions": "A19700",  # Total charitable contributions
+    "taxable_income": "A04800",  # Taxable income
+    "income_tax": "A06500",  # Income tax after credits
+    "total_tax": "A10300",  # Total tax liability
+    "earned_income_credit": "A59660",  # Earned income credit
+    "additional_child_tax_credit": "A11070",  # Additional child tax credit
+    "refunds": "A11902",  # Overpayments refunded
+}
+ITEM_COLUMNS = ["A00100"] + [
+    letter + column[1:]
+    for column in COLUMNS.values()
+    if column != "A00100"
+    for letter in "NA"
+]
 
 
 def income_file(year):
@@ -156,6 +189,12 @@ def test_addresses():
     }
     assert constants.migration_url(2024, True).endswith("/stateinflow2324.csv")
     assert constants.migration_url(2012, False).endswith("/stateoutflow1112.csv")
+
+
+def test_each_item_reads_its_own_column():
+    assert {name: item.amount for name, item in ITEMS.items()} == COLUMNS
+    counts = {name: item.returns for name, item in ITEMS.items()}
+    assert counts == {n: f"N{c[1:]}" for n, c in COLUMNS.items()} | {"agi": "N1"}
 
 
 def test_default_is_the_nation_in_the_latest_year():

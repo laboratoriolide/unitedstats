@@ -39,6 +39,33 @@ GUIDE = {
     ("VA", "moved_within_state"): (195148, 340886, 14509627),
     ("VA", "stayed"): (3121183, 6304124, 344964932),
 }
+# What the Excel table prints over the amount of each item, read 2026-12-25. Notes
+# such as [13] follow some of them.
+LABELS = {
+    "agi": "Adjusted gross income (AGI)",
+    "total_income": "Total income",
+    "wages": "Salaries and wages in AGI",
+    "interest": "Taxable interest",
+    "dividends": "Ordinary dividends",
+    "business_income": "Business or profession net income (less loss)",
+    "capital_gains": "Net capital gain (less loss)",
+    "ira_distributions": "Taxable individual retirement arrangements distributions",
+    "pensions": "Taxable pensions and annuities",
+    "social_security": "Taxable social security benefits",
+    "unemployment": "Unemployment compensation",
+    "partnership_income": "Partnership/S-corp net income (less loss)",
+    "itemized_deductions": "Total itemized deductions",
+    "state_local_income_tax": "State and local income taxes",
+    "real_estate_tax": "Real estate taxes",
+    "mortgage_interest": "Home mortgage interest paid",
+    "charitable_contributions": "Total charitable contributions",
+    "taxable_income": "Taxable income",
+    "income_tax": "Income tax after credits",
+    "total_tax": "Total tax liability",
+    "earned_income_credit": "Earned income credit",
+    "additional_child_tax_credit": "Additional child tax credit",
+    "refunds": "Overpayments refunded",
+}
 CASES = [
     (
         "irs_get_state_income",
@@ -122,9 +149,13 @@ async def income_labels() -> None:
             labels.setdefault(round(value), []).append(f"{section} / {label}")
     result = await tools.irs_get_state_income(years=[2023], items=list(ITEMS))
     for row in result.rows:
-        found = labels.get(row.amount)
+        found = labels.get(row.amount, [])
         print(f"{row.item} {row.amount}: {found} | ours: {result.items[row.item]}")
-        expect(f"{row.item} is not in the Excel table", bool(found))
+        label = LABELS[row.item]
+        expect(
+            f"{row.item} is not the amount under {label!r} in the Excel table",
+            any(text.startswith(label) for text in found),
+        )
 
 
 async def migration_files() -> None:

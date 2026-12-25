@@ -212,7 +212,7 @@ def script_rows(result, url, folder):
         timeout=60,
     )
     assert done.returncode == 0, done.stderr
-    assert (folder / "data/raw/treasury.json").exists()
+    assert (folder / f"data/raw/{result.tool}/treasury.json").exists()
     with open(folder / "out.csv") as file:
         return list(csv.DictReader(file))
 

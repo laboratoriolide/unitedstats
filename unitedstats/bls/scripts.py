@@ -13,6 +13,7 @@ from typing import Any
 from pydantic import ConfigDict, validate_call
 
 from unitedstats.bls import constants
+from unitedstats.bls.catalogue import describe
 from unitedstats.bls.client import resolve_request
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
@@ -156,6 +157,24 @@ def _r_body(body: dict[str, Any]) -> str:
     )
 
 
+def _meaning(series_id: str) -> str:
+    known = describe(series_id)
+    if known is None:
+        return (
+            f"Units of {series_id}: this server does not know them. See its BLS page."
+        )
+    # None is for yearly wages, where it does not apply.
+    adjusted = {
+        True: ", seasonally adjusted",
+        False: ", not seasonally adjusted",
+        None: "",
+    }
+    return (
+        f"Units of {series_id}, {known.title}: {known.units}"
+        f"{adjusted[known.seasonally_adjusted]}."
+    )
+
+
 def _scripts(
     tool: str, ids: list[str], start: int, end: int, *, latest: bool
 ) -> ReproductionCode:
@@ -185,6 +204,7 @@ def _scripts(
             Script(language="r", code=r, packages=["dplyr", "httr2", "jsonlite"]),
         ],
         notes=[
+            *map(_meaning, ids),
             "BLS revises recent values, so a later run can return different figures.",
             (
                 f"Each run makes {len(bodies)} of the {constants.V1.queries_per_day} BLS "

@@ -159,6 +159,12 @@ def test_no_county_series(query):
             ["ENU5303320010"],
             {},
         ),
+        (
+            "How many federal employees work in Fairfax County, Virginia?",
+            "Payroll",
+            ["ENU5105910110"],
+            {},
+        ),
     ],
 )
 def test_plan_gives_the_county_and_not_the_nation(question, topic, series, years):

@@ -2,21 +2,14 @@
 
 import asyncio
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import NamedTuple
 from zipfile import BadZipFile
 
-import httpx
-
 from unitedstats.census import constants
 from unitedstats.core import cache
-from unitedstats.core.errors import (
-    NotFound,
-    NotPublic,
-    UpstreamError,
-    UpstreamUnavailable,
-)
-from unitedstats.core.http import USER_AGENT, get_file
+from unitedstats.core.errors import UpstreamError
+from unitedstats.core.http import PastEnd, get_file, get_lines
 from unitedstats.core.models import Provenance
 
 
@@ -47,53 +40,21 @@ class Loaded[T](NamedTuple):
 async def load[T](
     url: str,
     parse: Callable[[bytes], T],
-    past_end: Callable[[bytes], bool] | None = None,
+    past_end: PastEnd | None = None,
+    keep_seconds: float = constants.CACHE_SECONDS,
 ) -> Loaded[T]:
     """The parsed file. With `past_end`, reading stops at the first line it accepts."""
-    hit: Loaded[T] | None = cache.get(url)
-    if hit is not None:
-        return hit._replace(cached=True)
-    if past_end is None:
-        content, retrieved_at, last_modified = await get_file(url)
-    else:
-        content = await _first_lines(url, past_end)
-        retrieved_at, last_modified = datetime.now(UTC), None
-    try:
-        # In a thread, so a large file does not hold up other callers.
-        value = await asyncio.to_thread(parse, content)
-    except (BadZipFile, LookupError, OSError, TypeError, ValueError) as exc:
-        raise UpstreamError(f"{url} is not laid out as expected: {exc}") from exc
-    loaded = Loaded(value, url, retrieved_at, last_modified)
-    cache.put(url, loaded, constants.CACHE_SECONDS)
-    return loaded
 
+    async def read() -> Loaded[T]:
+        content, retrieved_at, last_modified = await (
+            get_lines(url, past_end) if past_end else get_file(url)
+        )
+        try:
+            # In a thread, so a large file does not hold up other callers.
+            value = await asyncio.to_thread(parse, content)
+        except (BadZipFile, LookupError, OSError, TypeError, ValueError) as exc:
+            raise UpstreamError(f"{url} is not laid out as expected: {exc}") from exc
+        return Loaded(value, url, retrieved_at, last_modified)
 
-async def _first_lines(url: str, past_end: Callable[[bytes], bool]) -> bytes:
-    kept: list[bytes] = []
-    rest = b""
-    try:
-        async with (
-            httpx.AsyncClient(
-                timeout=60.0, headers={"User-Agent": USER_AGENT}
-            ) as client,
-            client.stream("GET", url) as response,
-        ):
-            if response.status_code == 404:
-                raise NotFound(f"{url} does not exist (HTTP 404).")
-            if response.status_code == 401:
-                raise NotPublic(f"{url} is not open to the public (HTTP 401).")
-            if response.status_code != 200:
-                raise UpstreamUnavailable(
-                    f"{url} answered HTTP {response.status_code}."
-                )
-            async for chunk in response.aiter_bytes():
-                *lines, rest = (rest + chunk).split(b"\n")
-                for line in lines:
-                    if past_end(line):
-                        return b"\n".join(kept)
-                    kept.append(line)
-    except httpx.TransportError as exc:
-        raise UpstreamUnavailable(f"Could not reach {url}: {exc}") from exc
-    if rest and not past_end(rest):
-        kept.append(rest)
-    return b"\n".join(kept)
+    loaded, cached = await cache.load(url, read, keep_seconds)
+    return loaded._replace(cached=cached)

@@ -1600,6 +1600,27 @@ TOPICS = (
                 "so instead of estimating them."
             ),
         ),
+        asks=said(wording.PRICES_ROSE),
+    ),
+    Topic(
+        "Rents over time",
+        (),
+        (
+            _series(
+                "The consumer price index for rent, adjusted (CUSR0000SEHA) and not "
+                "adjusted (CUUR0000SEHA) for season",
+                "CUSR0000SEHA",
+                "CUUR0000SEHA",
+            ),
+        ),
+        (
+            (
+                "It is an index of what tenants pay, old and new leases together, so it "
+                "moves later than the rents of new leases. It has no dollars: compute "
+                "the percent change, and say it is computed."
+            ),
+        ),
+        asks=said(wording.RENTS_ROSE),
     ),
     Topic(
         "Producer prices",
@@ -1661,6 +1682,7 @@ TOPICS = (
                 "year. Do not repeat a figure from an earlier release as if it stood."
             ),
         ),
+        asks=said(wording.FACTORIES_MADE),
     ),
     Topic(
         "Consumer credit",
@@ -2005,6 +2027,8 @@ TOPICS = (
             "Goods only, in current dollars, not seasonally adjusted.",
         ),
         _trade,
+        asks=wording.trade_with_a_country,
+        unless=wording.IMPORT_DUTIES,
     ),
     Topic(
         "Household income",
@@ -2057,6 +2081,7 @@ TOPICS = (
             ),
         ),
         _poverty,
+        asks=said(wording.WHO_IS_POOR),
     ),
     Topic(
         "Health insurance",
@@ -2181,7 +2206,8 @@ TOPICS = (
         asks=said(
             f"{wording.GAINED_PEOPLE}|{wording.CROSSED_THE_BORDER}|{wording.BORN_ABROAD}"
         ),
-        unless=f"{wording.HOW_LONG_WE_LIVE}|{wording.DIED_IN_TRAFFIC}",
+        unless=f"{wording.HOW_LONG_WE_LIVE}|{wording.DIED_IN_TRAFFIC}"
+        f"|{wording.STOPPED_AT_THE_BORDER}",
     ),
     Topic(
         "Moves between states, from tax returns",
@@ -2249,6 +2275,7 @@ TOPICS = (
             ),
         ),
         _debt,
+        asks=said(wording.WE_OWE),
     ),
     Topic(
         "Federal budget: receipts, spending and the deficit",
@@ -2409,6 +2436,7 @@ TOPICS = (
                 "in one change."
             ),
         ),
+        asks=said(wording.SHOPPERS_SPENT),
     ),
     Topic(
         "Home building: permits, starts and completions",
@@ -2452,6 +2480,7 @@ TOPICS = (
                 "sampling error, so give it with them."
             ),
         ),
+        asks=said(wording.HOMES_STARTED),
     ),
     Topic(
         "Construction spending",
@@ -2616,6 +2645,7 @@ TOPICS = (
             ),
         ),
         _encounters,
+        asks=said(wording.STOPPED_AT_THE_BORDER),
     ),
     Topic(
         "Disasters and federal disaster aid",
@@ -2680,6 +2710,7 @@ TOPICS = (
             "The loss is an estimate of what the insurance fund lost, not depositors.",
         ),
         _bank_failures,
+        asks=said(wording.BANKS_FAILED),
     ),
     Topic(
         "Banks: number, size and profits",
@@ -2725,6 +2756,7 @@ TOPICS = (
             ),
         ),
         _bank_deposits,
+        asks=said(wording.BRANCHES_CLOSED),
     ),
     Topic(
         "Food prices",
@@ -2926,7 +2958,7 @@ TOPICS = (
         _documentation,
     ),
     Topic(
-        "Education and rent",
+        "Education, rent and age",
         (),
         (),
         (
@@ -3013,6 +3045,12 @@ NOT_COVERED = (
         "Bureau of Economic Analysis",
         "https://www.bea.gov/",
         asks=said(wording.THE_ECONOMY_GREW),
+    ),
+    Gap(
+        "Recessions: when they start and end",
+        ("recession",),
+        "National Bureau of Economic Research, which is not a government agency",
+        "https://www.nber.org/research/business-cycle-dating",
     ),
     Gap(
         "Personal income and price levels by state",

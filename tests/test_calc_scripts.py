@@ -28,6 +28,7 @@ from unitedstats.answer_check.tools import check_answer
 from unitedstats.bls import client as bls
 from unitedstats.bls.constants import V1
 from unitedstats.calc.adjust import calc_per_person, calc_real_values
+from unitedstats.calc.scripts import windows
 from unitedstats.calc.survey import calc_acs_total
 from unitedstats.census import population
 from unitedstats.core.errors import InvalidInput
@@ -449,3 +450,9 @@ def test_the_published_figure_is_not_the_real_one():
     published = asyncio.run(calc_real_values(**EARNINGS.arguments)).figures[0].published
     found = check(EARNINGS, str(published), "2025-11")
     assert "before the calculation" in found.problems[0].problem
+
+
+def test_the_fewest_requests_cover_the_years():
+    # A request without a key may span ten years.
+    assert windows({1994, 1995, 2025, 2026}, 10) == [(1994, 1995), (2025, 2026)]
+    assert windows({2016, 2017, 2026}, 10) == [(2016, 2017), (2026, 2026)]

@@ -200,6 +200,39 @@ def test_a_full_server_refuses_then_recovers(monkeypatch):
     assert [r.status_code for r in asyncio.run(run())] == [200, 503, 200]
 
 
+def test_one_caller_cannot_hold_every_slot():
+    async def run(most):
+        release = asyncio.Event()
+
+        async def slow(scope, receive, send):
+            await release.wait()
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b""})
+
+        settings = Settings(max_concurrent=4, max_per_caller=most)
+        app = limits.LimitsMiddleware(slow, settings, "/mcp")
+
+        def client(address):
+            return httpx.AsyncClient(
+                transport=httpx.ASGITransport(app, client=(address, 1)),
+                base_url="http://stats.example",
+            )
+
+        async with client("203.0.113.5") as greedy, client("203.0.113.6") as other:
+            calls = [asyncio.create_task(greedy.post("/mcp")) for _ in range(3)]
+            await asyncio.sleep(0.01)
+            calls.append(asyncio.create_task(other.post("/mcp")))
+            await asyncio.sleep(0.01)
+            release.set()
+            answers = await asyncio.gather(*calls)
+            # A caller whose requests are done may call again, and is forgotten.
+            answers.append(await greedy.post("/mcp"))
+            return [a.status_code for a in answers], app.running
+
+    assert asyncio.run(run(2)) == ([200, 200, 429, 200, 200], {})
+    assert asyncio.run(run(0)) == ([200] * 5, {})
+
+
 def test_a_stuck_request_loses_its_slot(monkeypatch):
     monkeypatch.setattr(limits, "MARGIN_SECONDS", 0.05)
 
@@ -271,6 +304,7 @@ def test_settings_from_the_environment():
             "UNITEDSTATS_AUTH_TOKEN": "secret",
             "UNITEDSTATS_REQUIRE_AUTH": "1",
             "UNITEDSTATS_RATE_LIMIT": "0",
+            "UNITEDSTATS_MAX_PER_CALLER": "0",
             "UNITEDSTATS_PROXY_HOPS": "1",
             "UNITEDSTATS_ALLOWED_ORIGINS": "https://a.example/, https://b.example",
         }
@@ -281,6 +315,7 @@ def test_settings_from_the_environment():
         port=9000,
         auth_token="secret",
         rate_limit=0,
+        max_per_caller=0,
         proxy_hops=1,
         allowed_origins=("https://a.example", "https://b.example"),
     )

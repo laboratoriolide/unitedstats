@@ -103,6 +103,7 @@ def _code(
     )
 
 
+THOUSANDS = f"Units: {constants.THOUSANDS}."
 NEWER = "A later run can return other figures: FDIC adds periods and corrects some."
 
 
@@ -169,7 +170,11 @@ def financials_scripts(
         request,
         python,
         r,
-        ["The rows are in the order of the certificate numbers."],
+        [
+            f"Units: {banks.FINANCIALS_UNITS}.",
+            *banks.FINANCIALS_WARNINGS,
+            "The rows are in the order of the certificate numbers.",
+        ],
     )
 
 
@@ -224,7 +229,8 @@ def industry_scripts(
         count = industry.DEFAULT_PERIODS[frequency]
         python += f".head({count})"
         r += f" |> head({count})"
-    return _code("fdic_get_industry", title, request, python, r, [])
+    notes = [THOUSANDS, *industry.industry_warnings(frequency, state)]
+    return _code("fdic_get_industry", title, request, python, r, notes)
 
 
 FAILURES = {
@@ -263,10 +269,12 @@ def failures_scripts(
         python + FAILURES_PY,
         r + FAILURES_R,
         [
+            THOUSANDS,
+            *industry.FAILURES_WARNINGS,
             (
                 "The scripts keep every bank of the period: `limit` does not apply. "
                 "Count the rows by year for the tool's yearly counts."
-            )
+            ),
         ],
     )
 
@@ -332,5 +340,9 @@ def deposits_scripts(
         request,
         python,
         r,
-        ["The scripts keep every bank: `limit` does not apply."],
+        [
+            f"Units: {industry.DEPOSITS_UNITS}.",
+            *industry.DEPOSITS_WARNINGS,
+            "The scripts keep every bank: `limit` does not apply.",
+        ],
     )

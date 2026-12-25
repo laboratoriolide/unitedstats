@@ -17,7 +17,7 @@ from dhs_files import CLOSED, ENCOUNTERS, FILES, FOLDER, HEADER, PAGES, RESIDENT
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
 from unitedstats.core.http import Download
-from unitedstats.dhs import countries, encounters, tools, yearbook
+from unitedstats.dhs import constants, countries, encounters, tools, yearbook
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -59,6 +59,17 @@ def test_green_cards_by_country():
     assert len(result.countries[0].values) == 10
     assert "Table 3" in result.citation and "nearest 10" in result.note
     assert not result.provenance.cached
+
+
+def test_each_measure_reads_its_own_table():
+    # Titles of the 2024 pages: "Table 3. Persons Obtaining Lawful Permanent Resident
+    # Status by Region and Country of Birth", "Table 22. Persons Naturalized by Region
+    # and Country of Birth".
+    yearbook_2024 = "https://ohss.dhs.gov/topics/immigration/yearbook/2024"
+    assert {measure: table.url for measure, table in constants.TABLES.items()} == {
+        "permanent_residents": f"{yearbook_2024}/table3",
+        "naturalizations": f"{yearbook_2024}/table22",
+    }
 
 
 def test_without_countries_gives_the_total_and_the_largest():

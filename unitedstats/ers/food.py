@@ -35,6 +35,12 @@ MEANING = (
 )
 
 
+FORECASTS = (
+    "Forecasts are ERS's, not published prices. Give the interval with the midpoint, and "
+    "say so when the interval includes zero."
+)
+
+
 class Row(NamedTuple):
     item: str
     part_of: str | None
@@ -241,10 +247,7 @@ async def get_prices(
         ]
         prices.append(price)
     if any(price.forecasts for price in prices):
-        warnings.append(
-            "Forecasts are ERS's, not published prices. Give the interval with the "
-            "midpoint, and say so when the interval includes zero."
-        )
+        warnings.append(FORECASTS)
     without = [price.item for price in prices if not price.forecasts]
     if without:
         warnings.append(f"ERS publishes no forecast for {', '.join(without)}.")

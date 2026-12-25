@@ -32,7 +32,7 @@ async def cdc_get_birth_rates(
     """
     return await rates.get_rates(
         rates.resolve_births(topics, races, span, start, end),
-        [rates.span_warning(span)],
+        rates.birth_warnings(span),
     )
 
 
@@ -52,11 +52,9 @@ async def cdc_get_death_rates(
     Keywords: mortality, cause of death, heart disease, cancer, stroke, diabetes,
     COVID-19, drug overdose, opioids, suicide, homicide, firearm, gun deaths.
     """
-    warnings = [rates.span_warning(span), rates.AGE_ADJUSTED]
-    if causes and len(causes) > 1:
-        warnings.append(rates.OVERLAP)
     return await rates.get_rates(
-        rates.resolve_deaths(causes, races, span, start, end), warnings
+        rates.resolve_deaths(causes, races, span, start, end),
+        rates.death_warnings(causes, span),
     )
 
 
@@ -76,10 +74,7 @@ async def cdc_get_infant_maternal_mortality(
     """
     return await rates.get_rates(
         rates.resolve_infant_maternal(kind, start, end),
-        [
-            rates.TWELVE_MONTHS,
-            "The units differ between rows: per 1,000 or per 100,000 live births.",
-        ],
+        rates.INFANT_MATERNAL_WARNINGS,
     )
 
 

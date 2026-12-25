@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pydantic import ConfigDict, validate_call
 
 from unitedstats.core.errors import InvalidInput
-from unitedstats.ers import constants
+from unitedstats.ers import constants, security
 from unitedstats.ers.constants import (
     ANNUAL_FILES,
     DEFAULT_YEARS,
@@ -27,6 +27,7 @@ from unitedstats.ers.constants import (
 )
 from unitedstats.ers.farm import resolve_series
 from unitedstats.ers.files import check_years, place_name, resolve_places
+from unitedstats.ers.food import FORECASTS, MEANING
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
 PYTHON_START = """\
@@ -371,7 +372,7 @@ def _write(
     bodies: tuple[str, str],
     python_imports: str,
     r_packages: list[str],
-    notes: list[str] | None = None,
+    notes: list[str],
 ) -> ReproductionCode:
     """`settings` gives each value its Python name and its R name."""
     header = (
@@ -413,9 +414,9 @@ def _write(
             ),
         ],
         notes=[
-            constants.LICENCE,
+            *notes,
             "ERS replaces the files, so a later run can give revised figures.",
-            *(notes or []),
+            constants.LICENCE,
         ],
     )
 
@@ -454,7 +455,7 @@ def prices_scripts(
         (PYTHON_CHOOSE + PYTHON_PRICES, R_CHOOSE + R_PRICES),
         CSV_IMPORTS,
         ["dplyr", "httr2"],
-        [YEARS_NOTE],
+        ["Units: percent.", MEANING, FORECASTS, YEARS_NOTE],
     )
 
 
@@ -475,11 +476,12 @@ def forecasts_scripts(
         CSV_IMPORTS,
         ["dplyr", "httr2"],
         [
+            "Units: percent change in the average price of the year.",
             (
                 "Forecasts dated before "
                 f"{constants.FORECASTS_AS_PUBLISHED_SINCE} are what today's method would "
                 "have given, not what ERS published then."
-            )
+            ),
         ],
     )
 
@@ -510,8 +512,10 @@ def farm_scripts(
         CSV_IMPORTS.replace("request\n", "request\nimport zipfile\n"),
         ["dplyr", "httr2"],
         [
+            "Units: each row has its own in the column `unit`.",
+            "Dollars of each year, not adjusted for inflation.",
             "Years after the last one with state figures are ERS forecasts.",
-            "The scripts keep dollars of each year. A comment says how to adjust them.",
+            "A comment at the end says how to adjust them for inflation.",
         ],
     )
 
@@ -543,9 +547,13 @@ def security_scripts(
         CSV_IMPORTS.replace("as pl", "as pl\nfrom openpyxl import load_workbook"),
         ["dplyr", "httr2", "readxl"],
         [
+            "Units: percent of households, and thousands of households or people.",
+            security.DEFINITION,
+            security.ENDED,
+            *(security.STATE_WARNINGS if by_state else [security.NO_MARGINS]),
             (
                 "The scripts keep every year and group. Children are in the sheet "
                 "'Child food security trends'."
-            )
+            ),
         ],
     )

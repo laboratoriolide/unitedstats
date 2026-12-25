@@ -58,6 +58,18 @@ def test_adjusted_and_unadjusted_are_two_series():
     assert "not seasonally adjusted" in raw.citation
 
 
+def test_the_old_file_goes_when_census_publishes(monkeypatch):
+    class HourBefore(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 23, 12, 35, tzinfo=UTC)
+
+    monkeypatch.setattr(cache, "datetime", HourBefore)
+    monkeypatch.setattr(cache.time, "monotonic", lambda: 0.0)
+    asyncio.run(indicators.load("MARTS"))
+    assert cache._store[indicators.URL + "MARTS"].expires == 60 * 60
+
+
 def test_titles_units_and_errors():
     def about(name):
         [series] = get([name], 2025, 2026).series
