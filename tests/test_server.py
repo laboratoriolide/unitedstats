@@ -27,6 +27,8 @@ def test_three_entry_tools():
 @pytest.mark.parametrize(
     "query, expected",
     [
+        ("definition of a household", "us_search_docs"),
+        ("methodology documentation", "us_search_docs"),
         ("inflation", "bls_get_series"),
         ("current jobless rate", "bls_get_latest"),
         ("find a series id", "bls_search_series"),
@@ -74,6 +76,9 @@ def test_three_entry_tools():
         ("adjusted gross income", "irs_get_state_income"),
         ("income of people leaving California", "irs_get_state_migration"),
         ("where do people moving to Texas come from", "irs_get_migration_flows"),
+        ("rainfall in Texas", "noaa_get_climate"),
+        ("warmest year on record", "noaa_get_climate"),
+        ("hottest states", "noaa_rank_places"),
         ("biggest banks", "fdic_search_banks"),
         ("uninsured deposits of a bank", "fdic_get_bank_financials"),
         ("how many banks are there", "fdic_get_industry"),

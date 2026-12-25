@@ -5,6 +5,7 @@ The 5-year files reach 200 MB because they go down to neighbourhoods. The nation
 regions, states and counties come first in them, so reading stops after the counties.
 """
 
+import asyncio
 import re
 from datetime import UTC, datetime
 from itertools import pairwise
@@ -23,6 +24,7 @@ from unitedstats.core.errors import InvalidInput, NotFound, NotPublic
 
 MAX_OBSERVATIONS = 600
 MAX_MATCHES = 20
+MAX_WORDS = 40
 VARIABLE = re.compile(r"([BC]\d{5}[A-I]?(?:PR)?)(?:_[EM]?(\d{3})[EM]?)?")
 GEO_ID = re.compile(r"\d{3}[0-9A-Z]{4}US[0-9A-Z]*")
 GROUP = re.compile(r"all (states|counties|metro areas|places)(?: in (.+))?")
@@ -182,16 +184,10 @@ def _stem(word: str) -> str:
     return word[:-1] if len(word) > 3 and word.endswith("s") else word
 
 
-async def search(query: str, dataset: Dataset, year: int | None) -> AcsSearchResult:
-    words = {_stem(w) for w in re.findall(r"[a-z0-9]+", query.lower())}
-    if not words:
-        raise InvalidInput("Give a few words to search for.")
-    if year is not None:
-        _check_year(year)
-    year = year or await latest_year(dataset)
-    loaded = await _lines(dataset, year)
+def _score(tables: dict[str, list[Line]], words: set[str]) -> list[tuple[int, Line]]:
+    """The lines that hold any of the words, best first, with how many they hold."""
     scored = []
-    for lines in loaded.value.values():
+    for lines in tables.values():
         for line in lines:
             text = {
                 _stem(w)
@@ -209,12 +205,29 @@ async def search(query: str, dataset: Dataset, year: int | None) -> AcsSearchRes
                 # Among equal matches, the line that says little else is the closest.
                 scored.append((-found, len(text), line.variable, line))
     scored.sort()
-    best = [entry for entry in scored if entry[0] == scored[0][0]]
+    return [(-found, line) for found, _, _, line in scored]
+
+
+async def search(query: str, dataset: Dataset, year: int | None) -> AcsSearchResult:
+    words = {_stem(w) for w in re.findall(r"[a-z0-9]+", query.lower())}
+    if not words:
+        raise InvalidInput("Give a few words to search for.")
+    if len(words) > MAX_WORDS:
+        raise InvalidInput(
+            f"Search for at most {MAX_WORDS} different words, such as 'median "
+            "household income'."
+        )
+    if year is not None:
+        _check_year(year)
+    year = year or await latest_year(dataset)
+    loaded = await _lines(dataset, year)
+    # Every line of every table is read, so do it where it holds up nobody else.
+    scored = await asyncio.to_thread(_score, loaded.value, words)
     return AcsSearchResult(
         dataset=dataset,
         year=year,
-        matches=[AcsLine(**entry[3]._asdict()) for entry in scored[:MAX_MATCHES]],
-        total_matches=len(best),
+        matches=[AcsLine(**line._asdict()) for _, line in scored[:MAX_MATCHES]],
+        total_matches=sum(found == scored[0][0] for found, _ in scored),
         provenance=loaded.provenance("census-acs-table-shells"),
     )
 
@@ -254,7 +267,12 @@ def read_geographies(geographies: list[str]) -> Selection:
             selection.names.append(text)
     if not any(selection):
         raise InvalidInput("Give at least one geography.")
-    return selection
+    # A group repeated many times would be listed as many times.
+    return Selection(
+        list(dict.fromkeys(selection.geo_ids)),
+        list(dict.fromkeys(selection.names)),
+        list(dict.fromkeys(selection.groups)),
+    )
 
 
 def in_group(geo_id: str, level: str, state: str) -> bool:

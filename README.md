@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), and federal contracts, grants and other awards from USAspending.gov. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, and temperature and precipitation from NOAA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -64,8 +64,12 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `irs_get_state_income` | Returns income, federal income tax and other lines of tax returns by state and size of income |
 | `irs_get_state_migration` | Returns the taxpayers, and their income, that moved into and out of each state |
 | `irs_get_migration_flows` | Returns where those moving to a state came from and where those leaving went |
+| `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
+| `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
+| `us_search_docs` | Finds how an agency defines or measures something, in its own words, with a citation |
+| `us_read_doc` | Returns the full text of a section that `us_search_docs` found |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
 | `export_excel` | Puts the result of a data tool in an Excel workbook, with a sheet for its sources |
 
@@ -319,6 +323,21 @@ The tools read the files of the IRS's Statistics of Income, which need no key. T
 
 UnitedStats is not affiliated with or endorsed by the IRS, and does not give tax advice.
 
+## NOAA climate
+
+The tools read the monthly files of the [U.S. Climate Divisional Database](https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc:C00005/html) (NClimDiv), which are in the public domain and need no key. NOAA replaces them once a month and revises the two newest years.
+
+| Places | From | Normal |
+|---|---|---|
+| The 48 contiguous states together, each state, nine climate regions, counties and the District of Columbia | 1895 | 1901-2000 |
+| Alaska and its boroughs | 1925 | 1925-2000 |
+| Hawaii and its counties | 1991 | 1991-2020 |
+
+- NOAA publishes the months. UnitedStats adds them up into seasons and years, and computes normals, departures and ranks. The live check compares them with NOAA's own report.
+- A county file has 40 MB, so the first question about counties takes some seconds. Results are cached for six hours.
+- County names come from Census's list for 2020, with the eight former counties of Connecticut, because NOAA uses those.
+- Cities, stations, daily weather, snowfall and drought are not covered.
+
 ## Past versions of figures
 
 Agencies replace old figures when they revise them. The `Archive` workflow downloads the files listed in `unitedstats/archive/files.py` twice a day and keeps a dated copy of each one that changed. The copies are attached to one GitHub release per year (`archive-2026`), and the index is `index.json` on the `archive` branch. The server reads both with no account.
@@ -329,6 +348,23 @@ Agencies replace old figures when they revise them. The `Archive` workflow downl
 
 To keep copies in your own folder, run `uv run python -m unitedstats.archive.collect FOLDER` and set `UNITEDSTATS_ARCHIVE_DIR` to that folder.
 
+## Definitions and methods
+
+`us_search_docs` searches the text of these documents. The `Documents` workflow reads them every Monday and keeps the text in `library.json.gz` on the `docs` branch, where the server finds it with no account.
+
+| Agency | Documents |
+|---|---|
+| Census Bureau | ACS subject definitions and accuracy of the data, CPS subject definitions, population estimates methods, foreign trade definitions |
+| Bureau of Economic Analysis | Glossary, and the 14 chapters of the NIPA Handbook on the national accounts |
+| Federal Reserve Board | Methods of industrial production (G.17) and consumer credit (G.19) |
+| FHFA | House price index questions and answers |
+
+- BLS refuses cloud machines on its website, so its Handbook of Methods is not copied. The search names the chapter to open.
+- Each document is listed in `unitedstats/docs/documents.py`. Three Census addresses have the year in them. Update the ACS ones each September and the population one each December.
+- If a document fails, the workflow run fails and the text of the last run stays.
+
+To build the library yourself, run `uv run python -m unitedstats.docs.collect library.json.gz` and set `UNITEDSTATS_DOCS_FILE` to that file.
+
 ## Adding an agency
 
 Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks, `schemas.py` defines the results, `tools.py` holds the tools and `scripts.py` writes the code for `reproduce_code`. Then:
@@ -338,7 +374,8 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 3. Write a reader that returns its series in the shape `Reading` in `unitedstats/answer_check/schemas.py`, as `unitedstats/frb/checks.py` does, and add it to `READERS` in `unitedstats/answer_check/tools.py`. Say how its series are written in `SERIES_IDS`, and add one of each kind to `scripts/live_check_answers.py`. Until then `check_answer` lists the agency's figures as not checked.
 4. Add its topics to `unitedstats/planner/topics.py` and remove them from `NOT_COVERED` there.
 5. If it publishes files that get revised, describe them in an `archive.py` like `unitedstats/bls/archive.py` and add them to `unitedstats/archive/files.py`.
-6. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
+6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
+7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
 
 Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
 
