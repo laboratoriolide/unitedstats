@@ -9,7 +9,7 @@ import ipaddress
 import logging
 import math
 import time
-from collections import deque
+from collections import Counter, deque
 
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
@@ -131,6 +131,8 @@ class LimitsMiddleware:
         self.path = path
         self.rate = RateLimit(settings.rate_limit)
         self.slots = asyncio.Semaphore(settings.max_concurrent)
+        # Requests of each caller that run or wait for a slot.
+        self.running: Counter[str] = Counter()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["path"].rstrip("/") != self.path:
@@ -143,7 +145,8 @@ class LimitsMiddleware:
             await response(scope, receive, send)
 
         # Before the token check, so that guessing tokens is limited too.
-        wait = self.rate.wait(caller(scope, self.settings.proxy_hops))
+        who = caller(scope, self.settings.proxy_hops)
+        wait = self.rate.wait(who)
         if wait:
             await refuse(429, "Too many requests; try later.", retry_after=str(wait))
             return
@@ -161,16 +164,27 @@ class LimitsMiddleware:
         except TimeoutError:
             await refuse(408, "The request did not arrive in time.", connection="close")
             return
-        try:
-            async with asyncio.timeout(QUEUE_SECONDS):
-                await self.slots.acquire()
-        except TimeoutError:
-            await refuse(503, "The server is busy; try again.", retry_after="5")
+        most = self.settings.max_per_caller
+        if most and self.running[who] >= most:
+            error = f"At most {most} requests at a time; wait for one to finish."
+            await refuse(429, error, retry_after="5")
             return
+        self.running[who] += 1
         try:
-            await self._run(scope, _replay(body, receive), send)
+            try:
+                async with asyncio.timeout(QUEUE_SECONDS):
+                    await self.slots.acquire()
+            except TimeoutError:
+                await refuse(503, "The server is busy; try again.", retry_after="5")
+                return
+            try:
+                await self._run(scope, _replay(body, receive), send)
+            finally:
+                self.slots.release()
         finally:
-            self.slots.release()
+            self.running[who] -= 1
+            if not self.running[who]:
+                del self.running[who]
 
     def _authorized(self, scope: Scope) -> bool:
         if not self.settings.auth_token:

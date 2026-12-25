@@ -259,6 +259,51 @@ def _warnings(
     return warnings
 
 
+def spending_warnings(
+    request: Request,
+    agency: str | None,
+    state: str | None,
+    country: str | None,
+    location: Location,
+) -> list[str]:
+    """What the arguments alone tell about the figures. The scripts give it too."""
+    period = request.body["filters"]["time_period"][0]
+    first = int(period["start_date"][:4]) + 1
+    last = fiscal_year(date.fromisoformat(period["end_date"]))
+    located = state is not None or country is not None
+    warnings = _warnings(first, last, agency, location if located else None, True)
+    return [*warnings, MEDICARE] if state is not None else warnings
+
+
+def rank_warnings(
+    by: RankBy,
+    year: int,
+    agency: str | None,
+    state: str | None,
+    country: str | None,
+    location: Location,
+    award_type: AwardType | None,
+) -> list[str]:
+    located = by != "agency" or state is not None or country is not None
+    warnings = _warnings(
+        year,
+        year,
+        agency,
+        location if located else None,
+        award_type in (None, "other"),
+    )
+    by_state = by == "state" or state is not None
+    if by_state and award_type in (None, "direct_payments"):
+        warnings.append(MEDICARE)
+    if award_type == "loans":
+        warnings.append(LOANS)
+    if by != "agency":
+        warnings.append(
+            f"Awards without a {by} on record are not in the ranking or its total."
+        )
+    return warnings
+
+
 def _period(row: dict[str, str]) -> tuple[str, date]:
     """The label of a period, and the first day after it."""
     year = int(row["fiscal_year"])
@@ -304,15 +349,8 @@ async def get_spending(
     if not rows:
         raise NotFound(f"No awards found. {request.scope}.")
     rows.reverse()
-    period = request.body["filters"]["time_period"][0]
-    first = int(period["start_date"][:4]) + 1
-    last = fiscal_year(date.fromisoformat(period["end_date"]))
-    warnings = _warnings(
-        first, last, agency, location if state or country else None, True
-    )
+    warnings = spending_warnings(request, agency, state, country, location)
     unfinished = [row.period for row in rows if not row.complete]
-    if state is not None:
-        warnings.append(MEDICARE)
     if unfinished:
         warnings.append(
             f"{', '.join(unfinished)} is not over. Do not compare it with a full period."
@@ -358,23 +396,7 @@ async def rank(
     if not named:
         raise NotFound(f"No awards found in fiscal {year}. {request.scope}.")
     named.sort(key=lambda row: (-row[0], row[1]))
-    located = by != "agency" or state is not None or country is not None
-    warnings = _warnings(
-        year,
-        year,
-        agency,
-        location if located else None,
-        award_type in (None, "other"),
-    )
-    by_state = by == "state" or state is not None
-    if by_state and award_type in (None, "direct_payments"):
-        warnings.append(MEDICARE)
-    if award_type == "loans":
-        warnings.append(LOANS)
-    if by != "agency":
-        warnings.append(
-            f"Awards without a {by} on record are not in the ranking or its total."
-        )
+    warnings = rank_warnings(by, year, agency, state, country, location, award_type)
     if unnamed:
         warnings.append(
             f"The total includes {unnamed:,.0f} dollars with no {by} given."

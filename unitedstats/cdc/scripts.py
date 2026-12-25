@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pydantic import ConfigDict, validate_call
 
 from unitedstats.cdc import counts, rates, state_rates
-from unitedstats.cdc.client import Request, Window
+from unitedstats.cdc.client import Request, Window, places
 from unitedstats.cdc.constants import BirthTopic, Cause, FinalCause, Race
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
@@ -116,6 +116,8 @@ def _code(
     request: Request,
     prepare: tuple[str, str],
     keep: tuple[str, str],
+    units: str,
+    warnings: list[str],
 ) -> ReproductionCode:
     dataset = request.dataset
     header = (
@@ -142,7 +144,7 @@ def _code(
             Script(language="python", code=code[0], packages=["polars"]),
             Script(language="r", code=code[1], packages=["dplyr", "httr2", "jsonlite"]),
         ],
-        notes=[NEWER],
+        notes=[f"Units: {units}.", *warnings, NEWER],
     )
 
 
@@ -173,10 +175,13 @@ data <- data |>
 )
 
 
-def _rates(tool: str, title: str, resolved: tuple[Request, Window]) -> ReproductionCode:
+def _rates(
+    tool: str, title: str, resolved: tuple[Request, Window], warnings: list[str]
+) -> ReproductionCode:
     request, chosen = resolved
     keep = _keep(chosen, "month", "indicator", ["topic", "indicator", "race"])
-    return _code(tool, title, request, RATES, keep)
+    units = "each row has its own in the column `unit`"
+    return _code(tool, title, request, RATES, keep, units, warnings)
 
 
 @validate_call(config=STRICT)
@@ -191,6 +196,7 @@ def birth_rate_scripts(
         "cdc_get_birth_rates",
         "U.S. birth rates, provisional",
         rates.resolve_births(topics, races, span, start, end),
+        rates.birth_warnings(span),
     )
 
 
@@ -206,6 +212,7 @@ def death_rate_scripts(
         "cdc_get_death_rates",
         "U.S. death rates, provisional",
         rates.resolve_deaths(causes, races, span, start, end),
+        rates.death_warnings(causes, span),
     )
 
 
@@ -219,6 +226,7 @@ def infant_maternal_scripts(
         "cdc_get_infant_maternal_mortality",
         f"U.S. {kind} mortality, provisional",
         rates.resolve_infant_maternal(kind, start, end),
+        rates.INFANT_MATERNAL_WARNINGS,
     )
 
 
@@ -258,6 +266,8 @@ def count_scripts(
         request,
         COUNTS,
         _keep(chosen, "month", "state", ["state"]),
+        measure,
+        counts.count_warnings(measure, places(states, counts.COUNT_PLACES)),
     )
     result.notes.append("CDC writes the states in capitals.")
     return result
@@ -308,6 +318,8 @@ def deaths_scripts(
         request,
         (DEATHS_PY.format(period=period[0]), DEATHS_R.format(period=period[1])),
         _keep(chosen, "period", "state", ["state"]),
+        "deaths",
+        [counts.LATE_REPORTS, *counts.death_warnings(request.filters["state"])],
     )
 
 
@@ -355,6 +367,8 @@ def state_rate_scripts(
         request,
         (STATE_PY.format(names=listed), STATE_R.format(names=listed)),
         _keep(chosen, "quarter", "cause", ["cause", "state"]),
+        state_rates.units(rate_type),
+        state_rates.rate_warnings(causes, rate_type, span),
     )
 
 
@@ -395,4 +409,6 @@ def leading_scripts(
         request,
         LEADING,
         _keep(chosen, "year", "state", ["state", "-deaths", "cause"]),
+        counts.LEADING_UNITS,
+        counts.LEADING_WARNINGS,
     )

@@ -147,6 +147,24 @@ def test_medicare_is_flagged_wherever_a_state_has_direct_payments():
     assert not any(warned(result, "Medicare") for result in others)
 
 
+@pytest.mark.parametrize(
+    "award_type, codes",
+    # The groups of api.usaspending.gov/api/v2/references/award_types/, where 06 and
+    # F006 are "Direct Payment for Specified Use", 10 and F007 "Direct Payment with
+    # Unrestricted Use", 07 and F003 "Direct Loan", 08 and F004 guaranteed loans.
+    [
+        ("direct_payments", {"06", "10", "F006", "F007"}),
+        ("loans", {"07", "08", "F003", "F004"}),
+        ("grants", {"02", "03", "04", "05", "F001", "F002"}),
+        ("contracts", {"A", "B", "C", "D"}),
+        ("other", {"09", "11", "-1", "F005", "F008", "F009", "F010"}),
+    ],
+)
+def test_each_award_type_asks_for_its_own_codes(calls, award_type, codes):
+    rank(by="state", award_type=award_type)
+    assert set(calls[0]["filters"]["award_type_codes"]) == codes
+
+
 def test_a_ranking_of_loans_says_what_it_measures():
     assert warned(rank(by="state", award_type="loans"), "not the amount lent")
     assert not warned(rank(by="state"), "not the amount lent")
@@ -301,7 +319,7 @@ def script_rows(result, url, folder):
         timeout=60,
     )
     assert done.returncode == 0, done.stderr
-    assert (folder / "data/raw/usaspending.json").exists()
+    assert (folder / f"data/raw/{result.tool}/usaspending.json").exists()
     with open(folder / "out.csv") as file:
         return list(csv.DictReader(file))
 

@@ -122,6 +122,7 @@ def _keep(start: str | None, end: str | None) -> tuple[str, str]:
     return python, r
 
 
+DOLLARS = "Units: U.S. dollars."
 NEWER = "A later run can return other figures: Treasury adds periods and revises some."
 FISCAL = "`period` is the fiscal year, from October to September of the year it names."
 
@@ -203,7 +204,9 @@ def debt_scripts(
     else:
         python = DEBT_PY.format(cut=".str.head(7)") + MONTH_END_PY
         r = DEBT_R.format(period="substr(record_date, 1, 7)") + MONTH_END_R
-    notes = [NEWER, FISCAL] if frequency == "fiscal_year" else [NEWER]
+    notes = [DOLLARS, *debt.debt_warnings(frequency), NEWER]
+    if frequency == "fiscal_year":
+        notes.append(FISCAL)
     return _code(
         "treasury_get_debt",
         "U.S. national debt",
@@ -291,6 +294,12 @@ def budget_scripts(
     request, start, end = budget.resolve_budget(frequency, start, end, statement)
     keep_py, keep_r = _keep(start, end)
     monthly = frequency == "month"
+    notes = [DOLLARS, budget.NOMINAL, budget.statement_warning(statement), NEWER]
+    if not monthly:
+        notes += [
+            FISCAL,
+            "The newest fiscal year may not be over: `statement` is its last month.",
+        ]
     return _code(
         "treasury_get_budget",
         "U.S. federal receipts, outlays and deficit",
@@ -301,13 +310,7 @@ def budget_scripts(
         BUDGET_R.format(lines=BUDGET_MONTH_R if monthly else BUDGET_YEAR_R)
         + "\n"
         + keep_r,
-        [NEWER]
-        if monthly
-        else [
-            NEWER,
-            FISCAL,
-            "The newest fiscal year may not be over: `statement` is its last month.",
-        ],
+        notes,
     )
 
 
@@ -378,7 +381,13 @@ def breakdown_scripts(
         budget.resolve_breakdown(months),
         python,
         r,
-        [NEWER, "`fiscal_year_to_date` adds up the months since October."],
+        [
+            DOLLARS,
+            budget.NOMINAL,
+            budget.NET_OUTLAYS,
+            NEWER,
+            "`fiscal_year_to_date` adds up the months since October.",
+        ],
     )
 
 
@@ -426,7 +435,7 @@ def rates_scripts(
         interest.resolve_rates(start, end),
         python,
         r,
-        [NEWER],
+        ["Units: percent per year.", *interest.RATE_WARNINGS, NEWER],
     )
 
 
@@ -495,6 +504,9 @@ def interest_scripts(
     keep_py, keep_r = _keep(start, end)
     monthly = frequency == "month"
     amount = "month_expense_amt" if monthly else "fytd_expense_amt"
+    notes = [DOLLARS, *interest.INTEREST_WARNINGS, NEWER]
+    if not monthly:
+        notes += [FISCAL, "The newest year may not be over."]
     return _code(
         "treasury_get_interest_expense",
         "Interest expense on the U.S. national debt",
@@ -509,5 +521,5 @@ def interest_scripts(
         )
         + "\n"
         + keep_r,
-        [NEWER] if monthly else [NEWER, FISCAL, "The newest year may not be over."],
+        notes,
     )

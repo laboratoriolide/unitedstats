@@ -6,7 +6,6 @@ are added.
 """
 
 from fastmcp import FastMCP
-from fastmcp.server.transforms.search import serialize_tools_for_output_markdown
 
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
@@ -18,6 +17,7 @@ from unitedstats.calendar import tools as calendar
 from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
 from unitedstats.core import cache
+from unitedstats.core.describe import describe_tools
 from unitedstats.core.messages import ClearErrorsMiddleware
 from unitedstats.core.search import ToolSearch
 from unitedstats.core.size import SizeLimitMiddleware
@@ -147,7 +147,7 @@ mcp.add_middleware(ClearErrorsMiddleware(names))
 mcp.add_transform(
     ToolSearch(
         always_visible=["plan_query"],
-        search_result_serializer=serialize_tools_for_output_markdown,
+        search_result_serializer=describe_tools,
     )
 )
 

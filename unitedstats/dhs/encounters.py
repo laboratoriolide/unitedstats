@@ -111,28 +111,23 @@ def parse(content: bytes) -> Counts:
 
 
 async def _files() -> tuple[list[File], datetime, bool]:
-    hit = cache.get(constants.ENCOUNTERS_PAGE)
-    if hit is not None:
-        files, when = hit
-        return files, when, True
-    page = await get_page(constants.ENCOUNTERS_PAGE)
-    files = links(page.content.decode("utf-8", "replace"))
-    cache.put(
-        constants.ENCOUNTERS_PAGE,
-        (files, page.retrieved_at),
-        constants.ENCOUNTERS_CACHE_SECONDS,
+    async def read() -> tuple[list[File], datetime]:
+        page = await get_page(constants.ENCOUNTERS_PAGE)
+        return links(page.content.decode("utf-8", "replace")), page.retrieved_at
+
+    (files, when), cached = await cache.load(
+        constants.ENCOUNTERS_PAGE, read, constants.ENCOUNTERS_CACHE_SECONDS
     )
-    return files, page.retrieved_at, False
+    return files, when, cached
 
 
 async def _counts(url: str) -> Counts:
-    hit = cache.get(url)
-    if hit is None:
-        download = await get_file(url)
+    async def read() -> Counts:
         # The file is large; keep the server free while it is read.
-        hit = await asyncio.to_thread(parse, download.content)
-        cache.put(url, hit, constants.ENCOUNTERS_CACHE_SECONDS)
-    return hit
+        return await asyncio.to_thread(parse, (await get_file(url)).content)
+
+    counts, _ = await cache.load(url, read, constants.ENCOUNTERS_CACHE_SECONDS)
+    return counts
 
 
 async def first_year() -> int:

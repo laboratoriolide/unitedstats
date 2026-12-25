@@ -29,6 +29,14 @@ RUNNER = {"python": sys.executable, "r": "Rscript"}
 # guatemalan-border-encounters-cbp, read 2026-12-24.
 GUATEMALA = {"FY2022": 233_061, "FY2023": 221_849, "FY2024": 206_971}
 GUATEMALA |= {"FY2025": 40_617, "FY2026": 18_319}
+# The titles of the pages, up to the fiscal years, read 2026-12-25.
+TITLES = {
+    "permanent_residents": "Persons Obtaining Lawful Permanent Resident Status by "
+    "Region and Country of Birth",
+    "naturalizations": "Persons Naturalized by Region and Country of Birth",
+    "classes": "Persons Obtaining Lawful Permanent Resident Status by Broad Class of "
+    "Admission and Region and Country of Birth",
+}
 problems: list[str] = []
 
 
@@ -39,14 +47,17 @@ def expect(what: str, found: object, wanted: object) -> None:
 
 
 async def tables() -> None:
-    for table in (*constants.TABLES.values(), constants.CLASS_TABLE):
+    pages = {**constants.TABLES, "classes": constants.CLASS_TABLE}
+    for measure_, table in pages.items():
         page = (await get_page(table.url)).content.decode()
         grid = yearbook.parse(page.encode())
         cells = re.findall(r"<td[^>]*>([^<]*)</td>", page)
         odd = {c for c in cells if not re.search(r"[A-Za-z]{2}|^[\d,]+$", c.strip())}
         print(f"\nTable {table.number}: {len(grid.countries)} countries, odd: {odd}")
         title = re.search(r"<title>(.*?)</title>", page, re.DOTALL)
-        print(title and unescape(title[1]).strip())
+        found = " ".join(unescape(title[1]).split()) if title else ""
+        wanted = f"Table {table.number}. {TITLES[measure_]}"
+        expect(f"title of {measure_}", found.split(":")[0], wanted)
         text = re.sub(r"<script.*?</script>|<[^>]+>", " ", page.split("</table>")[-1])
         print(" ".join(unescape(text).split())[:1500])
         for name in PARTNERS:

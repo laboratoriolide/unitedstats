@@ -36,6 +36,12 @@ CASES = [
     ),
     ("usaspending_rank_awards", {"by": "state", "agency": "DOD", "fiscal_year": 2024}),
 ]
+# Words in the API's names of the award types, for the kinds that have one in common.
+WORDS = {
+    "grants": ("grant", "cooperative agreement"),
+    "direct_payments": ("direct payment",),
+    "loans": ("loan",),
+}
 problems: list[str] = []
 
 
@@ -81,6 +87,20 @@ async def names() -> None:
             problems.append(f"{path}: update places.py with {sorted(theirs ^ ours)}")
 
 
+async def award_types() -> None:
+    groups = await get_json(REFERENCES + "award_types/", {})
+    theirs = {frozenset(group) for group in groups.values()}
+    if theirs != {frozenset(kind.codes) for kind in KINDS.values()}:
+        problems.append(f"the award types changed: {groups}")
+    names = {code: name for group in groups.values() for code, name in group.items()}
+    for kind, words in WORDS.items():
+        for code in KINDS[kind].codes:
+            name = names.get(code, "").lower()
+            print(f"{kind} {code}: {name}")
+            if not any(word in name for word in words):
+                problems.append(f"{code}, {name!r}, is not one of the {kind}")
+
+
 async def figures() -> None:
     year = {"start_year": 2025, "end_year": 2025}
     everything = (await tools.usaspending_get_awards(**year)).rows[0]
@@ -88,6 +108,11 @@ async def figures() -> None:
     expect("All awards, fiscal 2025", everything.total, 5_316_393_877_248, 0.01)
     parts = sum(getattr(everything, kind) for kind in KINDS)
     expect("  sum of the types", parts, everything.total, 1e-9)
+    # The codes that filter a ranking and the field of the yearly totals. 10% tells the
+    # kinds apart: loans are under a thousandth of direct payments.
+    for kind in WORDS:
+        ranked = await tools.usaspending_rank_awards("agency", 2025, award_type=kind)
+        expect(f"  {kind} by agency", ranked.total, getattr(everything, kind), 0.1)
     for by in ("agency", "state", "country"):
         ranked = await tools.usaspending_rank_awards(by, 2025)
         print(f"  by {by}: {ranked.count}, first {ranked.rows[0]}")
@@ -130,6 +155,7 @@ async def figures() -> None:
 
 async def main() -> None:
     await names()
+    await award_types()
     await figures()
     jobs = [(t, a, language) for t, a in CASES for language in RUNNER]
     with ThreadPoolExecutor(3) as pool:

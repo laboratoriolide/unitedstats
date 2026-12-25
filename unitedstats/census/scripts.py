@@ -12,7 +12,7 @@ from pydantic import ConfigDict, validate_call
 
 from unitedstats.census import acs, constants
 from unitedstats.census.schemas import Dataset
-from unitedstats.census.trade import ALIASES, ALL
+from unitedstats.census.trade import ALIASES, HEADLINE, WORLDS, units
 from unitedstats.core.errors import InvalidInput
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
@@ -31,7 +31,7 @@ import openpyxl
 import polars as pl
 
 URL = "{url}"
-# Names or Census codes. Empty means every country.
+# Full names or Census codes, or "all countries".
 PARTNERS = {partners}
 START_YEAR = {start}
 END_YEAR = {end}
@@ -57,12 +57,25 @@ heading, *rows = sheet.iter_rows(values_only=True)
 rows = [dict(zip(heading, row)) for row in rows if row[0] is not None]
 
 
-def wanted(row):
-    if not PARTNERS:
-        return row["CTY_CODE"] >= "1000"  # lower codes are regions and groups
-    names = [p for p in PARTNERS if not p.isdigit()]
-    return row["CTY_CODE"] in PARTNERS or words(row["CTYNAME"]) in map(words, names)
+newest = {{}}  # code -> its last year
+for row in rows:
+    code = row["CTY_CODE"]
+    newest[code] = max(newest.get(code, row), row, key=lambda r: int(r["year"]))
 
+
+def codes(partner):
+    if partner.lower() == "all countries":
+        return [c for c in newest if c >= "1000"]  # lower codes are regions and groups
+    if partner in newest:
+        return [partner]
+    same = [c for c, r in newest.items() if words(r["CTYNAME"]) == words(partner)]
+    if not same:
+        raise SystemExit(f"No partner is called {{partner!r}}. Use a full name or a code.")
+    # Sudan and a few others have a second code for earlier borders.
+    return [max(same, key=lambda c: int(newest[c]["year"]))]
+
+
+wanted = {{code for partner in PARTNERS for code in codes(partner)}}
 
 # Months not published yet are zeros. World trade (code 0015) is never zero, so its
 # last month with trade is the last one published.
@@ -76,10 +89,15 @@ END_YEAR = END_YEAR or latest_year
 records = []
 for row in rows:
     year = int(row["year"])
-    if not wanted(row) or not START_YEAR <= year <= END_YEAR:
+    if row["CTY_CODE"] not in wanted or not START_YEAR <= year <= END_YEAR:
         continue
     last = latest_month if year == latest_year else 12
 {python_loop}
+for code in sorted(wanted - {{record["code"] for record in records}}):
+    print("No data in these years for", newest[code]["CTYNAME"])
+if not records:
+    raise SystemExit("No data for these partners and years.")
+
 # Millions of U.S. dollars, goods on a Census basis. Not seasonally adjusted, except
 # code 0004.
 data = pl.DataFrame(records, infer_schema_length=None).sort(
@@ -124,7 +142,7 @@ library(httr2)
 library(readxl)
 
 url <- "{url}"
-# Names or Census codes. Empty means every country.
+# Full names or Census codes, or "all countries".
 partners <- c({partners})
 start_year <- {start}
 end_year <- {end}
@@ -160,14 +178,25 @@ latest_month <- max(which(unlist(world[paste0("E", toupper(month.abb))]) != 0))
 if (is.na(end_year)) end_year <- latest_year
 if (is.na(start_year)) start_year <- end_year - {span}
 
-if (length(partners) == 0) {{
+newest <- slice_max(all_rows, year, n = 1, by = CTY_CODE)
+codes <- function(partner) {{
   # Lower codes are regions and groups.
-  rows <- filter(all_rows, CTY_CODE >= "1000")
-}} else {{
-  names <- partners[!grepl("^[0-9]+$", partners)]
-  rows <- filter(all_rows, CTY_CODE %in% partners | key(CTYNAME) %in% key(names))
+  if (tolower(partner) == "all countries") return(newest$CTY_CODE[newest$CTY_CODE >= "1000"])
+  if (partner %in% newest$CTY_CODE) return(partner)
+  same <- filter(newest, key(CTYNAME) == key(partner))
+  if (nrow(same) == 0) {{
+    stop("No partner is called '", partner, "'. Use a full name or a code.")
+  }}
+  # Sudan and a few others have a second code for earlier borders.
+  slice_max(same, year, n = 1, with_ties = FALSE)$CTY_CODE
 }}
-rows <- filter(rows, year >= start_year, year <= end_year)
+
+wanted <- unique(unlist(lapply(partners, codes)))
+rows <- filter(all_rows, CTY_CODE %in% wanted, year >= start_year, year <= end_year)
+for (code in setdiff(wanted, rows$CTY_CODE)) {{
+  message("No data in these years for ", newest$CTYNAME[newest$CTY_CODE == code])
+}}
+if (nrow(rows) == 0) stop("No data for these partners and years.")
 
 # Millions of U.S. dollars, goods on a Census basis. Not seasonally adjusted, except
 # code 0004.
@@ -312,12 +341,18 @@ groups <- list({groups})
 dir.create("data/raw", recursive = TRUE, showWarnings = FALSE)
 options(HTTPUserAgent = "{agent}", timeout = 300)
 
-# The rows of a file. 5-year files list the nation down to counties first, and the
-# rest is smaller places, so only their first 4,500 lines are read.
-fetch <- function(url) {{
+# The rows of a file. 5-year files list the nation down to counties first, so they are
+# read in blocks until the first smaller place.
+fetch <- function(url, level_column) {{
   connection <- url(url, open = "r", encoding = "UTF-8")
   on.exit(close(connection))
-  lines <- readLines(connection, n = {r_lines}, warn = FALSE)
+  lines <- character()
+  repeat {{
+    block <- readLines(connection, n = {r_lines}, warn = FALSE)
+    lines <- c(lines, block)
+    last <- strsplit(tail(lines, 1), "|", fixed = TRUE)[[1]][level_column]
+    if (length(block) == 0 || ({n} == 5 && substr(last, 1, 3) > "050")) break
+  }}
   writeLines(lines, file.path("data/raw", basename(url)))
   read.table(
     text = lines, sep = "|", header = TRUE, quote = "", comment.char = "",
@@ -345,14 +380,14 @@ in_groups <- function(geo_id) {{
 
 read_year <- function(year) {{
   folder <- sprintf("%s/%d/table-based-SF", base, year)
-  places <- fetch(sprintf("%s/documentation/Geos%d{n}YR.txt", folder, year)) |>
+  places <- fetch(sprintf("%s/documentation/Geos%d{n}YR.txt", folder, year), 3) |>
     filter(
       COMPONENT == "00",
       GEO_ID %in% geo_ids | tolower(NAME) %in% names_wanted | in_groups(GEO_ID)
     )
   bind_rows(lapply(variables, function(variable) {{
     file <- sprintf("acsdt{n}y%d-%s.dat", year, tolower(variable[1]))
-    rows <- fetch(sprintf("%s/data/{n}YRData/%s", folder, file)) |>
+    rows <- fetch(sprintf("%s/data/{n}YRData/%s", folder, file), 1) |>
       filter(GEO_ID %in% places$GEO_ID)
     columns <- names(rows)[startsWith(names(rows), paste0(variable[1], "_E", variable[2]))]
     bind_rows(lapply(columns, function(column) {{
@@ -404,8 +439,6 @@ def trade_scripts(
     names = [ALIASES.get(p.strip().lower(), p.strip()) for p in partners]
     if not all(names) or not names:
         raise InvalidInput("Name at least one trading partner.")
-    if ALL in (name.lower() for name in names):
-        names = []
     monthly = frequency == "monthly"
     shared = {
         "header": script_header(
@@ -439,6 +472,8 @@ def trade_scripts(
             Script(language="r", code=r, packages=["dplyr", "httr2", "readxl"]),
         ],
         notes=[
+            f"Units: {units(WORLDS)}.",
+            HEADLINE,
             "Census revises past months, so a later run can return different figures.",
             "The scripts match a full country name or a code, not part of a name.",
         ],
@@ -502,7 +537,7 @@ def acs_code(
         names=r_strings(names),
         geo_ids=r_strings(selection.geo_ids),
         groups=r_pairs(selection.groups),
-        r_lines=4500 if dataset == "5-year" else -1,
+        r_lines=1000 if dataset == "5-year" else -1,
         r_margin=CONTROLLED_R if controlled_as_zero else "number(margin)",
     )
     return ReproductionCode(
@@ -513,6 +548,12 @@ def acs_code(
             Script(language="r", code=r, packages=["dplyr"]),
         ],
         notes=[
+            (
+                "Units: those of each variable, which census_search_acs gives. Dollars "
+                "are those of each year, not adjusted for inflation."
+            ),
+            "Margins of error are at the 90 percent confidence level.",
+            *acs.comparisons(ordered[::-1], [], dataset),
             (
                 "A missing margin of error is empty in the script. The tool's `note` "
                 "says why it is missing."

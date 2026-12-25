@@ -298,5 +298,12 @@ def population_scripts(
             Script(language="python", code=python, packages=["polars"]),
             Script(language="r", code=r, packages=["dplyr"]),
         ],
-        notes=["A later vintage revises every year since 2020."],
+        notes=[
+            "Units: people on July 1. Changes run from July 1 of the year before.",
+            *population.static_warnings(ordered),
+            population.PUERTO_RICO_WARNING,
+            *([population.CONNECTICUT_WARNING] if True in kinds else []),
+            *population.ranking_warnings(rank_by, kinds, min_population),
+            "A later vintage revises every year since 2020.",
+        ],
     )

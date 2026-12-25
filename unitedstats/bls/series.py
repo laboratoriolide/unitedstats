@@ -2,8 +2,8 @@
 
 Titles and adjustment were checked on data.bls.gov (CES0500000003 on FRED) on
 2026-12-21 and 22, and the units of the PRS series on FRED on 2026-12-25. Not checked
-there: CUUR0000SA0L1E, WPUFD4 and CIU1010000000000I, the unadjusted twins of series
-that were. The archive keeps dated copies of these series. `catalogue.py` describes many
+there: the two rent indexes, and CUUR0000SA0L1E, WPUFD4 and CIU1010000000000I, the
+unadjusted twins of series that were. The archive keeps dated copies of these series. `catalogue.py` describes many
 more, whose IDs are built from codes.
 """
 
@@ -52,6 +52,22 @@ SERIES = [
         "monthly",
         False,
         "core cpi inflation consumer prices 12-month",
+    ),
+    Series(
+        "CUSR0000SEHA",
+        "CPI-U, rent of primary residence, U.S. city average",
+        "Index 1982-84=100",
+        "monthly",
+        True,
+        "rent rents housing shelter cpi inflation",
+    ),
+    Series(
+        "CUUR0000SEHA",
+        "CPI-U, rent of primary residence, U.S. city average",
+        "Index 1982-84=100",
+        "monthly",
+        False,
+        "rent rents housing shelter cpi inflation 12-month",
     ),
     Series(
         "LNS14000000",

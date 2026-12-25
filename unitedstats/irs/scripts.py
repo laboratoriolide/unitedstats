@@ -340,7 +340,11 @@ def _code(
             Script(language="python", code=python, packages=["polars"]),
             Script(language="r", code=r, packages=["dplyr", "httr2"]),
         ],
-        notes=[note, *warnings],
+        notes=[
+            "Units: amounts in thousands of current dollars, averages in dollars.",
+            note,
+            *warnings,
+        ],
     )
 
 

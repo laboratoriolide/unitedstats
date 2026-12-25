@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pydantic import ConfigDict, validate_call
 
 from unitedstats.frb import constants
-from unitedstats.frb.client import release_of, resolve_request
+from unitedstats.frb.client import release_of, resolve_request, static_warnings
 from unitedstats.frb.constants import RELEASES
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
@@ -152,7 +152,8 @@ def series_scripts(
     latest: int | None = None,
 ) -> ReproductionCode:
     names, start, end = resolve_request(series_names, start_year, end_year, latest)
-    urls = [RELEASES[r].url for r in dict.fromkeys(release_of(n) for n in names)]
+    releases = list(dict.fromkeys(release_of(n) for n in names))
+    urls = [RELEASES[r].url for r in releases]
     header = (
         f"# {', '.join(names)}, {start} to {end}\n"
         f"# Written by UnitedStats (frb_get_series) on {datetime.now(UTC):%Y-%m-%d}\n"
@@ -189,11 +190,16 @@ def series_scripts(
             ),
         ],
         notes=[
-            constants.LICENCE,
             (
-                "The scripts date each value on the last day of its period. Multiply "
-                "`value` by `multiplier` to get single dollars or units."
+                "Units: each row has its own in the column `unit`. Multiply `value` by "
+                "`multiplier` to get single dollars or units."
             ),
-            "The Board overwrites the files, so a later run can give revised figures.",
+            (
+                "In G.17 names, .S is seasonally adjusted and .N is not. In G.19 and "
+                "H.15 names, _N is not."
+            ),
+            *static_warnings(releases),
+            "The scripts date each value on the last day of its period.",
+            constants.LICENCE,
         ],
     )

@@ -290,7 +290,7 @@ def _header(title: str, tool: str, url: str) -> str:
 
 
 def _table(
-    tool: str, table: Table, column: str, keep: tuple[str, str]
+    tool: str, table: Table, column: str, keep: tuple[str, str], note: str
 ) -> ReproductionCode:
     shared = {
         "header": _header(f"DHS: {table.title}", tool, table.url),
@@ -313,7 +313,7 @@ def _table(
                 packages=["dplyr", "httr2", "xml2"],
             ),
         ],
-        notes=[f"{EVERY} Regions are left out.", yearbook.NOTE],
+        notes=["Units: people.", note, f"{EVERY} Regions are left out."],
     )
 
 
@@ -340,6 +340,7 @@ def immigration_scripts(
                 f"  filter(between(fiscal_year, {first}, {last})) |>\n"
             ),
         ),
+        yearbook.note(measure),
     )
 
 
@@ -347,7 +348,11 @@ def immigration_scripts(
 def class_scripts(countries: list[str] | None = None) -> ReproductionCode:
     _check(countries)
     return _table(
-        "dhs_get_green_card_classes", CLASS_TABLE, "class_of_admission", ("", "")
+        "dhs_get_green_card_classes",
+        CLASS_TABLE,
+        "class_of_admission",
+        ("", ""),
+        yearbook.note("permanent_residents"),
     )
 
 
@@ -401,12 +406,13 @@ def encounter_scripts(
             Script(language="r", code=r, packages=["dplyr", "httr2", "xml2"]),
         ],
         notes=[
+            "Units: encounters.",
+            encounters.NOTE,
             f"{EVERY} There is no Total row.",
             (
                 "A period in which a citizenship has no encounters has no row; the "
                 "tool shows 0."
             ),
-            encounters.NOTE,
         ],
     )
 

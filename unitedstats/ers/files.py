@@ -70,13 +70,11 @@ async def links_on(page_url: str, name: str) -> list[Link]:
 
 
 async def load(link: Link) -> File:
-    hit: File | None = cache.get(link.url)
-    if hit is not None:
-        return hit._replace(cached=True)
-    download = await get_file(link.url)
-    file = File(link, download.content, download.retrieved_at, download.last_modified)
-    cache.put(link.url, file, constants.CACHE_SECONDS)
-    return file
+    async def read() -> File:
+        return File(link, *await get_file(link.url))
+
+    file, cached = await cache.load(link.url, read, constants.CACHE_SECONDS)
+    return file._replace(cached=cached)
 
 
 def provenance(files: list[File], limits: str | None = None) -> Provenance:

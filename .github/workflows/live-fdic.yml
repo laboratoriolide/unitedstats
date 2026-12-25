@@ -1,10 +1,11 @@
 name: Live FDIC check
 
-# Runs when the FDIC code changes, and by hand.
+# Runs when the FDIC code or the shared code changes, and by hand.
 on:
   workflow_dispatch:
   pull_request:
     paths:
+      - "unitedstats/core/**"
       - "unitedstats/fdic/**"
       - "scripts/live_check_fdic.py"
       - ".github/workflows/live-fdic.yml"
