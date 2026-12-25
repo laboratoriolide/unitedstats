@@ -374,7 +374,9 @@ async def check_small_areas() -> None:
             await small_area.files.load(small_area.url(year), small_area.parse)
         ).value
         for area in areas:
-            names.setdefault(area.name, set()).add(area.geo_id)
+            names.setdefault(small_area.plain(area.name), set()).add(area.geo_id)
+        accents = [a.name for a in areas if not a.name.isascii()]
+        check(f"{year}: names the scripts could not match", accents, [])
         states = [a for a in areas if a.geo_id.startswith("040")]
         counties = [a for a in areas if a.geo_id.startswith("050")]
         check(f"{year}: states", len(states), 51)

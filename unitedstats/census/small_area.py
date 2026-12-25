@@ -9,6 +9,7 @@ since 2005, the first year based on the ACS, have the same columns in the same o
 """
 
 import re
+import unicodedata
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from functools import partial
@@ -223,6 +224,12 @@ def check_ranking(
         raise InvalidInput(f"Add {rank_by!r} to measures to rank by it.")
 
 
+def plain(name: str) -> str:
+    """A name to match by. The files write "Dona Ana", and "LaSalle" or "La Salle"."""
+    text = unicodedata.normalize("NFKD", name.lower())
+    return re.sub(r"[^a-z0-9,]", "", text)
+
+
 def _find(selection: acs.Selection, by_year: dict[int, list[Area]]) -> dict[str, str]:
     """The places asked for, with the name each has in the newest of the years."""
     names: dict[str, str] = {}
@@ -232,11 +239,11 @@ def _find(selection: acs.Selection, by_year: dict[int, list[Area]]) -> dict[str,
     for areas in by_year.values():  # newest first
         for area in areas:
             names.setdefault(area.geo_id, area.name)
-            by_name.setdefault(area.name.lower(), {})[area.geo_id] = None
+            by_name.setdefault(plain(area.name), {})[area.geo_id] = None
     for level, state in selection.groups:
         chosen += [geo_id for geo_id in names if acs.in_group(geo_id, level, state)]
     for wanted in [*selection.geo_ids, *selection.names]:
-        found = [wanted] if wanted in names else list(by_name.get(wanted.lower(), {}))
+        found = [wanted] if wanted in names else list(by_name.get(plain(wanted), {}))
         if not found:
             raise NotFound(_not_listed(wanted, names, by_year))
         chosen += found
@@ -249,15 +256,15 @@ def _not_listed(
     wanted: str, names: dict[str, str], by_year: dict[int, list[Area]]
 ) -> str:
     text = f"SAIPE has no entry for {wanted!r} in {', '.join(map(str, by_year))}."
-    start, _, state = wanted.lower().partition(",")
+    start, _, state = plain(wanted).partition(",")
     near = [
         name
         for name in names.values()
-        if start in name.lower() and name.lower().endswith(state.strip())
+        if start in plain(name) and plain(name).endswith(state)
     ][:8]
     if near:
         return f"{text} Close names: {'; '.join(near)}."
-    if state.strip() == "connecticut":
+    if state == "connecticut":
         return f"{text} {CONNECTICUT}"
     return (
         f"{text} Write a county as 'Harris County, Texas'. Cities, metro areas and "

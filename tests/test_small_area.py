@@ -72,6 +72,8 @@ FILES = {
         ["01", "003", "AL", "Baldwin County", *made_up(9.0, 80000)],
         ["09", "000", "CT", "Connecticut", *made_up(10.0, 90000)[:21], *[1.0] * 6],
         ["09", "110", "CT", "Capitol Planning Region", *made_up(8.0, 95000)],
+        ["35", "000", "NM", "New Mexico", *made_up(16.0, 65000)[:21], *[1.0] * 6],
+        ["35", "013", "NM", "Dona Ana County", *made_up(20.0, 55000)],
         # The published file has numbers for the codes of these states.
         [15.0, "000", "HI", "Hawaii", *made_up(11.0, 99000)[:21], *[1.0] * 6],
         [15.0, "005", "HI", "Kalawao County", *["."] * 27],
@@ -226,13 +228,18 @@ def test_ranking_leaves_out_places_without_a_figure():
     result = get(["all counties"], rank_by="poverty_rate", top=2)
     assert [p.geography for p in result.places] == [
         "Oglala Lakota County, South Dakota",
-        "Autauga County, Alabama",
+        "Dona Ana County, New Mexico",
     ]
-    assert result.total_places == 5
+    assert result.total_places == 6
     assert "intervals overlap" in " ".join(result.warnings)
     lowest = get(["all counties"], rank_by="median_household_income", lowest=True)
     assert lowest.places[0].geography == "Oglala Lakota County, South Dakota"
     assert "Kalawao" not in " ".join(p.geography for p in lowest.places)
+
+
+def test_names_with_an_accent_or_a_space():
+    for name in ("Doña Ana County, New Mexico", "DonaAna County,New Mexico"):
+        assert get([name]).places[0].geography == "Dona Ana County, New Mexico"
 
 
 def test_missing_figures_are_empty_and_explained():
@@ -393,6 +400,7 @@ def test_a_year_before_the_acs_plans_no_acs():
         {"geographies": ["Autauga County, Alabama", "US"], "years": [2005, 2025]},
         {"geographies": ["all states"], "years": [2014], "measures": ["poverty_rate"]},
         {"geographies": ["Shannon County, South Dakota"], "years": [2014, 2025]},
+        {"geographies": ["Doña Ana County, New Mexico"], "years": [2025]},
         {
             "geographies": ["all counties"],
             "years": [2025],

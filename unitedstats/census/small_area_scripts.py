@@ -25,6 +25,7 @@ BASE = "{base}"
 YEARS = {years}
 # Measure -> column of its estimate. Its 90 percent interval is in the next two.
 MEASURES = {measures}
+# Names without spaces, accents or periods, since the files write some in two ways.
 NAMES = {names}
 GEO_IDS = {geo_ids}
 # Start of the GEO_ID, and state code or "".
@@ -84,7 +85,8 @@ columns = {{
 }}
 data = pl.DataFrame(records, schema=columns, orient="row")
 # A county can change its name and keep its code, so any year's name will do.
-named = data.filter(pl.col("geography").str.to_lowercase().is_in(NAMES))["geo_id"]
+plain = pl.col("geography").str.to_lowercase().str.replace_all("[^a-z0-9,]", "")
+named = data.filter(plain.is_in(NAMES))["geo_id"]
 chosen = pl.col("geo_id").is_in([*GEO_IDS, *named.unique().to_list()])
 for level, state in GROUPS:
     chosen = chosen | pl.col("geo_id").str.starts_with(f"{{level}}0000US{{state}}")
@@ -104,6 +106,7 @@ base <- "{base}"
 years <- c({years})
 # Measure -> column of its estimate. Its 90 percent interval is in the next two.
 measures <- c({measures})
+# Names without spaces, accents or periods, since the files write some in two ways.
 names_wanted <- c({names})
 geo_ids <- c({geo_ids})
 # Start of the GEO_ID, and state code or "".
@@ -160,7 +163,8 @@ read_year <- function(year) {{
 
 data <- bind_rows(lapply(years, read_year))
 # A county can change its name and keep its code, so any year's name will do.
-named <- data$geo_id[tolower(data$geography) %in% names_wanted]
+plain <- gsub("[^a-z0-9,]", "", tolower(data$geography))
+named <- data$geo_id[plain %in% names_wanted]
 chosen <- data$geo_id %in% c(geo_ids, named)
 for (group in groups) {{
   chosen <- chosen | startsWith(data$geo_id, paste0(group[1], "0000US", group[2]))
@@ -193,7 +197,7 @@ def small_area_scripts(
     keep = rows_to_keep(rank_by, top, lowest, SmallAreaMeasure)
     ordered = sorted(set(years), reverse=True)
     columns = {name: small_area.MEASURES[name].column for name in chosen}
-    names = [name.lower() for name in selection.names]
+    names = [small_area.plain(name) for name in selection.names]
     shared = {
         "header": script_header(
             "Poverty and median household income of small areas",
