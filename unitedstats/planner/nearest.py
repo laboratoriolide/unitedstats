@@ -154,7 +154,7 @@ HINTS: dict[str, str] = {
     ),
     "Home sales": "home house sold selling sale realtor existing",
     "Weather forecasts, daily or city weather, and snowfall": (
-        "forecast tomorrow snow snowy snowiest blizzard today"
+        "forecast tomorrow snow snowy snowiest blizzard"
     ),
     "Drought levels": "drought reservoir",
     "Deportations, asylum, refugees and the unauthorized population": (
@@ -190,7 +190,7 @@ WAGES = next(topic for topic in TOPICS if topic.label == "Wages and hours")
 
 # They turn up in questions on anything.
 GENERIC = re.compile(
-    r"(?<=cold )snaps?\b|\b(?:people|persons?|states?|national|america|american|americans|years?|get|most|country)\b",
+    r"(?<=cold )snaps?\b|\b(?:people|persons?|states?|national|america|american|americans|years?|get|most|country|today)\b",
     re.IGNORECASE,
 )
 

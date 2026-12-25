@@ -250,17 +250,17 @@ The official poverty rate, the Supplemental Poverty Measure and the ACS poverty 
 
 `census_get_small_areas` reads the [Small Area Income and Poverty Estimates (SAIPE)](https://www.census.gov/programs-surveys/saipe.html), a fourth measure. They come from a model that joins the ACS with tax returns, SNAP records and other data, so every county has a figure for a single year. [Census recommends](https://www.census.gov/topics/income-poverty/guidance/surveys-programs.html) them for counties, the ACS for states and the official rate for the nation. `plan_query` follows that, and uses SAIPE for states only for the poverty of children, or in years before the ACS starts here.
 
-`census_get_county_business` reads [County Business Patterns](https://www.census.gov/programs-surveys/cbp.html), one file with all the counties of a year. Three things to know:
-
-- It leaves out most government employees, the self-employed, railroads and farms, so its jobs are not total employment and do not match those of BLS.
-- `pay_per_job` is the payroll of the year divided by the jobs of mid-March, computed by this server. A ranking by it leaves out counties with fewer than 10,000 jobs, or 1,000 in one industry, unless `min_jobs` says otherwise, and the result says how many were left out.
-- Census changes each figure slightly to protect employers. The result carries its flag for how much: under 2 percent, 2 to 5, or more.
-
 - Each figure has a 90 percent confidence interval. Census gives [no general way](https://www.census.gov/programs-surveys/saipe/guidance/cautions.html) to test one county against another.
 - Years before 2005 use another survey, and Census advises against comparing 2004 with 2005, so they are left out.
 - Children under 5 are for states only. School districts, Puerto Rico and Kalawao County, Hawaii, are not covered.
 - Connecticut has counties until 2021 and planning regions from 2022.
 - The file of each year comes out in December or January. The server finds it by itself.
+
+`census_get_county_business` reads [County Business Patterns](https://www.census.gov/programs-surveys/cbp.html), one file with all the counties of a year. Three things to know:
+
+- It leaves out most government employees, the self-employed, railroads and farms, so its jobs are not total employment and do not match those of BLS.
+- `pay_per_job` is the payroll of the year divided by the jobs of mid-March, computed by this server. A ranking by it leaves out counties with fewer than 10,000 jobs, or 1,000 in one industry, unless `min_jobs` says otherwise, and the result says how many were left out.
+- Census changes each figure slightly to protect employers. The result carries its flag for how much: under 2 percent, 2 to 5, or more.
 
 `census_search_datasets` and `census_search_variables` read the lists of the [Census data API](https://api.census.gov/data.html), which are open. The figures behind them need a key, so those two tools return definitions only.
 
