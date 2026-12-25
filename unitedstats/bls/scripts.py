@@ -12,12 +12,17 @@ from typing import Any
 
 from pydantic import ConfigDict, validate_call
 
+from unitedstats.archive.pins import Pins
 from unitedstats.bls import constants
 from unitedstats.bls.catalogue import describe
 from unitedstats.bls.client import resolve_request
+from unitedstats.bls.series import BY_ID
+from unitedstats.core.errors import InvalidInput
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
-STRICT = ConfigDict(extra="forbid")
+# Pins is a class of our own, so a caller cannot send one.
+STRICT = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
+FILE_ID = "bls-headline-series"
 
 PYTHON = """\
 {header}
@@ -30,13 +35,39 @@ from pathlib import Path
 import polars as pl
 
 URL = "{url}"
+{python_fetch}
+rows = []
+for series in found:
+    for row in series["data"]:
+        codes = [note.get("code") for note in row["footnotes"]]
+        rows.append(
+            {{
+                "series_id": series["seriesID"],
+                "year": int(row["year"]),
+                "period": row["period"],
+                "value": row["value"],
+                "preliminary": "P" in codes,
+            }}
+        )
+
+# 2. Prepare ----
+
+# BLS writes "-" where it publishes no value; it becomes null.
+data = (
+    pl.DataFrame(rows)
+    .with_columns(pl.col("value").cast(pl.Float64, strict=False))
+{python_years}    .sort(["series_id", "year", "period"], descending=[False, True, True])
+)
+{python_latest}print(data)
+"""
+FETCH_PYTHON = """\
 REQUESTS = {requests}
 
 # 1. Fetch, keeping each raw reply ----
 
 raw_dir = Path("data/raw")
 raw_dir.mkdir(parents=True, exist_ok=True)
-rows = []
+found = []
 for number, body in enumerate(REQUESTS, start=1):
     request = urllib.request.Request(
         URL,
@@ -49,29 +80,26 @@ for number, body in enumerate(REQUESTS, start=1):
     reply = json.loads(raw)
     if reply["status"] != "REQUEST_SUCCEEDED":
         raise SystemExit(f"BLS did not process the request: {{reply['message']}}")
-    for series in reply["Results"]["series"]:
-        for row in series["data"]:
-            codes = [note.get("code") for note in row["footnotes"]]
-            rows.append(
-                {{
-                    "series_id": series["seriesID"],
-                    "year": int(row["year"]),
-                    "period": row["period"],
-                    "value": row["value"],
-                    "preliminary": "P" in codes,
-                }}
-            )
-
-# 2. Prepare ----
-
-# BLS writes "-" where it publishes no value; it becomes null.
-data = (
-    pl.DataFrame(rows)
-    .with_columns(pl.col("value").cast(pl.Float64, strict=False))
-    .sort(["series_id", "year", "period"], descending=[False, True, True])
-)
-{python_latest}print(data)
+    found += reply["Results"]["series"]
 """
+PINNED_PYTHON = """\
+SERIES = {ids}
+START_YEAR = {start}
+END_YEAR = {end}
+
+# 1. Fetch, keeping the raw file ----
+
+path = Path("data/raw/bls_headline.json")
+path.parent.mkdir(parents=True, exist_ok=True)
+request = urllib.request.Request(URL, headers={{"User-Agent": "{agent}"}})
+with urllib.request.urlopen(request, timeout=60) as response:
+    path.write_bytes(response.read())
+found = [s for s in json.loads(path.read_bytes())["series"] if s["seriesID"] in SERIES]
+missing = set(SERIES) - {{series["seriesID"] for series in found if series["data"]}}
+if missing:
+    raise SystemExit(f"Not in the copy: {{missing}}")
+"""
+YEARS_PYTHON = '    .filter(pl.col("year").is_between(START_YEAR, END_YEAR))\n'
 
 R = """\
 {header}
@@ -82,6 +110,29 @@ library(httr2)
 library(jsonlite)
 
 url <- "{url}"
+{r_fetch}
+rows <- lapply(found, function(series) {{
+  bind_rows(lapply(series$data, function(row) {{
+    codes <- unlist(lapply(row$footnotes, function(note) note$code))
+    tibble(
+      series_id = series$seriesID,
+      year = as.integer(row$year),
+      period = row$period,
+      value = row$value,
+      preliminary = "P" %in% codes
+    )
+  }}))
+}})
+
+# 2. Prepare ----
+
+# BLS writes "-" where it publishes no value; it becomes NA.
+data <- bind_rows(rows) |>
+  mutate(value = suppressWarnings(as.numeric(value))) |>
+{r_years}  arrange(series_id, desc(year), desc(period))
+{r_latest}print(data)
+"""
+FETCH_R = """\
 requests <- list(
 {requests}
 )
@@ -100,28 +151,30 @@ fetch <- function(number) {{
   if (reply$status != "REQUEST_SUCCEEDED") {{
     stop("BLS did not process the request: ", paste(reply$message, collapse = " "))
   }}
-  bind_rows(lapply(reply$Results$series, function(series) {{
-    bind_rows(lapply(series$data, function(row) {{
-      codes <- unlist(lapply(row$footnotes, function(note) note$code))
-      tibble(
-        series_id = series$seriesID,
-        year = as.integer(row$year),
-        period = row$period,
-        value = row$value,
-        preliminary = "P" %in% codes
-      )
-    }}))
-  }}))
+  reply$Results$series
 }}
-
-# 2. Prepare ----
-
-# BLS writes "-" where it publishes no value; it becomes NA.
-data <- bind_rows(lapply(seq_along(requests), fetch)) |>
-  mutate(value = suppressWarnings(as.numeric(value))) |>
-  arrange(series_id, desc(year), desc(period))
-{r_latest}print(data)
+found <- unlist(lapply(seq_along(requests), fetch), recursive = FALSE)
 """
+PINNED_R = """\
+series_ids <- c({ids})
+start_year <- {start}
+end_year <- {end}
+
+# 1. Fetch, keeping the raw file ----
+
+path <- "data/raw/bls_headline.json"
+dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+request(url) |>
+  req_user_agent("{agent}") |>
+  req_perform(path = path)
+found <- Filter(
+  function(series) series$seriesID %in% series_ids && length(series$data) > 0,
+  read_json(path)$series
+)
+missing <- setdiff(series_ids, vapply(found, function(s) s$seriesID, character(1)))
+if (length(missing) > 0) stop("Not in the copy: ", toString(missing))
+"""
+YEARS_R = "  filter(between(year, start_year, end_year)) |>\n"
 
 PYTHON_LATEST = """\
 # Keep the most recent observation of each series.
@@ -175,44 +228,78 @@ def _meaning(series_id: str) -> str:
     )
 
 
+def _copy_url(pins: Pins, ids: list[str], start: int) -> str:
+    """The address of the copy, which has fewer series and years than BLS."""
+    other = [series_id for series_id in ids if series_id not in BY_ID]
+    if other:
+        raise InvalidInput(
+            f"No dated copies are kept of {', '.join(other)}, only of "
+            f"{', '.join(sorted(BY_ID))}."
+        )
+    first = pins.copy(FILE_ID, "BLS").retrieved_at.year - constants.V1.max_years + 1
+    if start < first:
+        raise InvalidInput(f"The copy starts in {first}. Ask for years from then on.")
+    return pins.url(FILE_ID, "BLS")
+
+
 def _scripts(
-    tool: str, ids: list[str], start: int, end: int, *, latest: bool
+    tool: str, ids: list[str], start: int, end: int, pins: Pins | None, *, latest: bool
 ) -> ReproductionCode:
     bodies = _bodies(ids, start, end)
+    url = _copy_url(pins, ids, start) if pins else constants.V1.url
     header = (
         f"# BLS series, {start} to {end}\n"
         f"# Written by UnitedStats ({tool}) on {datetime.now(UTC):%Y-%m-%d}\n"
         "# Source: U.S. Bureau of Labor Statistics, Public Data API v1 (no key)\n"
         "# Output: `data`, and the raw replies in data/raw/\n"
     )
-    shared = {"header": header, "url": constants.V1.url, "agent": "unitedstats-script"}
+    agent = "unitedstats-script"
+    if pins:
+        years = {"start": start, "end": end, "agent": agent}
+        fetch = (
+            PINNED_PYTHON.format(ids=json.dumps(ids), **years),
+            PINNED_R.format(ids=", ".join(map(json.dumps, ids)), **years),
+        )
+    else:
+        fetch = (
+            FETCH_PYTHON.format(requests=json.dumps(bodies, indent=4), agent=agent),
+            FETCH_R.format(requests=",\n".join(map(_r_body, bodies)), agent=agent),
+        )
     python = PYTHON.format(
-        **shared,
-        requests=json.dumps(bodies, indent=4),
+        header=header,
+        url=url,
+        python_fetch=fetch[0],
+        python_years=YEARS_PYTHON if pins else "",
         python_latest=PYTHON_LATEST if latest else "",
     )
     r = R.format(
-        **shared,
-        requests=",\n".join(_r_body(b) for b in bodies),
+        header=header,
+        url=url,
+        r_fetch=fetch[1],
+        r_years=YEARS_R if pins else "",
         r_latest=R_LATEST if latest else "",
     )
-    return ReproductionCode(
+    live = [
+        "BLS revises recent values, so a later run can return different figures.",
+        (
+            f"Each run makes {len(bodies)} of the {constants.V1.queries_per_day} BLS "
+            "queries a day allowed without a key."
+        ),
+    ]
+    result = ReproductionCode(
         tool=tool,
-        source_url=constants.V1.url,
+        source_url=url,
         scripts=[
             Script(language="python", code=python, packages=["polars"]),
             Script(language="r", code=r, packages=["dplyr", "httr2", "jsonlite"]),
         ],
         notes=[
             *map(_meaning, ids),
-            "BLS revises recent values, so a later run can return different figures.",
-            (
-                f"Each run makes {len(bodies)} of the {constants.V1.queries_per_day} BLS "
-                "queries a day allowed without a key."
-            ),
+            *([] if pins else live),
             "`period` keeps the BLS code: M11 is November, Q03 the third quarter.",
         ],
     )
+    return pins.fix(result) if pins else result
 
 
 @validate_call(config=STRICT)
@@ -220,13 +307,17 @@ def series_scripts(
     series_ids: list[str],
     start_year: int | None = None,
     end_year: int | None = None,
+    pins: Pins | None = None,
 ) -> ReproductionCode:
+    if pins:
+        end_year = end_year or pins.day.year
     # V2's limits: whatever either tier of the tool accepts gets a script.
     request = resolve_request(series_ids, start_year, end_year, constants.V2)
-    return _scripts("bls_get_series", *request, latest=False)
+    return _scripts("bls_get_series", *request, pins, latest=False)
 
 
 @validate_call(config=STRICT)
-def latest_scripts(series_ids: list[str]) -> ReproductionCode:
-    request = resolve_request(series_ids, None, None, constants.V2)
-    return _scripts("bls_get_latest", *request, latest=True)
+def latest_scripts(series_ids: list[str], pins: Pins | None = None) -> ReproductionCode:
+    year = pins.day.year if pins else None
+    request = resolve_request(series_ids, None, year, constants.V2)
+    return _scripts("bls_get_latest", *request, pins, latest=True)

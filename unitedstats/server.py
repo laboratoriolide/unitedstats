@@ -37,7 +37,7 @@ from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.phillyfed import tools as phillyfed
 from unitedstats.planner.tools import plan_query
-from unitedstats.reproduce.tools import reproduce_code
+from unitedstats.reproduce.tools import reproduce_code_tool
 from unitedstats.treasury import tools as treasury
 from unitedstats.usaspending import tools as usaspending
 
@@ -67,7 +67,8 @@ mcp = FastMCP(
         "tools: real values, amounts per person, and sums or shares of ACS "
         "estimates. Before replying, run "
         "check_answer on every figure and correct what it reports. Then offer "
-        "reproduce_code, which writes a Python or R script for the same data, or "
+        "reproduce_code, which writes a Python or R script for the same data, with "
+        "as_of if later revisions must not change it, or "
         "export_excel, which puts it in a workbook. "
         "us_get_vintage gives a figure as it stood on a past date, and "
         "phillyfed_get_payroll_revisions how each jobs report was revised since 1964. "
@@ -80,7 +81,7 @@ names = []
 for function in (
     plan_query,
     check_answer,
-    reproduce_code,
+    reproduce_code_tool,
     docs.us_search_docs,
     docs.us_read_doc,
     calendar.us_get_release_calendar,
