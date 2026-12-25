@@ -266,7 +266,8 @@ def test_scripts_match_the_tool(tool, arguments, language, server, tmp_path):
         pytest.skip("Rscript is not installed")
     code = reproduce_code(tool, arguments, language).scripts[0].code
     path = tmp_path / "script"
-    path.write_text(code.replace(constants.FILE, server) + SAVE[language])
+    text = code.replace(constants.FILE, server) + SAVE[language]
+    path.write_text(text, encoding="utf-8")
     done = subprocess.run(
         [sys.executable if language == "python" else rscript, str(path)],
         check=False,

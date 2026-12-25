@@ -103,6 +103,13 @@ WITH_COPIES = [
 INSTALL = {"python": "pip install {}", "r": "install.packages(c({}))"}
 # The title and the source, which every script starts with.
 HEADER = re.compile(r"(?:#.*\n)+")
+# The imports of a Python script, from polars on.
+IMPORTS = re.compile(r"^import polars as pl\n(?:(?:import|from) .*\n)*", re.MULTILINE)
+# Windows cannot write the lines polars draws around a table to a file or a pipe.
+PLAIN_TABLES = """
+# Draw tables with plain characters, which every computer can save to a file.
+pl.Config.set_tbl_formatting("ASCII_FULL_CONDENSED")
+"""
 
 
 def _complete(result: ReproductionCode, script: Script, folder: str) -> Script:
@@ -127,7 +134,12 @@ def _complete(result: ReproductionCode, script: Script, folder: str) -> Script:
         )
     header = HEADER.match(script.code)
     assert header, "a script starts with its title"
-    code = header[0] + "\n".join([*lines, ""]) + script.code[header.end() :]
+    body = script.code[header.end() :]
+    if script.language == "python":
+        imports = IMPORTS.search(body)
+        assert imports, "a Python script imports polars"
+        body = body[: imports.end()] + PLAIN_TABLES + body[imports.end() :]
+    code = header[0] + "\n".join([*lines, ""]) + body
     return script.model_copy(update={"code": code.replace("data/raw", folder)})
 
 
