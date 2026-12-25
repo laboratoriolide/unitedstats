@@ -10,6 +10,7 @@ from unitedstats.census import scripts as census
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.core.errors import InvalidInput
 from unitedstats.dhs import scripts as dhs
+from unitedstats.ers import scripts as ers
 from unitedstats.fdic import scripts as fdic
 from unitedstats.fema import scripts as fema
 from unitedstats.fhfa import scripts as fhfa
@@ -58,6 +59,10 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "irs_get_state_income": irs.income_scripts,
     "irs_get_state_migration": irs.state_migration_scripts,
     "irs_get_migration_flows": irs.flows_scripts,
+    "ers_get_food_prices": ers.prices_scripts,
+    "ers_get_food_price_forecasts": ers.forecasts_scripts,
+    "ers_get_farm_finances": ers.farm_scripts,
+    "ers_get_food_security": ers.security_scripts,
     "noaa_get_climate": noaa.climate_scripts,
     "noaa_rank_places": noaa.ranking_scripts,
 }
