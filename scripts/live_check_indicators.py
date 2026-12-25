@@ -29,11 +29,12 @@ RELEASED = {
     "MARTS/44X72/MPCSM/US/SA": 0.0,
     "RESCONST/ASTARTS/TOTAL/US/SA": 1_191,
     "RESCONST/ASTARTS/SINGLE/US/SA": 786,
-    "RESCONST/APERMITS/TOTAL/US/SA": 1_191,
-    "RESCONST/APERMITS/SINGLE/US/SA": 743,
     "RESCONST/ACOMPLETIONS/TOTAL/US/SA": 1_109,
     "RESCONST/STARTS/TOTAL/US/NSA": 90.6,
 }
+# The release said 1,191. The file of 2026-12-23 has 1,214: Census revises permits a few
+# days after the release, by 3.8 percent or less on average.
+PERMITS = 1_191
 # How old the newest period may be, in days from its first one.
 MAX_AGE = {"MARTS": 85, "MRTS": 115, "RESCONST": 95, "VIP": 125, "HV": 230}
 
@@ -90,6 +91,11 @@ async def main() -> None:
             got = published["2026-11"]
             close = abs(got - value) <= (50 if value > 100_000 else 0.05)
             check(f"{name} is as released ({value})", close, True)
+
+    permits = every["RESCONST/APERMITS/TOTAL/US/SA"].published()
+    if max(permits) == "2026-11":
+        close = abs(permits["2026-11"] / PERMITS - 1) < 0.05
+        check("building permits are near the release", close, True)
 
     def follows(change: str, level: str) -> None:
         """The published percent change is the one between two published levels."""
@@ -149,17 +155,16 @@ async def main() -> None:
         same = script_values(names, language) == values
         check(f"the {language} script agrees with the tool", same, True)
 
-    # What the codes in place of a number stand for, and what the files say of them.
+    # The codes in place of a number, and the kinds of value and error they stand for.
     for program in indicators.PROGRAMS:
         raw = await indicators.files.get_file(indicators.URL + program)
-        text = indicators.unzip(raw.content).decode()
-        codes = {}
-        for line in text.partition("\nDATA\n")[2].splitlines()[1:]:
-            *key, value = line.split(",")
-            if value and value[0] not in "-.0123456789":
-                codes.setdefault((value, *key[2:4]), []).append(key[0])
-        print(program, {k: (len(v), v[-1]) for k, v in codes.items()})
-        print(text.partition("NOTES")[2].partition("DATA UPDATED")[0][-900:])
+        lines = indicators.unzip(raw.content).decode().splitlines()
+        codes: dict[str, set[str]] = {}
+        for line in lines[lines.index("DATA") + 2 :]:
+            _, _, kind, error, _, _, value = line.split(",")
+            if value.strip("().").isalpha():
+                codes.setdefault(value, set()).add(f"type {kind} error {error}")
+        print(program, "codes:", codes)
 
     if problems:
         sys.exit("FAILED: " + "; ".join(problems))

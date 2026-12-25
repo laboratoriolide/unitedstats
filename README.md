@@ -200,6 +200,7 @@ Each September, when Census publishes a new income report, update the `REPORT_` 
 - Adjusted housing and construction figures are annual rates: the month's pace kept up for a year. The units say so.
 - Census revises the newest months in each release, so the archive below keeps a copy of each file when its data change.
 - The files ask whoever uses them to name the U.S. Census Bureau and the program, and not to change the precision of the values.
+- Census revises building permits a few days after the monthly release, so the newest figure can differ from the press release.
 - State homeownership rates are not in these files. For a state, the plan uses the American Community Survey.
 
 ## New York Fed rates

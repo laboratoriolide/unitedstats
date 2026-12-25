@@ -34,8 +34,7 @@ class Program(NamedTuple):
     newest: str | None
 
 
-# Titles from api.census.gov/data/timeseries/eits, notes from the files themselves,
-# read 2026-12-25. A program not listed here is not in this server.
+# Titles from api.census.gov/data/timeseries/eits, read 2026-12-25.
 PROGRAMS = {
     "MARTS": Program(
         "Advance Monthly Sales for Retail and Food Services",

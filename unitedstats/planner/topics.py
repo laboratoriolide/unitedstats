@@ -1239,6 +1239,10 @@ TOPICS = (
                 "RESCONST/STARTS/TOTAL/US/NSA."
             ),
             (
+                "Census revises building permits a few days after the release, so they can "
+                "differ from the press release."
+            ),
+            (
                 "These have regions but no states. Monthly changes are often within the "
                 "sampling error, so give it with them."
             ),
