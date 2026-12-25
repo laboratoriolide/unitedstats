@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. For payroll jobs it also has every past jobs report, kept by the Philadelphia Fed. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -80,6 +80,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `ers_get_food_security` | Returns the share of households that are food insecure, by group or state |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
+| `phillyfed_get_payroll_revisions` | Returns the jobs added in a month as BLS first published them, and as revised, since 1964 |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `us_get_release_calendar` | Lists when the next figures come out: BLS, BEA, Census indicators, and the main Federal Reserve releases and meetings |
@@ -320,7 +321,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 ## Checking an answer
 
-`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed. So does one that the question wants as first published, because the check reads only current figures. For each confirmed figure it names the series and says what it could not compare.
+`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed. So does one that the question wants as first published, because the check reads only current figures, unless its `source` is `phillyfed`. For each confirmed figure it names the series and says what it could not compare.
 
 | `source` | `series_id` |
 |---|---|
@@ -335,6 +336,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
 | `fdic` | `industry/net_income/United States`, `bank/628/assets`, `commercial/branches/Texas`, `failures/count/United States`, `deposits/Miami-Dade, Florida` |
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
+| `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -451,6 +453,17 @@ Agencies replace old figures when they revise them. The `Archive` workflow downl
 
 To keep copies in your own folder, run `uv run python -m unitedstats.archive.collect FOLDER` and set `UNITEDSTATS_ARCHIVE_DIR` to that folder.
 
+### Payroll jobs since 1964
+
+`phillyfed_get_payroll_revisions` reads one file of the [Real-Time Data Set for Macroeconomists](https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/employ) of the Philadelphia Fed, which needs no key. It has national payroll jobs, seasonally adjusted, as every jobs report since December 1964 gave them.
+
+- The Philadelphia Fed adds each report at the end of its month. Until then the newest one is missing, and the result says where the file ends.
+- The file has the month of each report and not the day.
+- A change takes both months from the same report, as BLS does. Subtracting the first figures of two months gives another number.
+- A month without a jobs report, such as October 2025, is not counted as a release.
+- The [terms](https://www.philadelphiafed.org/about-us/privacy-notice) allow informational, educational and research use only. Every result carries them.
+- UnitedStats is not affiliated with or endorsed by the Philadelphia Fed.
+
 ## Release calendar
 
 `us_get_release_calendar` reads the calendars of BEA and of the Census economic indicators as they stand, with no key. BLS refuses cloud machines on its website, so its dates are a copy, in `unitedstats/calendar/dates.py`, with those of the Federal Reserve. Every answer with a copied date says so.
@@ -496,7 +509,7 @@ Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unit
 
 ```bash
 uv run python -m benchmark                # saved replies, no network
-uv run python -m benchmark --live FILE    # asks BLS its four questions now, saves the replies in FILE
+uv run python -m benchmark --live FILE    # asks the four BLS questions now, saves BLS's replies in FILE
 ```
 
 | Result | Meaning |
