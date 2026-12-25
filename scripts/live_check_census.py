@@ -21,6 +21,7 @@ SAVE = {
 }
 RUNNER = {"python": sys.executable, "r": "Rscript"}
 problems = []
+CHANGE = "Year-to-year change (2025 less 2024)"
 
 
 def check(what: str, found: object, expected: object) -> None:
@@ -156,6 +157,79 @@ async def check_report() -> None:
     print("     table 2, ALL RACES:", history.rows[0].label, history.rows[-1].label)
 
 
+async def check_poverty_and_insurance() -> None:
+    async def figure(kind, table, row, column, section=None):
+        result = await report.get_report_table(table, row, kind)
+        rows = [r for r in result.rows if section is None or r.section == section]
+        return dict(zip(result.columns, rows[0].values, strict=True)).get(column)
+
+    # The reports P60-290 and P60-291 and their press release of September 2026.
+    for what, expected, *place in [
+        (
+            "official rate",
+            10.2,
+            "poverty",
+            1,
+            "Total",
+            "2025 | Below poverty | Percent",
+        ),
+        (
+            "in poverty, thousands",
+            34510,
+            "poverty",
+            1,
+            "Total",
+            "2025 | Below poverty | Number",
+        ),
+        ("SPM rate", 13.1, "poverty", 4, "All people", "SPM 2025 | Percent"),
+        (
+            "official rate in table 3",
+            10.2,
+            "poverty",
+            3,
+            "ALL RACES",
+            "All people | Below poverty | Percent",
+        ),
+        ("uninsured", 26670, "health_insurance", 1, "Uninsured", "2025 | Number"),
+        ("change", -268, "health_insurance", 1, "Uninsured", CHANGE),
+    ]:
+        check(what, await figure(*place), expected)
+    for kind in ("poverty", "health_insurance"):
+        for table in range(1, len(report.published(kind).files) + 1):
+            whole = (await report.read_table(kind, table)).value
+            print(f"     {kind} {table}: {len(whole.rows)} rows; {whole.title}")
+            print("       basis:", whole.basis)
+            print("       columns:", whole.columns[:6], "...", len(whole.columns))
+            sections = list(dict.fromkeys(r.section for r in whole.rows))
+            print("       sections:", sections[:12], "...", len(sections))
+            print("       first:", whole.rows[0])
+            print("       last:", whole.rows[-1].label)
+            empty = [r.label for r in whole.rows if not any(r.values)]
+            print("       rows without a figure:", empty[:10], len(empty))
+            check(f"{kind} {table} has notes", bool(whole.notes), True)
+            check(f"{kind} {table}: title", f"Table {table}." in whole.title, True)
+            short = await report.get_report_table(table, None, kind)
+            check(f"{kind} {table}: rows", short.total_rows, len(whole.rows))
+    states = (await report.read_table("poverty", 17)).value.rows
+    check("states in table 17", len(states), 52)
+
+    lines = {
+        line.variable: line.label
+        for table in ("B17001", "B27010")
+        for line in (
+            await acs.get_acs([table], ["United States"], [2025], "1-year")
+        ).variables
+    }
+    labels = [
+        lines[v].split(" > ")[1:]
+        for v in ("B27010_017", "B27010_033", "B27010_050", "B27010_066")
+    ]
+    none = "No health insurance coverage"
+    ages = ("Under 19 years", "19 to 34 years", "35 to 64 years", "65 years and over")
+    check("ACS uninsured lines", labels, [[age, none] for age in ages])
+    print("     ACS poverty lines:", lines["B17001_001"], "/", lines["B17001_002"])
+
+
 async def check_population() -> None:
     async def get(places, years=None, **options):
         settings = {
@@ -253,6 +327,7 @@ async def main() -> None:
     await check_trade()
     await check_acs()
     await check_report()
+    await check_poverty_and_insurance()
     await check_population()
     if problems:
         sys.exit("FAILED: " + "; ".join(problems))

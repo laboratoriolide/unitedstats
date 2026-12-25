@@ -46,7 +46,9 @@ SERIES_IDS = (
     "'trade/balance/Ecuador' (or exports, imports); 'population/population/Texas' (or "
     "change, percent_change, births, deaths, natural_change, international_migration, "
     "domestic_migration, net_migration); 'report/1/Median income/All households' "
-    "(table, column, row or section of the income report). "
+    "(table, column, row or section of the income report); the same for "
+    "'poverty/1/Below poverty | Percent/Total' and 'health-insurance/6/All persons/"
+    "All Persons'. "
     "nyfed: 'SOFR', 'EFFR' or another rate; 'EFFR/target_low', 'EFFR/target_high'. "
     "treasury: 'debt/total' (or held_by_public, intragovernmental); 'budget/deficit' "
     "(or receipts, outlays); 'breakdown/outlays/Net Interest'; 'rates/Treasury Bills'; "
@@ -182,6 +184,8 @@ class ReadSeries(NamedTuple):
     yearly_average: bool = False
     # Whether each period has its own sample, so a change can be tested.
     separate_samples: bool = False
+    # What the answer must say about the measure, when others have a similar name.
+    note: str | None = None
 
 
 class Wanted(NamedTuple):

@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from unitedstats.core.models import Provenance
 
 Dataset = Literal["1-year", "5-year"]
+Report = Literal["income", "poverty", "health_insurance"]
 RankBy = Literal[
     "population",
     "change",
@@ -94,9 +95,13 @@ class ReportRow(BaseModel):
 
 
 class ReportTable(BaseModel):
+    report: Report
     table: int
     title: str
-    basis: str = Field(description="The dollars used and other conditions.")
+    measure: str | None = Field(
+        description="Which poverty or insurance measure this is. Name it in the answer."
+    )
+    basis: str = Field(description="The units, dollars and other conditions.")
     columns: list[str]
     rows: list[ReportRow]
     total_rows: int = Field(description="Rows that matched, before any cut.")

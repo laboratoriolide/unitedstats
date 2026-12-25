@@ -79,12 +79,43 @@ def years(question: str) -> list[int]:
 
 
 def counties(question: str) -> list[str]:
-    """Counties written with their state, as in "Harris County, Texas"."""
+    """Counties written with their state, as in "Harris County, Texas".
+
+    Several can share it: "Harris and Dallas counties, Texas".
+    """
+    named = states(question)
+    if not named:
+        return []
     found = []
-    for state in states(question):
-        pattern = rf"((?:[A-Z][\w.'-]+ ){{1,3}}(?:County|Parish)),? (?:in )?{state}\b"
-        found += [f"{name}, {state}" for name in re.findall(pattern, question)]
-    return found
+    # Text, state, text, state...
+    parts = re.split(rf"\b({'|'.join(map(re.escape, named))})\b", question)
+    for before, state in zip(parts[::2], parts[1::2], strict=False):
+        text = re.sub(r",?\s*(in\s+)?$", "", before)
+        last = re.search(r"\b(County|Parish|[Cc]ounties|[Pp]arishes)$", text)
+        if not last:
+            continue
+        shared = last[1].lower() in {"counties", "parishes"}
+        kind = "Parish" if last[1].lower().startswith("parish") else "County"
+        # From the last one back, for as long as each one is a name.
+        here: list[str] = []
+        for item in reversed(re.split(r",? and |, ", text)):
+            item = re.sub(r"\s*\b([Cc]ounties|[Pp]arishes)$", "", item)
+            ends = re.search(r" (County|Parish)$", item)
+            if not ends and not shared:
+                break
+            words = item.removesuffix(ends[0] if ends else "").split()
+            name: list[str] = []
+            while words and len(name) < 3 and re.match(r"[A-Z]", words[-1]):
+                if words[-1] in {"Which", "What", "Compare", "Do", "Did", "Is", "Are"}:
+                    break
+                name.insert(0, words.pop())
+            if not name:
+                break
+            here.insert(0, f"{' '.join(name)} {kind}, {state}")
+            if words:  # the sentence before the first name
+                break
+        found += here
+    return list(dict.fromkeys(found))
 
 
 def ranking(question: str) -> dict[str, str | bool] | None:

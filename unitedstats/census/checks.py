@@ -14,7 +14,7 @@ from unitedstats.answer_check.schemas import (
 )
 from unitedstats.census import acs, constants, population, report, trade
 from unitedstats.census.questions import states
-from unitedstats.census.schemas import Dataset, ReportRow, ReportTable
+from unitedstats.census.schemas import Dataset, Report, ReportRow
 from unitedstats.core.errors import InvalidInput, NotFound
 from unitedstats.core.models import Provenance
 
@@ -132,14 +132,30 @@ def _column(heading: str) -> tuple[str | None, str, bool]:
     """'2025 | Median income (dollars) | Estimate' -> year, name, is it a margin."""
     named = heading.split(" | ")
     year = next((y for part in named if (y := _year_in(part))), None)
-    name = " | ".join(p for p in named if p != "Estimate" and not _year_in(p))
-    margin = "margin of error" in name.lower()
-    if margin:
-        name = " | ".join(
-            p for p in name.split(" | ") if "margin of error" not in p.lower()
-        )
+    kept = []
+    for part in named:
+        # "SPM 2025" is a measure and a year.
+        measured = re.fullmatch(r"(SPM|Official\+?) ((?:19|20)\d\d)", part)
+        if measured:
+            year = measured[2]
+            kept.append(measured[1])
+        elif part != "Estimate" and not _year_in(part):
+            kept.append(part)
+    margin = any("margin of error" in p.lower() for p in named)
+    name = " | ".join(p for p in kept if "margin of error" not in p.lower())
     # Some tables have nothing but years over their columns.
     return year, name or "Estimate", margin
+
+
+def _columns(headings: list[str]) -> list[tuple[str | None, str, bool]]:
+    """The columns by year and name. A margin has the name of the figure before it."""
+    columns: list[tuple[str | None, str, bool]] = []
+    for heading in headings:
+        year, name, margin = _column(heading)
+        if margin and columns:
+            year, name, _ = columns[-1]
+        columns.append((year, name, margin))
+    return columns
 
 
 def _only(what: str, wanted: str, names: list[str]) -> str:
@@ -156,10 +172,14 @@ def _only(what: str, wanted: str, names: list[str]) -> str:
 
 
 def _label(row: ReportRow) -> str:
-    return f"{row.section} > {row.label}" if row.section else row.label
+    """Section and label, without the year that some sections start with."""
+    parts = [p for p in (row.section or "").split(" > ") if p and not _year_in(p)]
+    return " > ".join([*parts, row.label])
 
 
-def _report_rows(table: ReportTable, wanted: str) -> list[tuple[str | None, ReportRow]]:
+def _report_rows(
+    table: report.Parsed, wanted: str
+) -> list[tuple[str | None, ReportRow]]:
     """The rows asked for, with their year if the table has one row for each."""
     if sum(_year_in(row.label) is not None for row in table.rows) > len(table.rows) / 2:
         sections = [row.section or table.title for row in table.rows]
@@ -169,50 +189,75 @@ def _report_rows(table: ReportTable, wanted: str) -> list[tuple[str | None, Repo
             for row in table.rows
             if (row.section or table.title) == section
         ]
-    same = [r for r in table.rows if r.label.lower() == wanted.lower()]
-    if len(same) != 1:
-        name = _only("row", wanted, [_label(row) for row in table.rows])
-        same = [r for r in table.rows if _label(r) == name][:1]
-    return [(None, same[0])]
+    names = [_label(row) for row in table.rows]
+    same = {_label(r) for r in table.rows if r.label.lower() == wanted.lower()}
+    name = same.pop() if len(same) == 1 else _only("row", wanted, names)
+    found: dict[str | None, ReportRow] = {}
+    for row in table.rows:
+        if _label(row) == name:
+            found.setdefault(_year_in(row.section or ""), row)
+    return list(found.items())
 
 
-async def _report(rest: str, wanted: Wanted) -> Read:
-    number, column, label = split_id(
-        rest, 3, "'report/1/Median income/All households': table, column, row"
-    )
+def _report_units(name: str, section: str | None, basis: str) -> str | None:
+    """The unit of a column: in its heading, over its rows, or under the title."""
+    text = f"{name} {section or ''}".lower()
+    basis = basis.lower()
+    if "percent" in text or "rate" in name.lower().split(" | "):
+        return "Percent"
+    if "thousands" in text:
+        return "Thousands"
+    if "dollars" in text or re.match(r"in (nominal )?dollars", basis):
+        return "Dollars"
+    if re.search(r"\b(number|total)\b", text) and re.search(
+        r"\b(numbers|population|people)\b[^.]* in thousands", basis
+    ):
+        return "Thousands"
+    if "percentage points" in basis and "thousands" not in basis:
+        return "Percent"
+    return None
+
+
+async def _report(rest: str, wanted: Wanted, kind: Report = "income") -> Read:
+    example = {
+        "income": "report/1/Median income/All households",
+        "poverty": "poverty/1/Below poverty | Percent/Total",
+        "health_insurance": "health-insurance/6/All persons/All Persons",
+    }[kind]
+    number, column, label = split_id(rest, 3, f"{example!r}: table, column, row")
     if not number.isdigit():
-        raise InvalidInput(f"{number!r} is not a table number of the income report.")
-    table = await report.get_report_table(int(number), None)
-    if table.total_rows > len(table.rows):
-        # A section by itself fits under the limit on rows.
-        table = await report.get_report_table(int(number), label.split(" > ")[0])
+        raise InvalidInput(f"{number!r} is not a table number of the report.")
+    loaded = await report.read_table(kind, int(number))
+    table = loaded.value
     rows = _report_rows(table, label)
-    columns = [_column(heading) for heading in table.columns]
-    name = _only("column", column, [name for _, name, _ in columns])
+    columns = _columns(table.columns)
+    name = _only("column", column, [name for _, name, margin in columns if not margin])
 
+    # The tables of the states average three years.
+    average = re.search(r"3-year average", f"{table.title} {table.basis}".lower())
+    last = str(constants.REPORT_YEAR)
+    whole = f"{constants.REPORT_YEAR - 2}-{last}" if average else last
     values: dict[str, float | None] = {}
     margins: dict[str, float | None] = {}
     for row_year, row in rows:
         for (year, heading, margin), value in zip(columns, row.values, strict=True):
             if heading == name:
-                period = row_year or year or str(constants.REPORT_YEAR)
+                period = row_year or year or whole
                 # Census prints a year twice when it changed its method, with the new
                 # one first.
                 (margins if margin else values).setdefault(period, value)
-    units = None
-    for unit in ("Percent", "Thousands", "Dollars"):
-        if unit.lower() in name.lower():
-            units = unit
-            break
+    first = rows[0][1]
+    place = first.label if first.label in constants.STATE_FIPS else NATION
     series = ReadSeries(
         {
             p: ReadObservation(v, margin_of_error=margins.get(p))
             for p, v in values.items()
         },
-        units=units,
-        place=NATION,
+        units=_report_units(name, first.section, table.basis),
+        place=place,
+        note=report.measure(kind, int(number), f"{name} {_label(first)}"),
     )
-    return series, [table.provenance]
+    return series, [loaded.provenance(report.published(kind).source)]
 
 
 KINDS: dict[str, Callable[[str, Wanted], Awaitable[Read]]] = {
@@ -221,6 +266,8 @@ KINDS: dict[str, Callable[[str, Wanted], Awaitable[Read]]] = {
     "trade": _trade,
     "population": _population,
     "report": _report,
+    "poverty": lambda rest, wanted: _report(rest, wanted, "poverty"),
+    "health-insurance": lambda rest, wanted: _report(rest, wanted, "health_insurance"),
 }
 
 

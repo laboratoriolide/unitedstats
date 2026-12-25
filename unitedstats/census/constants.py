@@ -22,7 +22,8 @@ REPORT_TABLES = 12
 POVERTY_NUMBER = "P60-290"
 POVERTY_FILES = "https://www2.census.gov/programs-surveys/demo/tables/p60/290"
 POVERTY_PAGE = "https://www.census.gov/library/publications/2026/demo/p60-290.html"
-# In the order of their numbers. Table 1 is the first.
+# In the order of their numbers. Table 19, thresholds by metro area, is a calculator made
+# of formulas, so it is not read.
 POVERTY_TABLES = (
     "table_1_opm_person",
     "table_2_opm_family",
@@ -42,7 +43,6 @@ POVERTY_TABLES = (
     "table_16_spm_opm_plus_income_pov_ratios",
     "table_17_spm_opm_state",
     "table_18_spm_opm_state_by_age",
-    "SPM-pov-threshold-2025",
 )
 
 INSURANCE_NUMBER = "P60-291"

@@ -18,6 +18,11 @@ problems: list[str] = []
 
 INCOME = "report/1/Median income/All households"
 ECUADOR = {"source": "census", "series_id": "trade/balance/Ecuador", "period": "2025"}
+POVERTY = {
+    "source": "census",
+    "series_id": "poverty/1/Below poverty | Percent/Total",
+    "period": "2025",
+}
 ORIGIN = "acs1/B03001_021/United States"
 # Figures and the check each should fail; None is a right figure.
 KNOWN = [
@@ -153,6 +158,33 @@ KNOWN = [
         },
         None,
     ),
+    # Reports P60-290 and P60-291, read on 2026-12-24.
+    (POVERTY | {"value": "10.2", "unit": "percent"}, None),
+    (POVERTY | {"value": "13.1", "unit": "percent"}, "value"),
+    (
+        POVERTY
+        | {
+            "series_id": "poverty/4/SPM | Percent/All people",
+            "value": "13.1",
+            "margin_of_error": "0.3",
+        },
+        None,
+    ),
+    (POVERTY | {"value": "-0.5", "measure": "change"}, None),
+    (
+        POVERTY
+        | {
+            "series_id": "poverty/1/Below poverty | Number/Total",
+            "value": "34.5",
+            "unit": "million people",
+        },
+        None,
+    ),
+    (
+        POVERTY
+        | {"series_id": "health-insurance/6/All persons/All Persons", "value": "7.9"},
+        None,
+    ),
 ]
 NEWEST = [
     ("census", "acs5/B19013_001/Harris County, Texas"),
@@ -261,20 +293,24 @@ async def newest() -> None:
 
 
 async def report_tables() -> None:
-    """Every table of the income report must be readable by row and column."""
-    for number in range(1, 13):
-        table = await report.get_report_table(number, None)
-        row = table.rows[0]
-        by_year = census._year_in(row.label) is not None
-        name = (row.section or table.title) if by_year else census._label(row)
-        columns = [census._column(c) for c in table.columns]
-        column = next(name for _, name, margin in columns if not margin)
-        series_id = f"report/{number}/{column}/{name}"
-        reading = await READERS["census"]({series_id: Wanted(set(), False)})
-        found = reading.series.get(series_id)
-        print(series_id, found and dict(list(found.observations.items())[:3]))
-        if found is None:
-            problems.append(f"{series_id}: {reading.errors or reading.unavailable}")
+    """Every table of the three reports must be readable by row and column."""
+    kinds = {"income": "report", "poverty": "poverty"}
+    kinds["health_insurance"] = "health-insurance"
+    for kind, prefix in kinds.items():
+        for number in range(1, len(report.published(kind).files) + 1):
+            table = (await report.read_table(kind, number)).value
+            row = table.rows[0]
+            by_year = census._year_in(row.label) is not None
+            name = (row.section or table.title) if by_year else census._label(row)
+            columns = census._columns(table.columns)
+            column = next(name for _, name, margin in columns if not margin)
+            series_id = f"{prefix}/{number}/{column}/{name}"
+            reading = await READERS["census"]({series_id: Wanted(set(), False)})
+            found = reading.series.get(series_id)
+            print(series_id, found and dict(list(found.observations.items())[:3]))
+            print("    ", found and (found.units, found.note))
+            if found is None:
+                problems.append(f"{series_id}: {reading.errors or reading.unavailable}")
 
 
 async def main() -> None:
