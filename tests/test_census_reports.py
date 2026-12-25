@@ -210,6 +210,8 @@ def test_poverty_plans():
     assert arguments("What is the supplemental poverty rate?")[0]["table"] == 4
     assert arguments("What is the poverty line?")[0]["table"] == 10
     survey, average = arguments("What is the poverty rate in Texas?")
+    assert survey["variables"] == ["B17001_002"]
+    assert survey["of_variables"] == ["B17001_001"]
     assert survey["geographies"] == ["Texas"] and average["row_contains"] == "Texas"
     ranked = arguments("Which state has the highest poverty rate?")
     assert ranked[0]["geographies"] == ["all states"]
@@ -231,8 +233,17 @@ def test_poverty_plans():
     ],
 )  # fmt: skip
 def test_counties_are_compared_in_the_five_year_acs(question, places):
-    survey = arguments(question)[0]
-    assert (survey["geographies"], survey["dataset"]) == (places, "5-year")
+    calls = arguments(question)
+    assert [p for call in calls for p in call["geographies"]] == places
+    assert {call["dataset"] for call in calls} == {"5-year"}
+
+
+def test_counties_added_together():
+    question = (
+        "How many poor people live in Harris and Dallas counties, Texas combined?"
+    )
+    together = ["Harris County, Texas", "Dallas County, Texas"]
+    assert together in [call.get("geographies") for call in arguments(question)]
 
 
 def test_county_names():

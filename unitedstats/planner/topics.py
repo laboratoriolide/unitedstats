@@ -161,6 +161,25 @@ def _acs(purpose: str, variables: list[str], question: str) -> PlanStep:
     return PlanStep("census_get_acs", purpose, arguments)
 
 
+def _acs_share(
+    purpose: str, lines: list[str], everyone: str, question: str
+) -> tuple[PlanStep, ...]:
+    """The share of `lines` in `everyone`: one calculation for each place named."""
+    survey = _acs(purpose, [everyone, *lines], question)
+    places = survey.arguments["geographies"]
+    if len(places) > 3 or any(place.startswith("all ") for place in places):
+        return (survey,)
+    arguments: dict[str, Any] = {"variables": lines, "of_variables": [everyone]}
+    if "dataset" in survey.arguments:
+        arguments["dataset"] = survey.arguments["dataset"]
+    if "years" in survey.arguments:
+        arguments["year"] = survey.arguments["years"][-1]
+    return tuple(
+        PlanStep("calc_acs_total", purpose, {**arguments, "geographies": [place]})
+        for place in places
+    )
+
+
 def _household_income(question: str) -> tuple[PlanStep, ...]:
     if re.search(r"\b(gini|inequality)\b", question.lower()):
         purpose = "The Gini index, income shares and percentiles since 1967"
@@ -204,21 +223,22 @@ def _poverty(question: str) -> tuple[PlanStep, ...]:
         return (_report_step("poverty", f"{purpose}, in dollars", table, None),)
     places = _survey_places(question)
     if places:
-        survey = _acs(
-            "ACS: people whose poverty status is known (001) and people in poverty "
-            "(002). The rate is 002 divided by 001",
-            ["B17001_001", "B17001_002"],
+        survey = _acs_share(
+            "ACS: people in poverty (B17001_002) among those whose poverty status is "
+            "known (B17001_001)",
+            ["B17001_002"],
+            "B17001_001",
             question,
         )
         if questions.counties(question) or any("counties" in p for p in places):
-            return (survey,)
+            return survey
         both = _report_step(
             "poverty",
             "Official+ and supplemental rates of the states, as a 3-year average",
             17,
             places[0] if len(places) == 1 and places != ["all states"] else None,
         )
-        return (both, survey) if supplemental else (survey, both)
+        return (both, *survey) if supplemental else (*survey, both)
     history = _before_report(question)
     children = re.search(r"\bchild(ren)?\b", text)
     official = _report_step(
@@ -241,19 +261,12 @@ def _poverty(question: str) -> tuple[PlanStep, ...]:
 
 def _health_insurance(question: str) -> tuple[PlanStep, ...]:
     if _survey_places(question):
-        return (
-            _acs(
-                "ACS: everyone (001) and the uninsured under 19, 19 to 34, 35 to 64, "
-                "and 65 and over. Their sum divided by 001 is the uninsured rate",
-                [
-                    "B27010_001",
-                    "B27010_017",
-                    "B27010_033",
-                    "B27010_050",
-                    "B27010_066",
-                ],
-                question,
-            ),
+        return _acs_share(
+            "ACS: people without insurance under 19, 19 to 34, 35 to 64, and 65 and "
+            "over, among everyone (B27010_001)",
+            ["B27010_017", "B27010_033", "B27010_050", "B27010_066"],
+            "B27010_001",
+            question,
         )
     return (
         _report_step(
@@ -668,8 +681,8 @@ def _per_person(question: str) -> tuple[PlanStep, ...]:
 def _sum_of_places(question: str) -> tuple[PlanStep, ...]:
     """Poor people in several counties or states, the usual sum of ACS estimates."""
     states = questions.states(question)
-    places = states
-    if len(states) == 1:
+    places = questions.counties(question) or states
+    if len(places) == 1:
         names = re.findall(r"((?:[A-Z][\w.'-]+ ){1,3}(?:County|Parish))\b", question)
         places = [f"{name}, {states[0]}" for name in dict.fromkeys(names)]
     if len(places) < 2 or not re.search(r"\b(poor|poverty)\b", question.lower()):
@@ -1158,7 +1171,8 @@ TOPICS = (
             ),
             (
                 "The report is for the nation. For a state use the ACS, or the 3-year "
-                "average of the report."
+                "average of the report. calc_acs_total turns the ACS counts into a rate "
+                "with its margin of error."
             ),
             (
                 "For counties, the ACS covers five years at a time and one state per "
