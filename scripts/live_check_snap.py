@@ -81,6 +81,10 @@ async def check_files() -> None:
         check(f"{number} months that states lack", lacking, [])
         if number in costs.years:
             summary = costs.years[number]
+            people = total.persons / 1000 - summary.persons_thousands
+            dollars = total.benefits / 1e6 - summary.benefits
+            if abs(people) >= 0.1 or abs(dollars) >= 0.1:
+                print(f"    {number}: {people:+.1f} thousand people, {dollars:+.2f}M")
             check(
                 f"{number} agrees with the summary",
                 abs(total.persons / 1000 - summary.persons_thousands) < 0.1
