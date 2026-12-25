@@ -472,13 +472,12 @@ def _place(found: Input, geography: str | None) -> str:
     known = found.series.place
     if known is None and found.source == "treasury":
         known = NATION
-    kind, _, area = found.series_id.partition("/")
-    if found.source == "fdic" and kind.lower() == "deposits" and "," in area:
-        # The reader names only the state. FDIC writes "Miami-Dade, Florida".
-        county = area.partition(",")[0].strip()
+    if found.source == "fdic" and known and "," in known:
+        # FDIC writes "Miami-Dade, Florida", and Census "Miami-Dade County, Florida".
+        county, state = (part.strip() for part in known.split(",", 1))
         if not re.search(r" (county|parish|city)$", county, re.IGNORECASE):
-            county += " Parish" if known == "Louisiana" else " County"
-        known = f"{county}, {known}"
+            county += " Parish" if state == "Louisiana" else " County"
+        known = f"{county}, {state}"
     if geography is None:
         if known is None:
             raise InvalidInput(
