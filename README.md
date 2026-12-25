@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, and temperature and precipitation from NOAA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -64,6 +64,11 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `irs_get_state_income` | Returns income, federal income tax and other lines of tax returns by state and size of income |
 | `irs_get_state_migration` | Returns the taxpayers, and their income, that moved into and out of each state |
 | `irs_get_migration_flows` | Returns where those moving to a state came from and where those leaving went |
+| `ers_get_food_prices` | Returns food price changes by type of food, with USDA's forecast for this year and next |
+| `ers_get_food_price_forecasts` | Returns every monthly forecast of a year, next to what happened |
+| `ers_search_farm_series` | Finds a series on farm income, sales, costs, government payments, assets or debt |
+| `ers_get_farm_finances` | Returns those series for the nation or states, in current or constant dollars |
+| `ers_get_food_security` | Returns the share of households that are food insecure, by group or state |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
@@ -322,6 +327,23 @@ The tools read the files of the IRS's Statistics of Income, which need no key. T
 - The IRS states no licence for the files. They are works of the U.S. government, with no copyright in the United States.
 
 UnitedStats is not affiliated with or endorsed by the IRS, and does not give tax advice.
+
+## USDA food and farm data
+
+The `ers_` tools read files the [Economic Research Service](https://www.ers.usda.gov/data-products/) publishes, with no key. They are in the public domain, and [USDA asks to be credited](https://www.usda.gov/policies-and-links). Results are cached for six hours.
+
+| Data | From | Updated |
+|---|---|---|
+| Food price changes and forecasts | 1974; forecasts for this year and next | Monthly |
+| Forecasts made each month | 2003 | Monthly |
+| Farm income, sales, costs, assets and debt | 1910 for the nation; for states, 1924 for sales and 1949 for income | February, September and December |
+| Food insecurity | 2001 for the nation, 2006-2008 for states | Ended: 2024 is the last year |
+
+- Food price forecasts dated before 2023 are what today's method would have given, not what ERS published then. Results say so.
+- National farm figures after the last year with state figures are forecasts, and are marked.
+- [USDA ended the food security report](https://www.fna.usda.gov/newsroom/usda-0219.25) in September 2025.
+- The archive below does not keep these files. ERS keeps its own past farm releases and food price forecasts on its pages.
+- Not covered: SNAP, harvests and numbers of farms, which other USDA agencies publish.
 
 ## NOAA climate
 
