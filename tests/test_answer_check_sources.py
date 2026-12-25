@@ -317,3 +317,32 @@ def test_periods():
         (2026, 12),
         (2026, 12),
     ]
+
+
+def test_a_larger_area_or_another_partner_is_not_confirmed():
+    income, births = (
+        "acs1/B19013_001/Texas",
+        "population/births/Autauga County, Alabama",
+    )
+    wrong = [
+        check("census", income, "80,000", "2025", geography="Harris County, Texas"),
+        check("census", income, "80,000", "2025", "Income in Harris County, Texas in 2025?"),
+        check("census", births, "730", "2025", geography="Alabama", **LEVEL),
+        check("census", births, "730", "2025", "Births in Alabama in 2025?", **LEVEL),
+        check("census", "trade/balance/Ecuador", "-543.3", "2025", unit="mn", geography="Colombia"),
+        check("census", "trade/balance/Ecuador", "-543.3", "2025", "Trade with Colombia in 2025?", unit="mn"),
+    ]  # fmt: skip
+    assert [[p.check for p in r.problems] for r in wrong] == [["geography"]] * 6
+    for place in ("Ecuador", "United States"):
+        right = check(
+            "census",
+            "trade/balance/Ecuador",
+            "-543.3",
+            "2025",
+            unit="mn",
+            geography=place,
+        )
+        assert right.confirmed == [0]
+    # The town has the county's name, but may not be the county.
+    town = check("census", births, "730", "2025", geography="Autauga, Alabama", **LEVEL)
+    assert not town.confirmed and not town.problems

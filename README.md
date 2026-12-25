@@ -262,7 +262,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 ## Checking an answer
 
-`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed.
+`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed. So does one that the question wants as first published, because the check reads only current figures. For each confirmed figure it names the series and says what it could not compare.
 
 | `source` | `series_id` |
 |---|---|

@@ -43,6 +43,7 @@ async def _trade(rest: str, wanted: Wanted) -> Read:
         seasonally_adjusted=found.code == trade.WORLD_ADJUSTED,
         # A question about the country of Georgia does not name the state.
         place=None if states(found.name) else NATION,
+        partners=(found.name, partner),
     )
     return series, [result.provenance]
 
