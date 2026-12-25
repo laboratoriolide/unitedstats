@@ -1,9 +1,10 @@
 """Curated headline series.
 
 Titles and adjustment were checked on data.bls.gov (CES0500000003 on FRED) on
-2026-12-21 and 22, and the units of the PRS series on FRED on 2026-12-25. The archive
-keeps dated copies of these series. `catalogue.py` describes many more, whose IDs are
-built from codes.
+2026-12-21 and 22, and the units of the PRS series on FRED on 2026-12-25. Not checked
+there: CUUR0000SA0L1E, WPUFD4 and CIU1010000000000I, the unadjusted twins of series
+that were. The archive keeps dated copies of these series. `catalogue.py` describes many
+more, whose IDs are built from codes.
 """
 
 from typing import NamedTuple
@@ -43,6 +44,14 @@ SERIES = [
         "monthly",
         True,
         "core cpi inflation consumer prices",
+    ),
+    Series(
+        "CUUR0000SA0L1E",
+        "CPI-U, all items less food and energy",
+        "Index 1982-84=100",
+        "monthly",
+        False,
+        "core cpi inflation consumer prices 12-month",
     ),
     Series(
         "LNS14000000",
@@ -141,12 +150,28 @@ SERIES = [
         "ppi producer prices wholesale inflation",
     ),
     Series(
+        "WPUFD4",
+        "PPI, final demand",
+        "Index",
+        "monthly",
+        False,
+        "ppi producer prices wholesale inflation 12-month",
+    ),
+    Series(
         "CIS1010000000000I",
         "Employment Cost Index, total compensation, civilian workers",
         "Index",
         "quarterly",
         True,
         "eci labour costs compensation wages",
+    ),
+    Series(
+        "CIU1010000000000I",
+        "Employment Cost Index, total compensation, civilian workers",
+        "Index",
+        "quarterly",
+        False,
+        "eci labour costs compensation wages 12-month",
     ),
     Series(
         "PRS85006092",

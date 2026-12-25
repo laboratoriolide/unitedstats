@@ -15,6 +15,7 @@ from pathlib import Path
 
 from unitedstats.frb import client
 from unitedstats.frb.constants import HEADLINES, RELEASES
+from unitedstats.planner.topics import BANK_RATES, MATURITIES
 from unitedstats.reproduce.tools import reproduce_code
 
 SAVE = {
@@ -49,6 +50,13 @@ async def main() -> None:
         loaded, _ = await client._load(release)
         print(release, len(loaded.series), "series, file of", loaded.last_modified)
         check(f"{release} has its series", len(loaded.series) > 90, True)
+
+    # plan_query writes these names without looking them up.
+    planned = [f"RIFLGFC{m}_N.{often}" for m in MATURITIES for often in "BMA"]
+    planned += [f"{name}.{often}" for _, name in BANK_RATES for often in "DMA"]
+    rates, _ = await client._load("H15")
+    missing = [name for name in planned if name not in rates.series]
+    check("rates plan_query names that the file lacks", missing, [])
 
     headlines = await client.search("")
     check("headline series", [m.series_name for m in headlines.matches], [*HEADLINES])

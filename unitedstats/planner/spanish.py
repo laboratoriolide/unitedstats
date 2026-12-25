@@ -19,6 +19,8 @@ estadounidense | American
 (?:en )?(?:que|cual) (?:es el )?estado | which states
 (?:en )?cuales son los estados | which states are
 que estados | which states
+estado mas pobre | poorest state
+estado mas rico | richest state
 que (?:condado) | which county
 que condados | which counties
 que (?:pais) | which country
@@ -58,6 +60,10 @@ actual | current
 ultim@ | latest
 primer | first
 primer@ | first
+segund@ | second
+tercer | third
+tercer@ | third
+cuart@ | fourth
 enero | January
 febrero | February
 marzo | March
@@ -152,6 +158,12 @@ indice de precios | price index
 nivel de precios | price level
 niveles de precios | price levels
 precio | price
+barat@ | cheap
+mas barat@ | cheaper
+abarat(?:an|ando|aron) | cheaper
+car@ | expensive
+mas car@ | more expensive
+encarec(?:en|iendo|ieron) | more expensive
 canasta basica | cost of living
 
 # Industry
@@ -162,6 +174,9 @@ produccion de (?:autos|automoviles|carros|coches|vehiculos) | vehicle production
 (?:utilizacion|uso) de (?:la )?capacidad (?:instalada|industrial)? | capacity utilization
 capacidad (?:instalada|industrial) | industrial capacity
 productividad | productivity
+costos? laboral(?:es)? | labor costs
+costos? de (?:la )?mano de obra | labor costs
+indice de costos? (?:de|del) empleo | employment cost index
 industria | industry
 manufactura | manufacturing
 manufacturer@ | manufacturing
@@ -215,6 +230,8 @@ despedid@ | laid off
 rotacion (?:laboral|de personal) | labor turnover
 trabajador(?:a|as|es)? | worker
 solicitud(?:es)? (?:de|por) (?:seguro|subsidio|beneficios?) (?:de|por) desempleo | unemployment insurance claims
+(?:solicit|pid)(?:an|aron|ieron) (?:el |la )?(?:seguro|subsidio|beneficios?|prestacion) (?:de|por) desempleo | filed for unemployment
+(?:seguro|subsidio|beneficios?|prestacion) (?:de|por) desempleo | unemployment benefits
 emplead@ | employed
 salario | wages
 sueldo | wages
@@ -347,6 +364,7 @@ diaspora | diaspora
 hispan@ | Hispanic
 latin@ | Latino
 nacid@s? en el (?:extranjero|exterior) | foreign-born
+nacid@ | born
 demografic@ | demographic
 edad | age
 
@@ -361,6 +379,7 @@ migracion (?:interna|entre (?:los )?estados) | state-to-state migration
 se (?:van|fueron|estan yendo|va|fue) (?:de|desde) | people leaving
 abandon(?:an|aron|o|a) | people leaving
 dejan | people leaving
+dej(?:o|aron) | left
 
 # Debt and budget
 deuda (?:nacional|publica|soberana|externa) | national debt
@@ -396,6 +415,7 @@ impuesto | tax
 declaracion(?:es)? de (?:impuestos|la renta) | tax returns
 ingresos? brut[oa]s? ajustad[oa]s? | adjusted gross income
 contribuyente | taxpayer
+declar(?:an|o|aron) | report
 millonari@ | millionaires
 ric@ | rich
 
@@ -444,7 +464,7 @@ casa | house
 alquiler | rent
 alquiler bruto | gross rent
 brut@ | gross
-propietarios? de (?:vivienda|casa)s? | homeowners
+(?:propietarios?|duenos?) de (?:su |una )?(?:vivienda|casa)s? | homeowners
 (?:casa|vivienda) propia | homeownership
 
 # Births and deaths
@@ -462,6 +482,8 @@ cesarea | cesarean
 bajo peso al nacer | low birthweight
 bebe | babies
 muerte | deaths
+mat(?:a|an|o|aron) | killed
+accidentes? (?:de|en) (?:transito|trafico|carretera|auto|carro|coche)s? | traffic accidents
 muertes? (?:de|en) (?:bebes?|infantes?) | infant deaths
 defuncion | deaths
 fallecimiento | deaths
@@ -486,6 +508,8 @@ homicidio | homicide
 asesinato | homicide
 muertes? (?:por|con) armas? de fuego | gun deaths
 esperanza de vida | life expectancy
+cuantos anos viv(?:e|en) | how long live
+cuanto (?:tiempo )?viv(?:e|en) | how long live
 
 # Immigration
 inmigracion | immigration
@@ -498,6 +522,7 @@ naturalizacion | naturalizations
 naturaliz(?:an|o|aron) | naturalized
 (?:se )?(?:hicieron|hacen|convirtieron en) ciudadanos | became citizens
 nuev@ ciudadan@ | new citizens
+ciudadan@ | citizens
 ciudadania(?: estadounidense)? | US citizenship
 encuentros? (?:en la frontera|fronterizos?) | border encounters
 encuentro | encounters
@@ -541,6 +566,7 @@ cuantos bancos (?:han )?(?:quebraron|quebrado|cerraron|cerrado) | how many banks
 numero de bancos | number of banks
 bancos? mas grandes? | largest banks
 (?:mayores|principales) bancos | largest banks
+(?:ganan|ganaron) (?:dinero )?los bancos | banks earned
 (?:sector|sistema|industria) bancari[oa] | banking industry
 bancos? comercial(?:es)? | commercial banks
 (?:ganancias|utilidades|beneficios) de (?:los )?bancos | bank profits
@@ -589,6 +615,8 @@ clima | climate
 cambio climatico | climate change
 calentamiento global | global warming
 olas? de calor | heat wave
+(?:que tan (?:calid@|caliente|calur@s@)|cuanto calor) | how hot
+(?:que tan fri@|cuanto frio) | how cold
 mas calid@ | warmest
 mas caliente | hottest
 mas calur@s@ | hottest
@@ -608,6 +636,9 @@ supermercado | grocery
 (?:precios? de )?(?:la )?leche | milk prices
 inseguridad alimentaria | food insecurity
 hambre | hunger
+(?:permitirse|pagar|comprar) (?:la )?(?:comida|alimentos) | afford food
+(?:comida|alimentos) suficientes? | enough food
+suficientes? (?:comida|alimentos) | enough food
 cupones? (?:de|para) alimentos | food stamps
 agricultura | agriculture
 agricola | farm
@@ -616,6 +647,13 @@ granja | farm
 cultivo | crop
 cosecha | harvest
 ganado | livestock
+
+# Education
+titulos? universitarios? | college degree
+(?:graduad@s?|licenciad@s?) universitari@s? | college graduates
+maestria | master's degree
+doctorado | doctorate
+(?:diploma de )?(?:secundaria|bachillerato|preparatoria) | high school diploma
 
 # Health insurance, retail sales, construction and release dates
 seguros? (?:de salud|medicos?) | health insurance
@@ -788,9 +826,14 @@ ENGLISH_SMALL_WORDS = {
     "much", "of", "on", "the", "to", "was", "were", "what", "which", "who", "with",
 }  # fmt: skip
 
+_NAME = r"[A-Z][\w'.-]*(?: [A-Z][\w'.-]*){0,2}"
+# "Which county of Texas" names no county.
 COUNTY = re.compile(
-    r"\b(?:[Ee]l )?[Cc]ondado de ((?:[A-Z][\w'.-]*)(?: [A-Z][\w'.-]*){0,2})"
+    rf"(?<!\b[Qq]ue )\b(?:[Ee]l )?[Cc]ondado de ({_NAME})"
     r"(?:(?:,? (?:en|de)|,)(?: el)?(?: estado de)? (?=[A-Z]))?"
+)
+COUNTIES = re.compile(
+    rf"\b(?:[Ll]os )?[Cc]ondados de ({_NAME}(?:(?:, | [yeo] ){_NAME})+)"
 )
 
 
@@ -901,6 +944,9 @@ def to_english(question: str) -> str:
     )
     text = re.sub(
         r"\b[Ll]os (\d+|tres|cinco|diez|veinte) (?=estados|condados)", r"top \1 ", text
+    )
+    text = COUNTIES.sub(
+        lambda match: re.sub(r" (?:y|e|o) ", " and ", match[1]) + " counties", text
     )
     parts: list[str] = []
     end = 0
