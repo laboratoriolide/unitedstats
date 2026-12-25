@@ -53,10 +53,11 @@ def aid_to_a_country(text: str) -> str:
 
 def trade_with_a_country(text: str) -> str:
     """ "Do we buy more from China than Vietnam?"."""
+    trade = r"\b(?:sells?|sold|buys?|bought|ships?|shipped)\b"
+    us = rf"(?:\b(?:we|americans)\b|{US})"
+    # In the order of a Spanish question too: "how much sells the US to Ecuador".
     match = re.search(
-        rf"\b(?:we|americans|{US})\b{NEAR}\b(?:sell|sold|buy|bought|ship|shipped)\b"
-        rf"{NEAR}\b(?:to|from)\b",
-        text,
+        rf"(?:{us}{NEAR}{trade}|{trade}{NEAR}{us}){NEAR}\b(?:to|from)\b", text
     )
     return match[0] if match and questions.countries(text) else ""
 
@@ -68,6 +69,10 @@ GAINED_PEOPLE = (
     r"|\b(?:fastest|slowest)[- ](?:growing|shrinking) (?:us )?(?:state|count(?:y|ie))s?\b"
     r"|\b(?:state|count(?:y|ie))s? (?:is |are |has |have )?"
     r"(?:gr[eo]w\w*|shr[aiu]nk\w*) (?:the )?(?:fastest|most)\b"
+)
+HOW_MANY_PEOPLE = (
+    r"\bhow many people (?:are |live )?(?:there )?in "
+    rf"(?:{STATES}|{US})(?: are there)?\s*(?:\?|$)"
 )
 # Not a move between states: "Did more people move to the US than leave it?"
 CROSSED_THE_BORDER = (
@@ -88,7 +93,9 @@ LEFT_A_STATE = (
 TAXPAYERS_WHO_MOVED = rf"\btaxpayers?(?: \w+)? (?:{MOVED})"
 HOW_LONG_WE_LIVE = (
     rf"\bhow (?:long|old|many years)\b{NEAR}\b(?:liv(?:e|es|ing)|get to be)\b"
-    rf"|\bhow old do\b{NEAR}\bget\b|\blife ?spans?\b"
+    rf"|\bhow old do\b{NEAR}\bget\b|\blife ?spans?\b|\boutliv\w+"
+    r"|\bliv(?:e|es|ing) (?:the )?(?:long(?:er|est)?|short(?:er|est))\b(?! hours)"
+    r"|\b(?:long|short)(?:er|est) (?:lives|life)\b"
     r"|\blongevity\b"
 )
 KILLED = r"\b(?:kill(?:s|ed|ers?)?|leading causes?)\b"
@@ -111,9 +118,11 @@ STOPPED_AT_THE_BORDER = (
     r"|stopped|arrested|apprehended|detained|cross(?:ed|ing)?)\b"
     rf"{NEAR}\bborders?\b"
 )
+# With the people before it: "Colombians became Americans" is not about an origin.
 NEW_CITIZENS = (
+    r"(?:\b\w+ )?(?:\b(?:have|has|had) )?"
     r"\b(?:bec[ao]m(?:e|ing)|made|sworn in as)(?: \w+)?"
-    r"(?: us| u\.s\.| american| united states)? citizens?\b"
+    r"(?:(?: us| u\.s\.| american| united states)? citizens?| americans)\b"
 )
 
 # Jobs
@@ -137,6 +146,21 @@ BANKS_FAILED = (
     rf"\bbanks?\b{NEAR}\b(?:fail(?:s|ed|ing|ures?)?|collaps\w+|go under|went under"
     r"|gone under|go bust|went bust|shut down|(?:been|were|was|got) closed)\b"
     rf"|\b(?:fail(?:ed|ing|ures?)|collapse[sd]?) (?:of |among |in )?(?:\w+ ){{0,2}}banks?\b"
+)
+# The large banks whose name a question may give alone, and "Bank of ..." or "... Bank".
+NAMED_BANK = (
+    r"\bbank of (?:america|hawaii|oklahoma|the west|new york mellon|new york)\b"
+    r"|\b(?:jpmorgan(?: chase)?|wells fargo|citibank|capital one"
+    r"|goldman sachs|morgan stanley|truist|chase bank|(?:u\.s\.|us|pnc|td|ally|regions"
+    r"|m&t|santander|hsbc|bmo|citizens|key|fifth third|huntington|frost|zions|comerica"
+    r"|american express|discover|charles schwab|popular|flagstar|valley national"
+    r"|first citizens|east west|usaa federal savings|synchrony) bank)\b"
+)
+# Who holds the deposits of a place: "Which banks dominate in Dallas County?"
+BANKS_OF_A_PLACE = (
+    rf"\bbanks?\b{NEAR}\b(?:dominat\w+|lead\w*|market shares?)\b"
+    rf"|\b(?:market shares?|dominant)\b{NEAR}\bbanks?\b"
+    rf"|\bbanks?\b(?!{NEAR}\b(?:fail|collaps)){NEAR}{_COUNTY}"
 )
 BRANCHES_CLOSED = rf"\bbanks?\b{NEAR}\b(?:close|closed|closing|open|opened|opening)\b{NEAR}\bbranch(?:es)?\b"
 # "Did house prices rise?" names what the prices are of, and has its own topic.
@@ -163,9 +187,14 @@ HOMES_STARTED = (
     r"(?: \w+){0,2} (?:homes|houses|apartments|housing)\b"
     r"|\b(?:homes|houses|apartments) (?:\w+ ){0,3}?(?:built|started|constructed)\b"
 )
+# "In poor health" is not about income.
+_POOR = r"poor\b(?! (?:health|quality|air|service|diets?|at|in (?:health|quality))\b)"
 WHO_IS_POOR = (
-    r"\b(?:people|children|kids|americans|families|seniors|households|who)\b"
-    r"(?: \w+)? (?:is |are |were |was )?poor\b|\bpoor (?:people|children|kids|families)\b"
+    r"\b(?:people|children|americans|families|seniors|households|residents|who)\b"
+    rf"(?: \w+)? (?:is |are |were |was )?{_POOR}|\bpoor (?:people|children|families)\b"
+    rf"|\b(?:people|children|families|seniors|households|residents)\b{NEAR}"
+    rf"\b(?:is|are|were|was|be|live|living) {_POOR}"
+    rf"|\bhow poor (?:is|are|was|were)\b(?!{NEAR}\b(?:quality|health|service)\b)"
 )
 IMPORT_DUTIES = r"\b(?:import|customs) (?:dut(?:y|ies)|tax(?:es)?|tariffs?)\b"
 _TARIFFS = rf"(?:\btariffs?\b|{IMPORT_DUTIES})"
@@ -215,7 +244,9 @@ THE_ECONOMY_GREW = (
 REVISED = (
     r"\brevis\w+|\bvintages?\b"
     r"|\b(?:first|initially|originally|previously) (?:\w+ )?"
-    r"(?:report|publish|releas|estimat|announc|said|count)\w*"
+    r"(?:report|publish|releas|estimat|announc|sa(?:y|id)\b|count|t(?:ell|old)\b)\w*"
+    r"|\b(?:reported|published|released|estimated|announced|said) "
+    r"(?:at first|first|initially|originally)\b"
     r"|\b(?:first|initial|original|advance|earlier|previous) "
     r"(?:estimate|figure|number|print|reading|report|release)s?\b"
     r"|\b(?:second|third|advance|preliminary) (?:\w+ ){0,2}?(?:estimate|release)s?\b"

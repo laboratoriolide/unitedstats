@@ -17,6 +17,44 @@ BUDGET = "Federal budget: receipts, spending and the deficit"
 
 # A tool, arguments its call must have (None: must not have), and the ways to ask.
 ASKED = [
+    # What the people of a place are called.
+    (
+        "irs_get_migration_flows",
+        {"state": "New York", "other_states": ["Florida"]},
+        [
+            "How many New Yorkers moved to Florida?",
+            "¿Cuántos neoyorquinos se mudaron a Florida?",
+        ],
+    ),
+    (
+        "dhs_get_immigration",
+        {"measure": "naturalizations", "countries": ["Total", "Colombia"]},
+        [
+            "How many Colombians became Americans?",
+            "¿Cuántos colombianos se hicieron estadounidenses?",
+        ],
+    ),
+    (
+        "census_get_population",
+        {},
+        ["How many Californians are there?", "¿Cuántos californianos hay?"],
+    ),
+    (
+        "census_get_small_areas",
+        {"geographies": ["Mississippi"], "measures": ["child_poverty_rate"]},
+        ["What share of kids in Mississippi are poor?"],
+    ),
+    ("fdic_search_banks", {"name": "Wells Fargo"}, ["How big is Wells Fargo?"]),
+    (
+        "fdic_get_local_deposits",
+        {"state": "Texas", "county": "Dallas County"},
+        ["Which banks dominate in Dallas County, Texas?"],
+    ),
+    (
+        "census_get_trade",
+        {"partners": ["Ecuador"]},
+        ["¿Cuánto le vende Estados Unidos a Ecuador?"],
+    ),
     # The same facts, asked with a verb.
     (
         "fdic_get_failures",
@@ -782,3 +820,15 @@ def test_verbs_do_not_bring_other_topics(question, labels):
 )
 def test_an_agency_is_named_for_what_is_missing(question, agency):
     assert any(agency in gap.agency for gap in plan_query(question).not_covered)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "How poor is air quality in Ohio?",
+        "How many people are in poor health?",
+        "What banks are in the World Bank group?",
+    ],
+)
+def test_words_that_only_look_like_a_topic(question):
+    assert not plan_query(question).topics

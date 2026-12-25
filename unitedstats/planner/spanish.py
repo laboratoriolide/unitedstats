@@ -344,6 +344,10 @@ exportaciones de servicios | services exports
 importaciones de servicios | services imports
 bienes | goods
 mercancia | goods
+vend(?:e|en|io|ieron|er) | sell
+vendemos | we sell
+compr(?:a|an|o|aron|ar) | buy
+compramos | we buy
 
 # Income
 (?:ingresos?|renta) (?:median@s?|promedio|medio) (?:de los hogares|por hogar|del hogar|familiar(?:es)?|de las familias) | median household income
@@ -385,6 +389,7 @@ migracion (?:interna|entre (?:los )?estados) | state-to-state migration
 (?:se )?(?:mudaron|mudo) (?:a|hacia) | people moved to
 (?:se )?(?:mudaron|mudo) (?:de|desde) | moved from
 (?:se )?(?:mudan|mudaron|mudo|mudando) | people moved
+(?:se )?mud(?:a|an) la gente | people move
 se (?:van|fueron|estan yendo|va|fue) (?:de|desde) | people leaving
 abandon(?:an|aron|o|a) | people leaving
 dejan | people leaving
@@ -464,6 +469,8 @@ tesoro | Treasury
 # Housing
 precios? de (?:la |las |una |los )?(?:vivienda|viviendas|casa|casas|hogares|inmuebles) | house prices
 (?:cuesta|cuestan|costaba|vale|valen) (?:una |las |la |comprar una )?(?:casa|casas|vivienda|viviendas) | price of a house
+(?:sub(?:e|en|io|ieron)|han? subido) (?:de precio )?(?:la|las|una) (?:vivienda|viviendas|casa|casas) | rose house prices
+(?:baj(?:a|an|o|aron)|han? bajado) (?:de precio )?(?:la|las|una) (?:vivienda|viviendas|casa|casas) | fell house prices
 valor(?:es)? de (?:la |las |una )?(?:vivienda|viviendas|casa|casas) | home values
 mercado (?:inmobiliario|de (?:la )?vivienda) | housing market
 bienes raices | real estate
@@ -530,6 +537,7 @@ residencia(?: permanente| legal)? | permanent residence
 naturalizacion | naturalizations
 naturaliz(?:an|o|aron) | naturalized
 (?:se )?(?:hicieron|hacen|convirtieron en) ciudadanos | became citizens
+(?:se )?(?:hicieron|hacen|volvieron|convirtieron en) estadounidenses | became Americans
 nuev@ ciudadan@ | new citizens
 ciudadan@ | citizens
 ciudadania(?: estadounidense)? | US citizenship
@@ -603,6 +611,8 @@ public(?:o|ado|ada|aron) (?:originalmente|inicialmente) | originally published
 (?:originalmente|inicialmente) public(?:o|ado|ada|aron) | originally published
 public(?:o|ado|ada|aron) por primera vez | first published
 primera (?:publicacion|estimacion) | first published
+(?:dijo|dijeron|informo|informaron|anuncio|anunciaron|reporto|reportaron) (?:primero|al principio|inicialmente) | first said
+(?:primero|al principio|inicialmente) (?:se )?(?:dijo|dijeron|informo|informaron|anuncio|anunciaron|reporto|reportaron) | first said
 publicad@ | published
 definicion | definition
 (?:se )?define | defined
@@ -673,11 +683,15 @@ sin seguro(?: de salud| medico)? | uninsured
 atencion medica | health care
 salud | health care
 ventas? (?:minoristas?|al por menor|al detalle) | retail sales
+ventas? (?:de|en) (?:las |los )?(?:tiendas?|comercios?|minoristas?) | retail sales
 las ventas(?! de) | retail sales
 ventas? de (?:casas?|viviendas?) | home sales
 venta | sales
 permisos? de construccion | building permits
 (?:viviendas? iniciadas?|inicios? de (?:viviendas?|construccion)) | housing starts
+(?:casas|viviendas) nuevas | new homes
+(?:se )?(?:empez|comenz)(?:o|aron) a construir | started
+(?:se )?construy(?:o|en|eron) | built
 gastos? (?:en|de) construccion | construction spending
 calendario | calendar
 calendario de publicaciones | release calendar
@@ -714,6 +728,13 @@ pensilvania | Pennsylvania
 mis+is+ip+i | Mississippi
 mis+uri | Missouri
 tejas | Texas
+hawai | Hawaii
+filadelfia | Philadelphia
+nueva orleans | New Orleans
+californian@s | people in California
+neoyorquin@s | people in New York
+te[xj]an@s | people in Texas
+floridan@s | people in Florida
 distrito de columbia | District of Columbia
 washington,? d\\. ?c\\. | Washington, DC
 ciudad de nueva york | New York City
