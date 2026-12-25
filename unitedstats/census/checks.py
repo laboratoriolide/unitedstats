@@ -12,7 +12,7 @@ from unitedstats.answer_check.schemas import (
     ReadSeries,
     Wanted,
 )
-from unitedstats.census import acs, constants, population, report, trade
+from unitedstats.census import acs, constants, indicators, population, report, trade
 from unitedstats.census.questions import states
 from unitedstats.census.schemas import Dataset, ReportRow, ReportTable
 from unitedstats.core.errors import InvalidInput, NotFound
@@ -215,12 +215,43 @@ async def _report(rest: str, wanted: Wanted) -> Read:
     return series, [table.provenance]
 
 
+async def _indicator(rest: str, wanted: Wanted) -> Read:
+    [name] = indicators.read_names([rest])
+    program = name.split("/")[0]
+    loaded = await indicators.load(program)
+    found = loaded.value.series.get(name)
+    if found is None:
+        raise NotFound(
+            f"{name} is not in Census's {program} file. Find it with "
+            "census_search_indicators."
+        )
+    # Only the homeownership file has margins; the others have standard errors.
+    has_margin = "Confidence Interval" in (found.error_title or "")
+    newest = max(found.values) if indicators.PROGRAMS[program].newest else None
+    series = ReadSeries(
+        {
+            p: ReadObservation(
+                v,
+                preliminary=p == newest,
+                margin_of_error=found.errors.get(p) if has_margin else None,
+            )
+            for p, v in found.values.items()
+        },
+        units=found.units,
+        seasonally_adjusted=found.seasonally_adjusted,
+        adjusted_twin=indicators.adjusted_twin(name, loaded.value.series),
+        place=found.place,
+    )
+    return series, [indicators.provenance([loaded])]
+
+
 KINDS: dict[str, Callable[[str, Wanted], Awaitable[Read]]] = {
     "acs1": lambda rest, wanted: _acs(rest, wanted, "1-year"),
     "acs5": lambda rest, wanted: _acs(rest, wanted, "5-year"),
     "trade": _trade,
     "population": _population,
     "report": _report,
+    "indicator": _indicator,
 }
 
 

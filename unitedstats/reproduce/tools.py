@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from unitedstats.bls import scripts as bls
 from unitedstats.cdc import scripts as cdc
 from unitedstats.census import scripts as census
+from unitedstats.census.indicator_scripts import indicator_scripts
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.core.errors import InvalidInput
 from unitedstats.dhs import scripts as dhs
@@ -35,6 +36,7 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "census_get_trade": census.trade_scripts,
     "census_get_acs": census.acs_scripts,
     "census_get_population": population_scripts,
+    "census_get_indicators": indicator_scripts,
     "nyfed_get_rates": nyfed.rates_scripts,
     "treasury_get_debt": treasury.debt_scripts,
     "treasury_get_budget": treasury.budget_scripts,
