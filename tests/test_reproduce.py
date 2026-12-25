@@ -13,7 +13,11 @@ import pytest
 
 from unitedstats.bls import constants
 from unitedstats.core.errors import InvalidInput
-from unitedstats.reproduce.tools import BUILDERS, reproduce_code
+from unitedstats.reproduce.tools import (
+    BUILDERS,
+    reproduce_code,
+    reproduce_code_tool,
+)
 
 IDS = ["LNS14000000", "CUSR0000SA0"]
 SAVE = {
@@ -239,7 +243,7 @@ def test_the_tools_without_a_script_are_named():
         "nyfed_get_target_changes",
         "us_get_vintage",
     ):
-        assert tool not in BUILDERS and tool in reproduce_code.__doc__
+        assert tool not in BUILDERS and tool in reproduce_code_tool.__doc__
 
 
 def test_bad_requests():

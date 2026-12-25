@@ -1,3 +1,5 @@
+import asyncio
+import inspect
 import re
 import textwrap
 from collections.abc import Callable
@@ -6,6 +8,8 @@ from typing import Any, Literal
 from fastmcp.tools import tool
 from pydantic import ValidationError
 
+from unitedstats.archive import store
+from unitedstats.archive.pins import Pins
 from unitedstats.bls import scripts as bls
 from unitedstats.calc import scripts as calc
 from unitedstats.cdc import scripts as cdc
@@ -81,12 +85,19 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
 }
 
 
+# Tools whose files the archive keeps, so their scripts can read a dated copy.
+WITH_COPIES = [
+    name
+    for name, builder in BUILDERS.items()
+    if "pins" in inspect.signature(builder).parameters
+]
+
 INSTALL = {"python": "pip install {}", "r": "install.packages(c({}))"}
 # The title and the source, which every script starts with.
 HEADER = re.compile(r"(?:#.*\n)+")
 
 
-def _complete(result: ReproductionCode, script: Script) -> Script:
+def _complete(result: ReproductionCode, script: Script, folder: str) -> Script:
     """Adds what a script needs to be used without this server: its packages, and the
     units and warnings of the figures."""
     names = script.packages
@@ -109,17 +120,53 @@ def _complete(result: ReproductionCode, script: Script) -> Script:
     header = HEADER.match(script.code)
     assert header, "a script starts with its title"
     code = header[0] + "\n".join([*lines, ""]) + script.code[header.end() :]
-    # A folder for each tool, so that no script overwrites the raw files of another.
-    return script.model_copy(
-        update={"code": code.replace("data/raw", f"data/raw/{result.tool}")}
-    )
+    return script.model_copy(update={"code": code.replace("data/raw", folder)})
 
 
-@tool(annotations={"readOnlyHint": True, "openWorldHint": False})
 def reproduce_code(
     tool_name: str,
     arguments: dict[str, Any],
     language: Language | Literal["all"] = "all",
+    pins: Pins | None = None,
+) -> ReproductionCode:
+    """Writes the scripts. With `pins`, they read its dated copies."""
+    name = find_name(tool_name, BUILDERS)
+    if name is None:
+        raise InvalidInput(
+            f"No script for {tool_name!r}. Tools with scripts: {', '.join(BUILDERS)}. "
+            "A census_get_report_table result links to its Excel file in provenance."
+        )
+    if pins and name not in WITH_COPIES:
+        raise InvalidInput(
+            f"No dated copies are kept of the data of {name}. as_of works with "
+            f"{', '.join(WITH_COPIES)}. Without it, the script reads current figures."
+        )
+    more = {"pins": pins} if pins else {}
+    try:
+        result = BUILDERS[name](**arguments | more)
+    except ValidationError as exc:
+        problems = "; ".join(
+            f"{'.'.join(str(part) for part in e['loc'])}: {e['msg']}"
+            for e in exc.errors()
+        )
+        raise InvalidInput(f"Wrong arguments for {name}: {problems}") from exc
+    # A folder for each tool and date, so that no script overwrites the raw files of
+    # another.
+    folder = f"data/raw/{result.tool}" + (f"/{pins.day}" if pins else "")
+    scripts = [
+        _complete(result, script, folder)
+        for script in result.scripts
+        if language in ("all", script.language)
+    ]
+    return result.model_copy(update={"scripts": scripts})
+
+
+@tool(name="reproduce_code", annotations={"readOnlyHint": True})
+async def reproduce_code_tool(
+    tool_name: str,
+    arguments: dict[str, Any],
+    language: Language | Literal["all"] = "all",
+    as_of: str | None = None,
 ) -> ReproductionCode:
     """Get a Python or R script that fetches the same data from the agency.
 
@@ -128,24 +175,20 @@ def reproduce_code(
     it with. The scripts need no API key. Their first lines say the packages, the units
     and the warnings of the figures. There is none for census_get_report_table,
     nyfed_get_target_changes and us_get_vintage.
+
+    Agencies revise their figures, so a script can return others later. For figures that
+    must stay the same, as in a paper, add as_of, a date such as 2026-12-23: the script
+    then reads the copy this project kept of the file as it was public that day. It
+    works for BLS headline series, Census trade and indicators, FHFA prices, Federal
+    Reserve G.17 and G.19, NOAA state climate, and calc_real_values with those.
+    us_list_archive says since when.
     """
-    name = find_name(tool_name, BUILDERS)
-    if name is None:
-        raise InvalidInput(
-            f"No script for {tool_name!r}. Tools with scripts: {', '.join(BUILDERS)}. "
-            "A census_get_report_table result links to its Excel file in provenance."
-        )
-    try:
-        result = BUILDERS[name](**arguments)
-    except ValidationError as exc:
-        problems = "; ".join(
-            f"{'.'.join(str(part) for part in e['loc'])}: {e['msg']}"
-            for e in exc.errors()
-        )
-        raise InvalidInput(f"Wrong arguments for {name}: {problems}") from exc
-    scripts = [
-        _complete(result, script)
-        for script in result.scripts
-        if language in ("all", script.language)
-    ]
-    return result.model_copy(update={"scripts": scripts})
+    pins = None
+    if as_of is not None:
+        # The addresses in the script must work on the caller's computer.
+        if store.index_location() != store.INDEX_URL:
+            raise InvalidInput(
+                "as_of needs the public archive, and this server reads its own copies."
+            )
+        pins = Pins((await store.read_index()).copies, as_of)
+    return await asyncio.to_thread(reproduce_code, tool_name, arguments, language, pins)

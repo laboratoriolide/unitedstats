@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from pydantic import ConfigDict, validate_call
 
+from unitedstats.archive.pins import Pins
 from unitedstats.frb import constants
 from unitedstats.frb.client import release_of, resolve_request, static_warnings
 from unitedstats.frb.constants import RELEASES
@@ -40,7 +41,7 @@ raw_dir.mkdir(parents=True, exist_ok=True)
 rows = []
 found = set()
 for url in URLS:
-    path = raw_dir / url.rsplit("/", 1)[1]
+    path = raw_dir / url.rsplit("/", 1)[1]{python_zip}
     request = urllib.request.Request(url, headers={{"User-Agent": "unitedstats-script"}})
     with urllib.request.urlopen(request, timeout=120) as response:
         path.write_bytes(response.read())
@@ -106,7 +107,7 @@ latest <- {r_latest}
 dir.create("data/raw", recursive = TRUE, showWarnings = FALSE)
 
 fetch <- function(url) {{
-  path <- file.path("data/raw", basename(url))
+  path <- file.path("data/raw", {r_name})
   request(url) |>
     req_user_agent("unitedstats-script") |>
     req_perform(path = path)
@@ -144,23 +145,35 @@ print(data)
 """
 
 
-@validate_call(config=ConfigDict(extra="forbid"))
+# Pins is a class of our own, so a caller cannot send one.
+STRICT = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
+
+
+@validate_call(config=STRICT)
 def series_scripts(
     series_names: list[str],
     start_year: int | None = None,
     end_year: int | None = None,
     latest: int | None = None,
+    pins: Pins | None = None,
 ) -> ReproductionCode:
+    if pins:
+        end_year = end_year or pins.day.year
     names, start, end = resolve_request(series_names, start_year, end_year, latest)
     releases = list(dict.fromkeys(release_of(n) for n in names))
-    urls = [RELEASES[r].url for r in releases]
+    urls = [
+        pins.url(f"frb-{r.lower()}", f"{RELEASES[r].title}, {r}")
+        if pins
+        else RELEASES[r].url
+        for r in releases
+    ]
     header = (
         f"# {', '.join(names)}, {start} to {end}\n"
         f"# Written by UnitedStats (frb_get_series) on {datetime.now(UTC):%Y-%m-%d}\n"
         f"# Source: {constants.AGENCY} (no key)\n"
         "# Output: `data`, and the raw files in data/raw/\n"
     )
-    return ReproductionCode(
+    result = ReproductionCode(
         tool="frb_get_series",
         source_url=" ".join(urls),
         scripts=[
@@ -173,6 +186,7 @@ def series_scripts(
                     start=start,
                     end=end,
                     latest=latest,
+                    python_zip='.replace(".gz", ".zip")' if pins else "",
                 ),
                 packages=["polars"],
             ),
@@ -185,6 +199,9 @@ def series_scripts(
                     start=start,
                     end=end,
                     r_latest=latest or "Inf",
+                    r_name='sub("[.]gz$", ".zip", basename(url))'
+                    if pins
+                    else "basename(url)",
                 ),
                 packages=["dplyr", "httr2", "xml2"],
             ),
@@ -203,3 +220,4 @@ def series_scripts(
             constants.LICENCE,
         ],
     )
+    return pins.fix(result) if pins else result

@@ -10,14 +10,17 @@ from typing import Literal
 
 from pydantic import ConfigDict, validate_call
 
+from unitedstats.archive.pins import Pins
 from unitedstats.census import acs, constants
 from unitedstats.census.schemas import Dataset
 from unitedstats.census.trade import ALIASES, HEADLINE, WORLDS, units
 from unitedstats.core.errors import InvalidInput
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
-STRICT = ConfigDict(extra="forbid")
+# Pins is a class of our own, so a caller cannot send one.
+STRICT = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
 AGENT = "unitedstats-script"
+REVISIONS = "Census revises past months, so a later run can return different figures."
 
 TRADE_PYTHON = """\
 {header}
@@ -435,18 +438,22 @@ def trade_scripts(
     start_year: int | None = None,
     end_year: int | None = None,
     frequency: Literal["annual", "monthly"] = "annual",
+    pins: Pins | None = None,
 ) -> ReproductionCode:
     names = [ALIASES.get(p.strip().lower(), p.strip()) for p in partners]
     if not all(names) or not names:
         raise InvalidInput("Name at least one trading partner.")
     monthly = frequency == "monthly"
+    url = (
+        pins.url("census-trade-country", "this trade") if pins else constants.TRADE_FILE
+    )
     shared = {
         "header": script_header(
             f"U.S. trade in goods by partner, {frequency}",
             "census_get_trade",
             "U.S. Trade in Goods by Country",
         ),
-        "url": constants.TRADE_FILE,
+        "url": url,
         "agent": AGENT,
         "span": 1 if monthly else 4,
     }
@@ -464,9 +471,9 @@ def trade_scripts(
         end=end_year or "NA",
         r_loop=R_MONTHLY if monthly else R_ANNUAL,
     )
-    return ReproductionCode(
+    result = ReproductionCode(
         tool="census_get_trade",
-        source_url=constants.TRADE_FILE,
+        source_url=url,
         scripts=[
             Script(language="python", code=python, packages=["openpyxl", "polars"]),
             Script(language="r", code=r, packages=["dplyr", "httr2", "readxl"]),
@@ -474,10 +481,11 @@ def trade_scripts(
         notes=[
             f"Units: {units(WORLDS)}.",
             HEADLINE,
-            "Census revises past months, so a later run can return different figures.",
+            *([] if pins else [REVISIONS]),
             "The scripts match a full country name or a code, not part of a name.",
         ],
     )
+    return pins.fix(result) if pins else result
 
 
 # This code marks an estimate matched to an independent one. Census: treat it as zero.
