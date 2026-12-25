@@ -54,6 +54,8 @@ SERIES_IDS = (
     "fhfa: 'purchase-only/TX', index and place; add -nsa to the index if it is not "
     "seasonally adjusted. "
     "frb: the series name, such as IP.B50001.S. "
+    "noaa: 'average_temperature/month/Texas' (measure, span and place of "
+    "noaa_get_climate); add -departure or -percent_of_normal to the measure. "
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
     "years'; 'infant-mortality/Infant mortality'; 'state-death-rate/Suicide/Texas'; "
     "'births/Texas'; 'final-deaths/Cancer/Texas'. "
@@ -68,7 +70,10 @@ SERIES_IDS = (
     "irs: 'income/wages/amount/Texas'; 'migration/net_people/Texas', or "
     "'.../Texas/California' for one other state, with periods like 2023-2024. "
     "usaspending: 'contracts/agency/NASA', 'total/country/Ecuador', "
-    "'grants/recipient-state/Texas', 'total/all'. Its quarters are calendar ones."
+    "'grants/recipient-state/Texas', 'total/all'. Its quarters are calendar ones. "
+    "ers: 'food/consumer/Eggs' (yearly percent change, or its forecast midpoint; or "
+    "food/producer), 'farm/FIANTFI--P/Texas', 'security/food_insecure/Texas' (or "
+    "very_low). Its figures are levels, even the percent changes."
 )
 
 
@@ -92,7 +97,7 @@ class CitedFigure(BaseModel):
     source: str = Field(
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
-        "'cdc', 'dhs', 'fema', 'fdic', 'irs' or 'usaspending'.",
+        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa' or 'ers'.",
     )
     unit: str | None = Field(
         default=None,
@@ -160,6 +165,7 @@ class ReadObservation(NamedTuple):
     preliminary: bool = False
     footnotes: tuple[str, ...] = ()
     margin_of_error: float | None = None
+    forecast: bool = False  # the agency's forecast, not a figure for the past
     # What it covers when the period is not over, such as "January to October".
     partial: str | None = None
 

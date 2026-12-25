@@ -5,6 +5,7 @@ every tool named here exists and that this server can describe every series ID.
 """
 
 import re
+from calendar import month_name
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
@@ -406,6 +407,80 @@ def _awards(question: str) -> tuple[PlanStep, ...]:
             PlanStep("usaspending_get_awards", "All awards by type and year", span),
         ]
     return tuple(steps)
+
+
+def _farm(question: str) -> tuple[PlanStep, ...]:
+    ranking = questions.ranking(question)
+    places = questions.states(question) or (["all states"] if ranking else [])
+    arguments: dict[str, Any] = {
+        "series_ids": ["FIANTFI--P", "CRAAC--VAP", "GPAGPTLVAP"]
+    }
+    if places:
+        arguments["places"] = places
+    return (
+        PlanStep(
+            "ers_get_farm_finances",
+            "Net farm income, sales of farm products and government payments",
+            arguments,
+        ),
+        PlanStep(
+            "ers_search_farm_series",
+            "Only for one crop, animal, cost or asset: find its series first",
+            {"query": " ".join(question.split())[:200]},
+        ),
+    )
+
+
+def _food_security(question: str) -> tuple[PlanStep, ...]:
+    places = questions.states(question)
+    if not places and questions.ranking(question):
+        places = ["all states"]
+    return (
+        PlanStep(
+            "ers_get_food_security",
+            "The share of households that are food insecure",
+            {"places": places} if places else {},
+        ),
+    )
+
+
+def _climate(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    wet = re.search(r"\b(rain\w*|precipitation|wet\w*|dr(y|ie)\w*)\b", text)
+    arguments: dict[str, Any] = {"measure": "precipitation"} if wet else {}
+    season = re.search(r"\b(winter|spring|summer|fall|autumn)\b", text)
+    named = [m for m in range(1, 13) if re.search(rf"\b{month_name[m]}\b", question)]
+    if named:
+        arguments |= {"span": "month", "month": named[0]}
+    elif season:
+        arguments["span"] = season[0].replace("autumn", "fall")
+    elif "so far" in text or "year to date" in text:
+        arguments["span"] = "year_to_date"
+    elif not re.search(r"\bmonth", text):
+        arguments["span"] = "year"
+    years = questions.years(question)
+    counties = questions.counties(question)
+    states = questions.states(question)
+    asks_for = re.search(r"\b(states|which state|count(y|ies))\b", text)
+    if asks_for and not counties:
+        ranking = arguments | ({"year": years[-1]} if years else {})
+        if re.search(r"\bcount(y|ies)\b", text):
+            ranking["level"] = "county"
+            if len(states) == 1 and states[0] != "District of Columbia":
+                ranking["state"] = states[0]
+        if re.search(r"\b(cold|cool|dr(y|ie))\w*\b", text):
+            ranking["order"] = "lowest"
+        return (PlanStep("noaa_rank_places", "The places in order", ranking),)
+    if years:
+        arguments |= {"start_year": years[0], "end_year": years[-1]}
+    places = counties or states or ["US"]
+    return (
+        PlanStep(
+            "noaa_get_climate",
+            "The value, its difference from normal and its rank among all years",
+            {"places": places, **arguments},
+        ),
+    )
 
 
 # What one BLS call takes without a key.
@@ -1396,6 +1471,119 @@ TOPICS = (
         _bank_deposits,
     ),
     Topic(
+        "Food prices",
+        (
+            "food price",
+            "food inflation",
+            "food cost",
+            "cost of food",
+            "price of food",
+            "grocery",
+            "groceries",
+            "restaurant price",
+            "eating out",
+            "egg price",
+            "price of eggs",
+            "beef price",
+            "price of beef",
+            "meat price",
+            "milk price",
+            "price of milk",
+        ),
+        (
+            PlanStep(
+                "ers_get_food_prices",
+                "Changes so far, and USDA's forecast for this year and next. `items` "
+                "narrows it, such as eggs",
+                {},
+            ),
+        ),
+        (
+            (
+                "A forecast is not a published price. Give its interval, and do not "
+                "mix the 12-month change with the change in the yearly average."
+            ),
+        ),
+    ),
+    Topic(
+        "Farm income, sales, costs and subsidies",
+        (
+            "farm",
+            "farmer",
+            "farming",
+            "agriculture",
+            "agricultural",
+            "crop",
+            "livestock",
+        ),
+        (),
+        (
+            (
+                "Net farm income and net cash income differ. Name the one you give, "
+                "and say which years are forecasts."
+            ),
+            "These are dollars, not tons, acres or numbers of farms.",
+        ),
+        build=_farm,
+    ),
+    Topic(
+        "Food insecurity and hunger",
+        (
+            "food insecurity",
+            "food insecure",
+            "food security",
+            "hunger",
+            "hungry",
+            "not enough food",
+        ),
+        (),
+        (
+            (
+                "USDA ended this report: 2024 is the last year. Do not present it as "
+                "today's figure."
+            ),
+            "State figures average three years. The national figure is for one year.",
+        ),
+        build=_food_security,
+    ),
+    Topic(
+        "Temperature and precipitation",
+        (
+            "temperature",
+            "precipitation",
+            "rain",
+            "rainfall",
+            "rainiest",
+            "climate",
+            "climate change",
+            "weather",
+            "warmest",
+            "hottest",
+            "coldest",
+            "wettest",
+            "driest",
+            "heat wave",
+            "global warming",
+            "noaa",
+        ),
+        (),
+        (
+            (
+                "NOAA's US figure covers the 48 contiguous states. Say so. Alaska and "
+                "Hawaii have shorter records and other base years."
+            ),
+            (
+                "A record holds for the years in years_ranked. Name the first one: 1895, "
+                "but 1925 in Alaska and 1991 in Hawaii. If `tied` is true, say it ties."
+            ),
+            (
+                "Figures are averages over a whole area. They are not for a city or a "
+                "station, and they do not say what caused a change."
+            ),
+        ),
+        _climate,
+    ),
+    Topic(
         "Revisions and past versions of a figure",
         (
             "revision",
@@ -1458,6 +1646,18 @@ TOPICS = (
 
 NOT_COVERED = (
     Gap(
+        "Weather forecasts, daily or city weather, and snowfall",
+        ("forecast", "snow", "snowfall", "weather today"),
+        "National Weather Service",
+        "https://www.weather.gov/",
+    ),
+    Gap(
+        "Drought levels",
+        ("drought",),
+        "U.S. Drought Monitor",
+        "https://droughtmonitor.unl.edu/",
+    ),
+    Gap(
         "Life expectancy",
         ("life expectancy",),
         "National Center for Health Statistics (CDC)",
@@ -1514,6 +1714,18 @@ NOT_COVERED = (
         ("trade in services", "services trade", "services export", "services import"),
         "Bureau of Economic Analysis",
         "https://www.bea.gov/",
+    ),
+    Gap(
+        "People and spending in SNAP (food stamps)",
+        ("snap", "food stamp"),
+        "USDA Food and Nutrition Service",
+        "https://www.fns.usda.gov/pd/supplemental-nutrition-assistance-program-snap",
+    ),
+    Gap(
+        "Harvests, acres, yields, animals and numbers of farms",
+        ("harvest", "acre", "acreage", "crop yield", "bushel", "number of farms"),
+        "USDA National Agricultural Statistics Service",
+        "https://www.nass.usda.gov/",
     ),
     Gap(
         "Tariff rates",
