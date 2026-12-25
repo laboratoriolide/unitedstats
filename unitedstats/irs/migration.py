@@ -1,5 +1,6 @@
 """Moves between states, from the addresses on tax returns of two years in a row."""
 
+from unitedstats.core.arguments import rows_to_keep
 from unitedstats.core.errors import InvalidInput
 from unitedstats.irs import constants, files
 from unitedstats.irs.constants import STATES
@@ -133,11 +134,11 @@ async def get_state_migration(
     states: list[str],
     years: list[int] | None,
     rank_by: MigrationRank | None,
-    top: int,
+    top: int | None,
     lowest: bool,
 ) -> StateMigrationResult:
     codes, _ = files.read_states(states, STATES)
-    check_top(top)
+    keep = rows_to_keep(rank_by, top, lowest, MigrationRank)
     if rank_by:
         check_one_year(sorted(set(years or [])), RANK_ONE_YEAR)
     asked, inflows, outflows = await _load(years)
@@ -169,7 +170,7 @@ async def get_state_migration(
                 )
             )
     if rank_by:
-        rows = _rank(rows, "state", rank_by, lowest, top)
+        rows = _rank(rows, "state", rank_by, lowest, keep)
     return StateMigrationResult(
         rows=rows,
         total_states=len(codes),
