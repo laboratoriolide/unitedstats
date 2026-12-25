@@ -78,6 +78,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
+| `us_get_release_calendar` | Lists when the next figures come out: BLS, BEA, Census indicators, and the main Federal Reserve releases and meetings |
 | `us_search_docs` | Finds how an agency defines or measures something, in its own words, with a citation |
 | `us_read_doc` | Returns the full text of a section that `us_search_docs` found |
 | `reproduce_code` | Writes a Python or R script that fetches the same data from the agency, with no key |
@@ -392,6 +393,12 @@ Agencies replace old figures when they revise them. The `Archive` workflow downl
 
 To keep copies in your own folder, run `uv run python -m unitedstats.archive.collect FOLDER` and set `UNITEDSTATS_ARCHIVE_DIR` to that folder.
 
+## Release calendar
+
+`us_get_release_calendar` reads the calendars of BEA and of the Census economic indicators as they stand, with no key. BLS refuses cloud machines on its website, so its dates are a copy, in `unitedstats/calendar/dates.py`, with those of the Federal Reserve. Every answer with a copied date says so.
+
+Each November, copy the next year there from the [BLS](https://www.bls.gov/schedule/), [FOMC](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) and OMB ("Principal Federal Economic Indicators") schedules, and update the OMB address in that file. The "Live calendar check" workflow runs every month, compares the copy with the OMB schedule, and fails once less than two months are left.
+
 ## Definitions and methods
 
 `us_search_docs` searches the text of these documents. The `Documents` workflow reads them every Monday and keeps the text in `library.json.gz` on the `docs` branch, where the server finds it with no account.
@@ -427,7 +434,7 @@ Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unit
 
 ## Benchmark questions
 
-`benchmark/questions.py` holds ten questions whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
+`benchmark/questions.py` holds the first ten questions, whose answers were read on the agencies' own pages, each with the usual wrong answer. The command below asks `plan_query` each one, runs the planned calls, and compares the figures. It needs no key and no AI model, so it tests the server's data and warnings, not what a model writes with them.
 
 ```bash
 uv run python -m benchmark                # saved replies, no network
@@ -441,7 +448,16 @@ uv run python -m benchmark --live FILE    # asks BLS its four questions now, sav
 | REVISED | The live figure differs, after a date on which BLS announced a revision |
 | PENDING | The server has no data for it yet |
 
-CI runs the saved version in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
+`benchmark/wide.py` adds questions 11 to 66, over every agency the server reads, worded as a person would ask them. Each one is judged on two things: the plan (does `plan_query` name the right tool, give the warning, or say it has no data?) and the figures. If the plan's own calls do not return a figure, the run asks the right tool directly, so a bad plan is not mistaken for a wrong figure.
+
+```bash
+uv run python -m benchmark --wide plan    # only the plans, no network
+uv run python -m benchmark --wide live    # the figures too, from every agency now
+```
+
+The `Live benchmark` workflow runs the second one and shows the table on its run page. It stops with an error if a figure is wrong or a tool does not answer. The plans known to fail are listed in `tests/test_benchmark.py`.
+
+CI runs the saved version of the first ten, and the plans of the rest, in `tests/test_benchmark.py`. The saved replies are from December 2026 and stay fixed, so the answers do not move when an agency revises them.
 
 ## Independence
 

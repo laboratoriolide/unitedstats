@@ -14,6 +14,7 @@ from unitedstats.bls import tools as bls
 from unitedstats.calc.adjust import calc_per_person, calc_real_values
 from unitedstats.calc.survey import calc_acs_total
 from unitedstats.calc.tools import calc_difference_test
+from unitedstats.calendar import tools as calendar
 from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
 from unitedstats.core import cache
@@ -65,7 +66,8 @@ mcp = FastMCP(
         "reproduce_code, which writes a Python or R script for the same data, or "
         "export_excel, which puts it in a workbook. "
         "us_get_vintage gives a figure as it stood on a past date. us_search_docs finds "
-        "how an agency defines or measures something, in its own words."
+        "how an agency defines or measures something, in its own words. "
+        "us_get_release_calendar says when the next figures come out."
     ),
 )
 names = []
@@ -75,6 +77,7 @@ for function in (
     reproduce_code,
     docs.us_search_docs,
     docs.us_read_doc,
+    calendar.us_get_release_calendar,
     export_excel,
     bls.bls_search_series,
     bls.bls_get_series,
