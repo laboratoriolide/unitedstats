@@ -39,6 +39,7 @@ async def _classes(rest: str) -> tuple[ReadSeries, list[Provenance]]:
         {f"FY{result.fiscal_year}": _persons(value)},
         units="People",
         place=_place(found.country),
+        partners=(found.country, country),
     )
     return series, [result.provenance]
 
@@ -64,7 +65,10 @@ async def _encounters(
             for o in found.observations
         }
     series = ReadSeries(
-        observations, units="Encounters", place=_place(found.citizenship)
+        observations,
+        units="Encounters",
+        place=_place(found.citizenship),
+        partners=(found.citizenship, citizenship, f"{border} border"),
     )
     return series, [result.provenance]
 
@@ -85,6 +89,7 @@ async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Proven
         {f"FY{v.fiscal_year}": _persons(v.persons) for v in found.values},
         units="People",
         place=_place(found.country),
+        partners=(found.country, rest),
     )
     return series, [result.provenance]
 

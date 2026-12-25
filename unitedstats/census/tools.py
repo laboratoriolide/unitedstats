@@ -3,7 +3,12 @@ from typing import Literal
 from fastmcp.tools import tool
 
 from unitedstats.census import acs, population, trade, variables
+from unitedstats.census import indicators as economic
 from unitedstats.census import report as reports
+from unitedstats.census.indicator_schemas import (
+    IndicatorResult,
+    IndicatorSearchResult,
+)
 from unitedstats.census.schemas import (
     AcsResult,
     AcsSearchResult,
@@ -31,8 +36,9 @@ async def census_get_trade(
 
     `partners` takes country names, Census country codes, regions such as "European
     Union", "World", or "all countries" to rank partners. Data start in 1985 or
-    later. Defaults to the last five years, or the last two when monthly. Goods only:
-    no services and no detail by product.
+    later. Defaults to the last five years, or the last two when monthly. Goods only, on
+    a Census basis: no services, so "World" is not the headline trade deficit, and no
+    detail by product.
     Keywords: trade deficit, surplus, trading partner, exports to, imports from,
     Ecuador, China, Mexico, Canada, foreign trade, international trade.
     """
@@ -112,7 +118,7 @@ async def census_get_population(
     geographies: list[str] | None = None,
     years: list[int] | None = None,
     rank_by: RankBy | None = None,
-    top: int = 10,
+    top: int | None = None,
     lowest: bool = False,
     min_population: int = 0,
     vintage: int | None = None,
@@ -123,7 +129,7 @@ async def census_get_population(
     regions, states and counties. `geographies` takes names ("Texas", "Harris County,
     Texas"), GEO_IDs, "all states", "all counties" or "all counties in Texas"; the
     default is the United States. `years` defaults to the latest. `rank_by` orders the
-    places in one year and keeps the first `top`; `lowest` starts from the other end,
+    places in one year and keeps the first `top` (10); `lowest` starts from the other end,
     for the biggest losses. Census leaves counties under 20,000 people out of its
     percent rankings: use `min_population` for that. `vintage` reads the estimates as
     published in an earlier year. These are not survey estimates and have no margin
@@ -141,6 +147,39 @@ async def census_get_population(
         min_population,
         vintage,
     )
+
+
+@tool(annotations=READ_ONLY)
+async def census_search_indicators(query: str = "") -> IndicatorSearchResult:
+    """Find a Census indicator on retail sales, construction or homeownership.
+
+    Covers five programs: advance and monthly retail sales by kind of store, new
+    residential construction (housing starts, building permits, completions) by region,
+    construction spending by type, and homeownership and vacancy rates by region. An
+    empty query lists the headline series.
+    Keywords: retail trade, store inventories, home building, vacant homes.
+    """
+    return await economic.search(query)
+
+
+@tool(annotations=READ_ONLY)
+async def census_get_indicators(
+    indicators: list[str],
+    start_year: int | None = None,
+    end_year: int | None = None,
+) -> IndicatorResult:
+    """Get retail sales, housing starts, construction spending or homeownership.
+
+    Returns monthly or quarterly national figures from the Census Bureau, newest first,
+    with a citation. Defaults to the last three calendar years. Names come from
+    census_search_indicators: MARTS/44X72/SM/US/SA (retail sales),
+    RESCONST/ASTARTS/TOTAL/US/SA (housing starts), RESCONST/APERMITS/TOTAL/US/SA
+    (building permits), VIP/AXXXX/T/US/SA (construction spending), HV/RATE/HOR/US/NSA
+    (homeownership rate). SA is seasonally adjusted and NSA is not.
+    Keywords: store sales, online sales, restaurant sales, new homes built, building
+    permits, homeowners, rental vacancy rate, home ownership.
+    """
+    return await economic.get_indicators(indicators, start_year, end_year)
 
 
 @tool(annotations=READ_ONLY)

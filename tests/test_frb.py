@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
-from frb_files import G17, G19
+from frb_files import G17, G19, H15
 
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
@@ -22,7 +22,7 @@ from unitedstats.frb.constants import RELEASES
 from unitedstats.frb.parse import parse
 from unitedstats.reproduce.tools import reproduce_code
 
-FILES = {RELEASES["G17"].url: G17, RELEASES["G19"].url: G19}
+FILES = {RELEASES["G17"].url: G17, RELEASES["G19"].url: G19, RELEASES["H15"].url: H15}
 
 
 @pytest.fixture(autouse=True)
@@ -107,6 +107,7 @@ def test_titles_units_and_periods():
 def test_values_citation_and_cache(downloads):
     result = get(["ip.b50001.s", "DTCTL.M"], 2026, 2026)
     production, credit = result.series
+    assert "newest months are preliminary" in result.warnings[-1]
     assert [(o.period, o.value) for o in production.observations] == [
         ("2026-11", 102.2902)
     ]
@@ -174,7 +175,7 @@ def fake_server():
         def do_GET(self):
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(G17 if "g17" in self.path else G19)
+            self.wfile.write(next(FILES[u] for u in FILES if u.endswith(self.path)))
 
         def log_message(self, *args):
             pass
@@ -193,8 +194,8 @@ def test_script_runs(language, fake_server, tmp_path):
         pytest.skip("Rscript is not installed")
     arguments = {
         "series_names": ["IP.B50001.S", "DTCTL_@%A_BA.M", "DTCTLVENA_N.M"],
-        "start_year": 2026,
         "end_year": 2026,
+        "latest": 1,
     }
     code = reproduce_code("frb_get_series", arguments, language).scripts[0].code
     save = {
@@ -223,5 +224,42 @@ def test_script_runs(language, fake_server, tmp_path):
         ("IP.B50001.S", "2026-11-30"): 102.2902,
         ("DTCTL_@%A_BA.M", "2026-10-31"): 1.42,
         ("DTCTLVENA_N.M", "2026-09-30"): 42734.14,
-        ("DTCTLVENA_N.M", "2026-06-30"): 41814.40,
     }
+
+
+def test_interest_rates():
+    found = parse(H15)
+    assert set(found) == {
+        "RIFLGFCY10_N.B",
+        "RIFLGFCY10_N.M",
+        "RIFLGFCY10_N.A",
+        "RIFSPBLP_N.B",
+        "RIFSPBLP_N.D",
+    }
+    ten = found["RIFLGFCY10_N.B"]
+    assert (ten.units, ten.frequency) == ("Percent", "business days")
+    assert ten.seasonally_adjusted is None
+    assert ten.title == (
+        "Market yield on U.S. Treasury securities at 10-year constant maturity, quoted "
+        "on investment basis"
+    )
+    result = get(["RIFLGFCY10_N.B"], None, None, 2)
+    assert [(o.period, o.value) for o in result.series[0].observations] == [
+        ("2026-12-22", 5.02),
+        ("2026-12-21", 5.02),
+    ]
+    assert not result.warnings
+    assert "H.15 Selected Interest Rates" in result.series[0].citation
+    assert search("10-year treasury yield")[:2] == ["RIFLGFCY10_N.M", "RIFLGFCY10_N.B"]
+    with pytest.raises(InvalidInput, match="at least 1"):
+        get(["RIFLGFCY10_N.B"], None, None, 0)
+
+
+def test_a_series_that_stopped_says_so():
+    warnings = get(["RIFSPBLP_N.B"], None, None, 1).warnings
+    assert warnings == [
+        (
+            "The newest value of RIFSPBLP_N.B is for 1955-08-04. The Board has published "
+            "none since, in a file that runs to 2026-12-22."
+        )
+    ]

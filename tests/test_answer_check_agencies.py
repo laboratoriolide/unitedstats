@@ -269,3 +269,18 @@ def test_national_counts_are_not_for_a_state():
     question = "How many Ecuadorians did the border patrol stop in Texas in FY2025?"
     result = check("dhs", "encounters/all/Ecuador", "612", "FY2025", question)
     assert [p.check for p in result.problems] == ["geography"]
+
+
+@pytest.mark.parametrize(
+    "source, series_id, period",
+    [
+        ("dhs", "naturalizations/Ecuador", "FY2024"),
+        ("dhs", "encounters/southwest/Ecuador", "FY2026"),
+        ("usaspending", "total/country/Ecuador", "FY2026"),
+    ],
+)
+def test_one_country_is_not_another(source, series_id, period):
+    result = check(source, series_id, "1", period, geography="Colombia")
+    assert "geography" in [p.check for p in result.problems]
+    result = check(source, series_id, "1", period, geography="Ecuador")
+    assert "geography" not in [p.check for p in result.problems]

@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), four Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17) and consumer credit (G.19) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, and food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -37,6 +37,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_search_variables` | Finds a variable in any Census dataset, with its meaning, answer codes and weight, without figures |
 | `census_get_report_table` | Returns a table of the yearly reports on income, poverty and health insurance |
 | `census_get_population` | Returns the population each July 1, with births, deaths and migration, for the nation, states and counties |
+| `census_search_indicators` | Finds a Census indicator on retail sales, construction or homeownership |
+| `census_get_indicators` | Returns monthly or quarterly retail sales, housing starts, building permits, construction spending, homeownership or vacancy rates |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
 | `calc_acs_total` | Adds up ACS estimates over places or lines, or divides them, with the margin of error of the result |
 | `calc_real_values` | Puts dollar figures of any agency in the prices of one period, and gives the change before and after inflation |
@@ -59,7 +61,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fdic_get_industry` | Returns the number of banks and their total assets, deposits and profits, for the country or a state |
 | `fdic_get_failures` | Returns bank failures by year, and each bank with its estimated loss |
 | `fdic_get_local_deposits` | Returns deposits, branches and market shares in a state or county |
-| `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization or consumer credit |
+| `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization, consumer credit, Treasury yields or other interest rates |
 | `frb_get_series` | Returns observations for those series, with a citation |
 | `dhs_get_immigration` | Returns new green cards or naturalizations by country of birth and fiscal year |
 | `dhs_get_green_card_classes` | Returns how people got their green cards, by country of birth |
@@ -190,6 +192,25 @@ Census publishes each new year of state population in December or January, and o
 
 Each September, when Census publishes the new reports, update the `REPORT_`, `POVERTY_` and `INSURANCE_` lines in `unitedstats/census/constants.py`.
 
+### Census economic indicators
+
+`census_search_indicators` and `census_get_indicators` read the [file Census publishes for each program](https://www.census.gov/econ_datasets/), with no key.
+
+| Program | What it has | Reach |
+|---|---|---|
+| `MARTS` | Advance retail and food services sales, by kind of store | From 1992, monthly |
+| `MRTS` | The same a month later, with more kinds of store, and inventories | From 1992, monthly |
+| `RESCONST` | Building permits, housing starts, homes under construction and completed, for the nation and four regions | From 1959, monthly |
+| `VIP` | Construction spending, private and public, by type | From 2002, monthly |
+| `HV` | Homeownership and vacancy rates, and the number of homes, for the nation and four regions | From 1956, quarterly |
+
+- A name such as `MARTS/44X72/SM/US/SA` holds Census's codes for the program, category, type of figure and place. It ends in `SA` if the series is seasonally adjusted and in `NSA` if it is not, so the two are never mixed.
+- Adjusted housing and construction figures are annual rates: the month's pace kept up for a year. The units say so.
+- Census revises the newest months in each release, so the archive below keeps a copy of each file when its data change.
+- The files ask whoever uses them to name the U.S. Census Bureau and the program, and not to change the precision of the values.
+- Census revises building permits a few days after the monthly release, so the newest figure can differ from the press release.
+- State homeownership rates are not in these files. For a state, the plan uses the American Community Survey.
+
 ## New York Fed rates
 
 The rates come from the [Markets Data API](https://markets.newyorkfed.org/static/docs/markets-api.html), which needs no key. The federal funds rate starts in July 2000, the overnight bank funding rate in March 2016, SOFR and the other repo rates in April 2018, and the SOFR averages and index in March 2020. The New York Fed only revises a rate on the day it publishes it, so the archive below does not keep them.
@@ -223,6 +244,7 @@ The tools read the [USAspending.gov API](https://api.usaspending.gov/docs/endpoi
 - Amounts are obligations: what agencies committed to pay, less what they cancelled. They are not outlays and do not match the federal budget.
 - A place can be where the money is used or where the recipient is. In fiscal 2025 that was $125 million against $67 million for Ecuador (read on 2026-12-24).
 - Medicare is recorded in a few states, such as Minnesota and North Dakota, so state totals are not what residents receive.
+- Agencies are whole departments. The tools refuse a part of one, such as NIH, and say which department holds it.
 - Defense contracts appear 90 days late.
 - Flood insurance adds up to $1.3 trillion a year to "other" awards in fiscal 2009 to 2013.
 - The tools give totals only. They do not name recipients.
@@ -263,22 +285,29 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 `frb_search_series` and `frb_get_series` read the XML file the Board publishes with each release, with no key. The Board is retiring its [Data Download Program](https://www.federalreserve.gov/feeds/g19.html) on July 1, 2027 and names these files as a replacement, so UnitedStats does not use that program.
 
-- The first call for G.17 downloads about 9 MB. Results are cached for six hours.
-- The discontinued G.17 series on electric power use are left out.
+| Release | Data | Published |
+|---|---|---|
+| [G.17](https://www.federalreserve.gov/releases/g17/current/) | Industrial production, capacity utilization and vehicle assemblies | Monthly |
+| [G.19](https://www.federalreserve.gov/releases/g19/current/) | Consumer credit, and rates on credit cards and loans | Monthly |
+| [H.15](https://www.federalreserve.gov/releases/h15/) | Treasury yields, Treasury bills, prime rate, discount rate, federal funds and commercial paper. The 10-year yield starts in 1953 by month and in 1962 by day | Each business day |
+
+- The first call for G.17 downloads about 9 MB, and for H.15 about 4 MB. Results are cached for six hours.
+- Series the Board stopped are left out: electric power use in G.17, and the H.15 rates that ended by 2016. Some of those, such as mortgage rates and Moody's bond yields, belong to other companies.
+- The archive below does not keep H.15, because market rates are not revised.
 - The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
 
 ## Checking an answer
 
-`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed.
+`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed. So does one that the question wants as first published, because the check reads only current figures. For each confirmed figure it names the series and says what it could not compare.
 
 | `source` | `series_id` |
 |---|---|
 | `bls` | The BLS ID: `LNS14000000` |
-| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households` |
+| `census` | `acs1/B19013_001/Texas`, `acs5/B19013_001/Texas`, `trade/balance/Ecuador`, `population/births/Texas`, `report/1/Median income/All households`, `indicator/MARTS/44X72/SM/US/SA` |
 | `nyfed` | `SOFR`, `EFFR/target_high` |
 | `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
 | `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
-| `frb` | The series name: `IP.B50001.S` |
+| `frb` | The series name: `IP.B50001.S`, `RIFLGFCY10_N.B` |
 | `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas` |
 | `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador` |
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |

@@ -11,6 +11,7 @@ from unitedstats.answer_check.schemas import (
     ReadSeries,
     Wanted,
 )
+from unitedstats.census.questions import states
 from unitedstats.core.errors import InvalidInput
 from unitedstats.core.models import Provenance
 from unitedstats.usaspending import client, places
@@ -95,11 +96,17 @@ async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Proven
                 else f"the days up to {client.today().isoformat()}",
             )
     place: str | None = NATION
+    partners: tuple[str, ...] = ()
     if country:
-        place = None
+        partners = (places.country(country).name, country)
+        # A question about the country of Georgia does not name the state.
+        place = None if states(partners[0]) else NATION
     elif state:
         place = places.state(state).name
-    return ReadSeries(observations, units=client.UNITS, place=place), provenance
+    series = ReadSeries(
+        observations, units=client.UNITS, place=place, partners=partners
+    )
+    return series, provenance
 
 
 async def read_series(wanted: dict[str, Wanted]) -> Reading:

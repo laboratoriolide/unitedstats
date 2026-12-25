@@ -192,15 +192,20 @@ def _failure(row: Row) -> Failure:
     )
 
 
+def _total(values: list[float | None]) -> float | None:
+    """The sum, or None if a value is missing: without it the sum would be too low."""
+    known = [v for v in values if v is not None]
+    return sum(known) if len(known) == len(values) else None
+
+
 def _failure_year(year: int, banks: list[Failure]) -> FailureYear:
-    losses = [b.estimated_loss for b in banks if b.estimated_loss is not None]
-    complete = year >= constants.FIRST_LOSS_YEAR and len(losses) == len(banks)
+    losses = _total([b.estimated_loss for b in banks])
     return FailureYear(
         year=year,
         count=len(banks),
-        assets=sum(b.assets or 0 for b in banks),
-        deposits=sum(b.deposits or 0 for b in banks),
-        estimated_loss=sum(losses) if complete else None,
+        assets=_total([b.assets for b in banks]),
+        deposits=_total([b.deposits for b in banks]),
+        estimated_loss=losses if year >= constants.FIRST_LOSS_YEAR else None,
     )
 
 
@@ -227,7 +232,8 @@ async def get_failures(
     warnings = [
         (
             "Losses are estimates that FDIC revises until it has sold what the banks "
-            "owned. Null means it gives none, not that there was no loss."
+            "owned. A null loss, asset or deposit figure means FDIC gives none, or not "
+            "for every bank of the year. It does not mean zero."
         ),
         (
             "Counts are from FDIC's list as loaded on the day in the citation, which "

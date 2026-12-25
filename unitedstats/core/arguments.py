@@ -4,7 +4,7 @@ A tool that loops over a huge number or list holds up every other caller, and th
 limit cannot stop it: the loop never pauses to let the limit act.
 """
 
-from typing import Any
+from typing import Any, get_args
 
 from unitedstats.core.errors import InvalidInput
 
@@ -12,6 +12,7 @@ MAX_TEXT = 10_000
 # Every US state, or a page of figures to check, is well below this.
 MAX_ITEMS = 300
 LAST_YEAR = 9999
+DEFAULT_TOP = 10
 
 
 def _check_year(value: Any, name: str) -> None:
@@ -47,3 +48,23 @@ def check(value: Any, name: str = "arguments") -> None:
         )
     if "year" in name.lower():
         _check_year(value, name)
+
+
+def rows_to_keep(
+    rank_by: str | None, top: int | None, lowest: bool, choices: Any
+) -> int:
+    """How many rows a ranking keeps. `choices` is the Literal of the rank_by values.
+
+    `top` or `lowest` without an order would do nothing, and the caller would take the
+    first row of a full list for the winner.
+    """
+    if rank_by is None and (top is not None or lowest):
+        raise InvalidInput(
+            "top and lowest need rank_by, which says what to rank by: "
+            f"{', '.join(get_args(choices))}."
+        )
+    if top is None:
+        return DEFAULT_TOP
+    if top < 1:
+        raise InvalidInput("top must be 1 or more.")
+    return top

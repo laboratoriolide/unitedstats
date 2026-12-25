@@ -1,6 +1,7 @@
-"""Both releases revise past months, so a copy of each file is kept.
+"""G.17 and G.19 revise past months, so a copy of each file is kept.
 
 The G.17 file is about 9 MB and changes once a month, and at the annual revision.
+H.15 is not kept: market rates are not revised, and its file changes every business day.
 """
 
 from unitedstats.archive.model import ArchivedFile, Reading

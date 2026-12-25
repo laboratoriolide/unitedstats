@@ -290,6 +290,12 @@ politica monetaria | monetary policy
 (?:sub|aument)(?:o|e|a|io|ieron|aron|ir|ar) (?:las tasas|los tipos|la tasa)(?! hipotec) | raised rates
 (?:alza|aumento|subida) (?:de|en) (?:las? )?tasas? | rate hike
 tasa preferencial | prime rate
+curva de rendimientos? | yield curve
+letras? del tesoro | Treasury bill
+notas? del tesoro | Treasury note
+bonos? corporativos? | corporate bond
+bonos? de empresas? | corporate bond
+papel comercial | commercial paper
 tasa de descuento | discount rate
 rendimientos? de(?:l| los) (?:bonos? del )?tesoro | Treasury yield
 bonos? del tesoro | Treasury bond
@@ -439,6 +445,7 @@ alquiler | rent
 alquiler bruto | gross rent
 brut@ | gross
 propietarios? de (?:vivienda|casa)s? | homeowners
+(?:casa|vivienda) propia | homeownership
 
 # Births and deaths
 nacimiento | births
@@ -617,6 +624,8 @@ sin seguro(?: de salud| medico)? | uninsured
 atencion medica | health care
 salud | health care
 ventas? (?:minoristas?|al por menor|al detalle) | retail sales
+las ventas(?! de) | retail sales
+ventas? de (?:casas?|viviendas?) | home sales
 venta | sales
 permisos? de construccion | building permits
 (?:viviendas? iniciadas?|inicios? de (?:viviendas?|construccion)) | housing starts

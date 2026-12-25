@@ -130,6 +130,28 @@ def test_warnings_fit_the_question():
     assert not warned(awards(agency="NASA"), "90 days")
 
 
+def test_medicare_is_flagged_wherever_a_state_has_direct_payments():
+    flagged = [
+        awards(state="Minnesota"),
+        rank(by="agency", state="Minnesota"),
+        rank(by="agency", state="Minnesota", award_type="direct_payments"),
+        rank(by="state"),
+    ]
+    assert all(warned(result, "Medicare") for result in flagged)
+    others = [
+        awards(country="Ecuador"),
+        rank(by="agency", country="Ecuador"),
+        rank(by="agency", state="Minnesota", award_type="contracts"),
+        rank(by="state", award_type="grants"),
+    ]
+    assert not any(warned(result, "Medicare") for result in others)
+
+
+def test_a_ranking_of_loans_says_what_it_measures():
+    assert warned(rank(by="state", award_type="loans"), "not the amount lent")
+    assert not warned(rank(by="state"), "not the amount lent")
+
+
 def test_rank_agencies_in_a_country(calls):
     result = rank(by="agency", country="Ecuador", limit=2)
     assert [(r.rank, r.code, r.amount) for r in result.rows] == [
@@ -155,6 +177,13 @@ def test_rank_countries_sorts_and_reports_what_has_no_country(calls):
         ("usaspending_get_awards", {"country": "Atlantis"}, "no country called"),
         ("usaspending_get_awards", {"country": "Korea"}, "Korea, South"),
         ("usaspending_get_awards", {"agency": "Homeland"}, "DHS"),
+        ("usaspending_get_awards", {"agency": "NIH"}, "part of .* agency='HHS'"),
+        ("usaspending_get_awards", {"agency": "Medicare"}, "part of .* agency='HHS'"),
+        (
+            "usaspending_rank_awards",
+            {"by": "state", "agency": "the National Institutes of Health"},
+            "part of .* agency='HHS'",
+        ),
         ("usaspending_get_awards", {"state": "TX", "country": "ECU"}, "not both"),
         ("usaspending_get_awards", {"start_year": 2007}, "Use 2008 to 2027"),
         ("usaspending_get_awards", {"end_year": 2028}, "Use 2008 to 2027"),
@@ -205,6 +234,8 @@ def test_agencies_in_a_question():
     assert places.agencies_in("What does the State Department spend?") == ["DOS"]
     assert places.agencies_in("NASA and the Pentagon") == ["DOD", "NASA"]
     assert places.agencies_in("Which states are paid the most?") == []
+    # A part of a department is not the department.
+    assert places.agencies_in("What do NIH and Medicare spend?") == []
 
 
 @pytest.mark.parametrize(

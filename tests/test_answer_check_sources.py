@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime
 import census_files
 import pytest
 import treasury_api
-from frb_files import G17, G19
+from frb_files import G17, G19, H15
 from test_fhfa import CONTENT
 from test_population import COUNTIES_2025, STATES_2025, STATES_2026
 
@@ -23,7 +23,6 @@ from unitedstats.core.errors import NotFound, UpstreamUnavailable
 from unitedstats.core.http import Download
 from unitedstats.fhfa import client as fhfa
 from unitedstats.frb import client as frb
-from unitedstats.frb.constants import RELEASES
 from unitedstats.nyfed import client as nyfed
 from unitedstats.treasury import client as treasury
 from unitedstats.treasury.constants import BASE
@@ -75,7 +74,7 @@ def agencies(monkeypatch):
         return Download(CONTENT, NOW)
 
     async def frb_file(url):
-        return Download(G17 if url == RELEASES["G17"].url else G19, NOW)
+        return Download({"g17": G17, "g19": G19, "h15": H15}[url.split("/")[4]], NOW)
 
     async def treasury_json(url, params):
         return treasury_api.answer(url.removeprefix(BASE), params)
@@ -160,6 +159,11 @@ YEARLY = {"measure": "percent_change_12_months"}
         ("fhfa", "purchase-only-nsa/USA", "413", "2026-09", {}),
         ("frb", "IP.B50001.S", "102.3", "2026-11", {}),
         ("frb", "DTCTL.M", "5.22", "2026-10", {"unit": "trillion dollars"}),
+        ("frb", "RIFLGFCY10_N.B", "5.02", "2026-12-22", {"unit": "percent"}),
+        # From Friday to Monday, and the Board's averages of a month and a year.
+        ("frb", "RIFLGFCY10_N.B", "0.04", "2026-12-21", CHANGE),
+        ("frb", "RIFLGFCY10_N.B", "4.97", "2026-11", {}),
+        ("frb", "RIFLGFCY10_N.B", "4.29", "2025", {}),
     ],
 )  # fmt: skip
 def test_right_figures_are_confirmed(source, series_id, value, period, more):
@@ -202,6 +206,8 @@ def test_right_figures_are_confirmed(source, series_id, value, period, more):
         ("fhfa", "purchase-only-nsa/TX", "1.69", "2026-Q3", {"measure": "percent_change"}, "seasonal_adjustment", "seasonal"),
         ("frb", "DTCTL.M", "5,224,398", "2026-10", {"unit": "dollars"}, "scale", "5,224,398,150,000"),
         ("frb", "DTCTL.M", "5,224,398", "2026", {}, "period", "2026-10"),
+        ("frb", "RIFLGFCY10_N.B", "4.90", "2026-12-22", {}, "value", "5.02"),
+        ("frb", "RIFLGFCY10_N.B", "5.02", "2026-12-20", {}, "not_published", "weekends"),
         ("frb", "NOPE.M", "1", "2026-10", {}, "series", "NOPE.M"),
         ("frb", "CAPUTL.B50001.S", "76.7", "2026-11", {"question": "Factories in Ohio?"}, "geography", "Ohio"),
     ],
@@ -317,3 +323,32 @@ def test_periods():
         (2026, 12),
         (2026, 12),
     ]
+
+
+def test_a_larger_area_or_another_partner_is_not_confirmed():
+    income, births = (
+        "acs1/B19013_001/Texas",
+        "population/births/Autauga County, Alabama",
+    )
+    wrong = [
+        check("census", income, "80,000", "2025", geography="Harris County, Texas"),
+        check("census", income, "80,000", "2025", "Income in Harris County, Texas in 2025?"),
+        check("census", births, "730", "2025", geography="Alabama", **LEVEL),
+        check("census", births, "730", "2025", "Births in Alabama in 2025?", **LEVEL),
+        check("census", "trade/balance/Ecuador", "-543.3", "2025", unit="mn", geography="Colombia"),
+        check("census", "trade/balance/Ecuador", "-543.3", "2025", "Trade with Colombia in 2025?", unit="mn"),
+    ]  # fmt: skip
+    assert [[p.check for p in r.problems] for r in wrong] == [["geography"]] * 6
+    for place in ("Ecuador", "United States"):
+        right = check(
+            "census",
+            "trade/balance/Ecuador",
+            "-543.3",
+            "2025",
+            unit="mn",
+            geography=place,
+        )
+        assert right.confirmed == [0]
+    # The town has the county's name, but may not be the county.
+    town = check("census", births, "730", "2025", geography="Autauga, Alabama", **LEVEL)
+    assert not town.confirmed and not town.problems

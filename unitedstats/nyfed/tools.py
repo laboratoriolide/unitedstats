@@ -34,7 +34,9 @@ async def nyfed_get_target_changes(
     """List every change in the Fed's federal funds target, and the target now.
 
     Use it for when the Fed last raised or cut rates, how many times, and from what
-    level. It goes back to July 2000, and without dates covers all of it.
+    level. It goes back to July 2000, and without dates covers all of it. A decision
+    shows about two days later: until then `current_low` and `current_high` are the old
+    target, as of `covers_to`.
     Keywords: rate cut, rate hike, FOMC decision, target range, monetary policy.
     """
     return await client.get_target_changes(start_date, end_date)

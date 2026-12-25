@@ -16,6 +16,7 @@ MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()  # noqa: SIM9
 TRADE = [
     ("2025", "0015", "World, Not Seasonally Adjusted", [100.0] * 12, [120.0] * 12),  # made up
     ("2026", "0015", "World, Not Seasonally Adjusted", [100.0] * 10 + [0, 0], [120.0] * 10 + [0, 0]),  # made up
+    ("2025", "0004", "World, Seasonally Adjusted", [101.0] * 12, [121.0] * 12),  # made up
     ("2025", "0003", "European Union", [10] * 12, [20] * 12),  # made up
     ("2025", "3310", "Ecuador",
      [832.207627, 748.385015, 597.996037, 576.3632, 752.448178, 669.53833, 845.269892,

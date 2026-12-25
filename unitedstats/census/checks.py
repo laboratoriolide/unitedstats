@@ -12,7 +12,7 @@ from unitedstats.answer_check.schemas import (
     ReadSeries,
     Wanted,
 )
-from unitedstats.census import acs, constants, population, report, trade
+from unitedstats.census import acs, constants, indicators, population, report, trade
 from unitedstats.census.questions import states
 from unitedstats.census.schemas import Dataset, Report, ReportRow
 from unitedstats.core.errors import InvalidInput, NotFound
@@ -43,6 +43,7 @@ async def _trade(rest: str, wanted: Wanted) -> Read:
         seasonally_adjusted=found.code == trade.WORLD_ADJUSTED,
         # A question about the country of Georgia does not name the state.
         place=None if states(found.name) else NATION,
+        partners=(found.name, partner),
     )
     return series, [result.provenance]
 
@@ -94,7 +95,7 @@ async def _population(rest: str, wanted: Wanted) -> Read:
 
     async def get(years: list[int] | None, vintage: int | None):
         return await population.get_population(
-            [place], years, None, 10, False, 0, vintage
+            [place], years, None, None, False, 0, vintage
         )
 
     newest = await get(None, None)
@@ -267,6 +268,36 @@ async def _report(rest: str, wanted: Wanted, kind: Report = "income") -> Read:
     return series, [loaded.provenance(report.published(kind).source)]
 
 
+async def _indicator(rest: str, wanted: Wanted) -> Read:
+    [name] = indicators.read_names([rest])
+    program = name.split("/")[0]
+    loaded = await indicators.load(program)
+    found = loaded.value.series.get(name)
+    if found is None:
+        raise NotFound(
+            f"{name} is not in Census's {program} file. Find it with "
+            "census_search_indicators."
+        )
+    # Only the homeownership file has margins; the others have standard errors.
+    has_margin = "Confidence Interval" in (found.error_title or "")
+    newest = max(found.values) if indicators.PROGRAMS[program].newest else None
+    series = ReadSeries(
+        {
+            p: ReadObservation(
+                v,
+                preliminary=p == newest,
+                margin_of_error=found.errors.get(p) if has_margin else None,
+            )
+            for p, v in found.values.items()
+        },
+        units=found.units,
+        seasonally_adjusted=found.seasonally_adjusted,
+        adjusted_twin=indicators.adjusted_twin(name, loaded.value.series),
+        place=found.place,
+    )
+    return series, [indicators.provenance([loaded])]
+
+
 KINDS: dict[str, Callable[[str, Wanted], Awaitable[Read]]] = {
     "acs1": lambda rest, wanted: _acs(rest, wanted, "1-year"),
     "acs5": lambda rest, wanted: _acs(rest, wanted, "5-year"),
@@ -275,6 +306,7 @@ KINDS: dict[str, Callable[[str, Wanted], Awaitable[Read]]] = {
     "report": _report,
     "poverty": lambda rest, wanted: _report(rest, wanted, "poverty"),
     "health-insurance": lambda rest, wanted: _report(rest, wanted, "health_insurance"),
+    "indicator": _indicator,
 }
 
 

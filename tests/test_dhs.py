@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit
 
 import pytest
-from dhs_files import CLOSED, FILES, HEADER, PAGES, RESIDENTS, row
+from dhs_files import CLOSED, ENCOUNTERS, FILES, FOLDER, HEADER, PAGES, RESIDENTS, row
 
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
@@ -123,7 +123,9 @@ def test_newest_file_wins_and_closed_folder_is_not_read(asked):
     assert found == {"FY2027": 62, "FY2026": 252, "FY2025": 612, "FY2024": 1221}
     assert result.citizenships[0].observations[-1].expulsions == 9
     assert len(result.files) == 2
-    assert not any(CLOSED in url or "oct-aor" in url for url in asked)
+    assert not any(
+        CLOSED in url or "october" in url or "nov-aor.csv" in url for url in asked
+    )
     assert border("Ecuador").provenance.cached
 
 
@@ -157,6 +159,41 @@ def test_changed_layouts_are_errors():
         encounters.links(f'<a href="{CLOSED}">')
 
 
+def test_file_names():
+    def urls(*names):
+        page = "".join(f'<a href="/files/{name}">x</a>' for name in names)
+        return [f.url.rsplit("/", 1)[1] for f in encounters.links(page)]
+
+    start = "nationwide-encounters-fy23-fy26"
+    ordered = [
+        f"{start}-aor.csv",
+        f"{start}-august-aor.csv",
+        f"{start}-jul-aor_10.csv",
+        f"{start}-jul-aor_2.csv",
+        f"{start}-july-aor_0.csv",
+        f"{start}-jul-aor.csv",
+    ]
+    assert urls(*reversed(ordered)) == ordered
+    assert urls(ordered[0], f"{start}-aug-state.csv") == ordered[:1]
+
+
+# A file that is passed over in silence leaves the figures months behind.
+NOT_UNDERSTOOD = [
+    f"{FOLDER}/nationwide-encounters-fy26-fy27-dec-final-aor.csv",
+    f"{FOLDER}/nationwide-encounters-fy26-fy27-smarch-aor.csv",
+    "http://www.cbp.gov/files/nationwide-encounters-fy26-fy27-dec-aor.csv",
+    "https://www.cbp.gov.example.com/nationwide-encounters-fy26-fy27-dec-aor.csv",
+    "//example.com/nationwide-encounters-fy26-fy27-dec-aor.csv",
+]
+
+
+@pytest.mark.parametrize("link", NOT_UNDERSTOOD)
+def test_a_link_that_is_not_understood_is_an_error(link):
+    page = ENCOUNTERS.decode() + f'<a href="{link}">x</a>'
+    with pytest.raises(UpstreamError, match="unexpected name or address"):
+        encounters.links(page)
+
+
 CASES = [
     ("dhs_get_immigration", {"measure": "permanent_residents", "start_year": 2023}),
     ("dhs_get_green_card_classes", {}),
@@ -169,14 +206,17 @@ CASES = [
 
 
 @pytest.fixture(scope="module")
-def server():
-    pages = {urlsplit(url).path: content for url, content in PAGES.items()}
+def served():
+    return {urlsplit(url).path: content for url, content in PAGES.items()}
 
+
+@pytest.fixture(scope="module")
+def server(served):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(pages[self.path])
+            self.wfile.write(served[self.path])
 
         def log_message(self, *args):
             pass
@@ -185,6 +225,26 @@ def server():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{server.server_port}"
     server.shutdown()
+
+
+def run_script(code, language, server, folder):
+    rscript = shutil.which("Rscript")
+    if language == "r" and not rscript:
+        assert not os.environ.get("REQUIRE_R"), "Rscript is not installed"
+        pytest.skip("Rscript is not installed")
+    for host in ("https://ohss.dhs.gov", "https://www.cbp.gov"):
+        code = code.replace(host, server)
+    path = folder / "script"
+    path.write_text(code + SAVE[language])
+    return subprocess.run(
+        [sys.executable if language == "python" else rscript, str(path)],
+        check=False,
+        cwd=folder,
+        env={**os.environ, "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
 
 
 def flat(result):
@@ -213,24 +273,8 @@ def flat(result):
 @pytest.mark.parametrize("language", ["python", "r"])
 @pytest.mark.parametrize("tool, arguments", CASES)
 def test_scripts_match_the_tool(tool, arguments, language, server, tmp_path):
-    rscript = shutil.which("Rscript")
-    if language == "r" and not rscript:
-        assert not os.environ.get("REQUIRE_R"), "Rscript is not installed"
-        pytest.skip("Rscript is not installed")
     code = reproduce_code(tool, arguments, language).scripts[0].code
-    for host in ("https://ohss.dhs.gov", "https://www.cbp.gov"):
-        code = code.replace(host, server)
-    path = tmp_path / "script"
-    path.write_text(code + SAVE[language])
-    done = subprocess.run(
-        [sys.executable if language == "python" else rscript, str(path)],
-        check=False,
-        cwd=tmp_path,
-        env={**os.environ, "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"},
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
+    done = run_script(code, language, server, tmp_path)
     assert done.returncode == 0, done.stderr
     with open(tmp_path / "out.csv", encoding="utf-8") as file:
         rows = {
@@ -245,6 +289,19 @@ def test_scripts_match_the_tool(tool, arguments, language, server, tmp_path):
     else:
         arguments = arguments | {"countries": sorted({name for name, _ in rows})}
     assert rows and rows == flat(run(tool, **arguments))
+
+
+@pytest.mark.parametrize("language", ["python", "r"])
+@pytest.mark.parametrize("link", NOT_UNDERSTOOD)
+def test_scripts_stop_at_a_link_they_do_not_understand(
+    link, language, server, served, tmp_path
+):
+    path = urlsplit(encounters.constants.ENCOUNTERS_PAGE).path
+    served[path] = ENCOUNTERS + f'<a href="{link}">x</a>'.encode()
+    code = reproduce_code("dhs_get_border_encounters", {}, language).scripts[0].code
+    done = run_script(code, language, server, tmp_path)
+    served[path] = ENCOUNTERS
+    assert done.returncode and "Unexpected name or address" in done.stderr
 
 
 def test_files_are_in_the_page():

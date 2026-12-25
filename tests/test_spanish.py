@@ -26,6 +26,16 @@ FIRST_TOPIC = {
         "¿Cuál es la inflación anual?",
         "inflacion",
     ],
+    "Retail sales": [
+        "¿Cuánto crecieron las ventas el mes pasado?",
+        "ventas minoristas en noviembre",
+    ],
+    "Home building": [
+        "¿Cuántas viviendas iniciadas hubo en noviembre?",
+        "¿Están bajando los permisos de construcción?",
+    ],
+    "Construction spending": ["¿De cuánto es el gasto en construcción?"],
+    "Homeownership": ["¿Qué porcentaje de familias tiene casa propia?"],
     "Producer prices": ["¿Cómo van los precios al productor?"],
     "Poverty": [
         "¿Cuál es la tasa de pobreza?",
@@ -75,6 +85,12 @@ FIRST_TOPIC = {
         "¿Cuánta ayuda exterior recibió Ecuador en 2024?",
         "¿Qué agencia otorga más contratos federales?",
     ],
+    "Treasury yields": [
+        "¿Cuál es el rendimiento del bono del Tesoro a 10 años?",
+        "¿Está invertida la curva de rendimientos?",
+        "¿Cuál es la tasa preferencial?",
+        "¿Cuánto pagan las letras del Tesoro a 3 meses?",
+    ],
     "Interest on the national debt": [
         "¿Cuánto paga el gobierno en intereses de la deuda?",
         "¿Cuál es la tasa de interés promedio de la deuda nacional?",
@@ -109,6 +125,7 @@ FIRST_TOPIC = {
     ],
 }
 GAPS = {
+    "Home sales": "¿Cuántas ventas de casas hubo el mes pasado?",
     "Life expectancy": "¿Cuál es la esperanza de vida?",
     "Deportations": "¿Cuántas personas fueron deportadas?",
     "Minimum wage": "¿Cuál es el salario mínimo?",
@@ -118,7 +135,7 @@ GAPS = {
     "Tariff rates": "¿Qué arancel paga el acero?",
     "Mortgage rates": "¿Cuánto subió la tasa hipotecaria?",
     "Credit unions": "¿Cuántas cooperativas de crédito hay?",
-    "The bank prime rate": "¿Cuál es la tasa preferencial?",
+    "Corporate bond yields": "¿Cuánto rinden los bonos corporativos?",
     "Weather forecasts": "¿Cuál es el pronóstico de nieve?",
     "Drought": "¿Dónde hay sequía?",
     "People and spending in SNAP": "¿Cuánta gente recibe cupones de alimentos?",

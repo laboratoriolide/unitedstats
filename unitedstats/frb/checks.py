@@ -9,44 +9,47 @@ from unitedstats.answer_check.schemas import (
     ReadSeries,
     Wanted,
 )
-from unitedstats.core.errors import NotFound
 from unitedstats.core.models import Provenance
 from unitedstats.frb import client
+from unitedstats.frb.parse import Series
 
-FIRST_YEAR = 1919
 
-
-async def _adjusted_twin(name: str) -> str | None:
+def _adjusted_twin(name: str, release: dict[str, Series]) -> str | None:
     """G.17 writes .S for .N, and G.19 drops the _N."""
     if client.release_of(name) == "G17":
         twin = re.sub(r"\.N(?=\.|$)", ".S", name)
     else:
         twin = name.replace("_N.", ".")
-    if twin == name:
-        return None
-    try:
-        found = await client.get_series([twin], FIRST_YEAR)
-    except NotFound:
-        return None
-    return twin if found.series[0].seasonally_adjusted else None
+    found = release.get(twin) if twin != name else None
+    return twin if found and found.seasonally_adjusted else None
 
 
 async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Provenance]]:
-    result = await client.get_series([series_id], FIRST_YEAR)
-    found = result.series[0]
-    name = found.series_name
+    name = series_id.strip().upper()
+    release, provenance = await client.read_whole(name)
+    found = release[name]
+    published = found.published()
+    if client.release_of(name) == "H15":
+        # A daily rate cited for a month or a year is the Board's own average, which
+        # counts days and so differs from an average of months.
+        stem = name.rpartition(".")[0]
+        for average in (f"{stem}.M", f"{stem}.A"):
+            if average in release:
+                published = release[average].published() | published
     series = ReadSeries(
-        {o.period: ReadObservation(o.value) for o in found.observations},
+        {period: ReadObservation(value) for period, value in published.items()},
         units=found.units,
         seasonally_adjusted=found.seasonally_adjusted,
         adjusted_twin=(
-            await _adjusted_twin(name) if found.seasonally_adjusted is False else None
+            _adjusted_twin(name, release)
+            if found.seasonally_adjusted is False
+            else None
         ),
         place="United States",
         # The Board's own yearly G.17 figures are averages. In G.19 a year is not.
-        yearly_average=client.release_of(name) == "G17",
+        yearly="average" if client.release_of(name) == "G17" else None,
     )
-    return series, [result.provenance]
+    return series, [provenance]
 
 
 async def read_series(wanted: dict[str, Wanted]) -> Reading:
