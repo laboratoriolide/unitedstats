@@ -36,11 +36,25 @@ _PERSON_OF_A_STATE = re.compile(
 
 WORDS = (
     (r"\b(?:out of (?:work|a job)|without (?:work|a job|jobs))\b", "unemployed"),
+    (r"\bjoblessness\b", "unemployment"),
     (r"\bkids\b", "children"),
+    # The counties of New York City. "Manhattan, Kansas" is elsewhere.
+    (r"\b(?:the )?bronx\b(?! county|,)", "Bronx County, New York"),
+    (r"\bbrooklyn\b(?!,)", "Kings County, New York"),
+    (r"\bmanhattan\b(?!,)", "New York County, New York"),
+    (r"\bqueens\b(?! county|,)", "Queens County, New York"),
+    (r"\bstaten island\b(?!,)", "Richmond County, New York"),
+)
+
+
+# "Seattle's King County" is King County. "Queen Anne's County" stays as it is.
+_OWNER_OF_A_COUNTY = re.compile(
+    r"\b([A-Z][\w.]+)['’]s (?=(?:[A-Z][\w.]+ ){1,2}County\b)"
 )
 
 
 def plain(question: str) -> str:
+    question = _OWNER_OF_A_COUNTY.sub(r"\1, ", question)
     question = _PEOPLE_OF_A_STATE.sub(
         lambda match: f"people in {STATE_PEOPLE[match[1].lower()]}", question
     )

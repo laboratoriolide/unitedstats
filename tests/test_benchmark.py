@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 
+from benchmark.fresh import FIRST, SECOND, fault
 from benchmark.questions import QUESTIONS, percent_change
 from benchmark.run import (
     compare,
@@ -19,6 +20,7 @@ from benchmark.wide import QUESTIONS as WIDE
 from benchmark.wide import Figure, one, rows
 from unitedstats.bls import client
 from unitedstats.calc.tools import calc_difference_test
+from unitedstats.planner.tools import plan_query
 
 
 @pytest.mark.parametrize("question", QUESTIONS, ids=lambda q: f"question-{q.number}")
@@ -106,6 +108,21 @@ def test_the_plans_of_the_later_questions():
     assert all(map(is_plan_check, outcomes))
     failed = {o.question.number for o in outcomes if o.status == "FAIL"}
     assert failed == KNOWN_PLAN_FAILURES
+
+
+# Prices of one product are not among the series the planner knows, and "corn growers"
+# are not farmers to it.
+KNOWN_FRESH_FAILURES = {
+    "Did used cars get cheaper?",
+    "How much do corn growers sell?",
+    "¿Cuánto cuesta la gasolina más que hace un año?",
+}
+
+
+def test_the_plans_of_the_fresh_questions():
+    asked = (*FIRST, *SECOND)
+    failed = {q.text for q in asked if fault(q, plan_query(q.text).model_dump())}
+    assert failed == KNOWN_FRESH_FAILURES
 
 
 def test_the_later_questions_are_complete():

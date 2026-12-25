@@ -90,7 +90,10 @@ LEFT_A_STATE = (
     rf"{MOVED}{NOT_IN}(?: (?:to|from|for|into|out of))? "
     rf"(?:{STATES}|(?:the|their) state)\b"
 )
-TAXPAYERS_WHO_MOVED = rf"\btaxpayers?(?: \w+)? (?:{MOVED})"
+TAXPAYERS_WHO_MOVED = (
+    rf"\btaxpayers?(?: \w+)? (?:{MOVED})"
+    r"|\b(?:los(?:e|es|t|ing)|gain\w*|attract\w*) (?:\w+ )?taxpayers?\b"
+)
 HOW_LONG_WE_LIVE = (
     rf"\bhow (?:long|old|many years)\b{NEAR}\b(?:liv(?:e|es|ing)|get to be)\b"
     rf"|\bhow old do\b{NEAR}\bget\b|\blife ?spans?\b|\boutliv\w+"
@@ -115,7 +118,8 @@ DIED_IN_TRAFFIC = (
 # With the word before it, so that it is not read as an origin in the population.
 STOPPED_AT_THE_BORDER = (
     r"(?:\b\w+ )?(?:(?:were|was|are|been|have|has) ){0,2}\b(?:encounter(?:ed)?|caught"
-    r"|stopped|arrested|apprehended|detained|cross(?:ed|ing)?)\b"
+    r"|stopped|arrested|apprehended|detained|cross(?:ed|ing)?|arriv\w+|reach\w*|came"
+    r"|show(?:ed)? up)\b"
     rf"{NEAR}\bborders?\b"
 )
 # With the people before it: "Colombians became Americans" is not about an origin.
@@ -180,6 +184,7 @@ FACTORIES_MADE = (
 )
 SHOPPERS_SPENT = (
     r"\b(?:shoppers?|consumers?)\b(?: \w+){0,2}? (?:spen[dt]\w*|bought|buy(?:ing)?)\b"
+    rf"|\b(?:spen[dt]\w*|sales)\b{NEAR}\b(?:restaurants?|bars|stores?|shops?)\b"
     r"|\b(?:stores?|retailers?)\b(?: \w+){0,2}? (?:sell(?:ing)?|sold)\b"
 )
 HOMES_STARTED = (
@@ -236,8 +241,18 @@ JOBLESS_CLAIMS = (
     r"|\bunemployment (?:benefits?|checks?|compensation)\b"
 )
 THE_ECONOMY_GREW = (
+    r"\b(?:grew|shrank|grow|shrink) (?:the |our )?economy\b|"
     rf"\beconom(?:y|ic)\b{NEAR}\b(?:gr[eo]w\w*|shr[aiu]nk\w*|expand\w*|contracted)\b"
     rf"|\b(?:big|size|large)\b{NEAR}\beconomy\b"
+)
+
+COMPANIES_HIRE = (
+    r"\b(?:compan(?:y|ies)|business(?:es)?|employers?|firms?) (?:\w+ )?hir(?:e|ing)\b"
+)
+# "When was it first published?" asks about the past.
+NEXT_RELEASE = (
+    r"\b(?:when|(?:what|which) (?:day|date|time))\b (?:will|do|does|is|are)\b"
+    rf"{NEAR}\b(?:published?|released?|announced?|come out)\b"
 )
 
 # A figure of an earlier report. "Published in November" may ask for one too.
@@ -248,6 +263,7 @@ REVISED = (
     r"|\b(?:reported|published|released|estimated|announced|said) "
     r"(?:at first|first|initially|originally)\b"
     r"|\b(?:first|initial|original|advance|earlier|previous) "
+    r"(?:(?!quarter|half|month|week|year|time|day)\w+ )?"
     r"(?:estimate|figure|number|print|reading|report|release)s?\b"
     r"|\b(?:second|third|advance|preliminary) (?:\w+ ){0,2}?(?:estimate|release)s?\b"
     r"|\b(?:published|reported|released|announced) (?:in|on)\b"
@@ -273,6 +289,8 @@ CANNOT_AFFORD_FOOD = (
 )
 HOW_HOT = (
     r"\bhow (?:hot|cold|warm|cool|wet|dry|rainy)\b"
+    rf"|\b(?:winter|spring|summer|autumn)\b{NEAR}\b(?:hot|cold|warm|cool|wet|dry|rainy)\b"
+    r"|\b(?:hot|cold|warm|cool|wet|dry|rainy) (?:winter|spring|summer|autumn|fall)\b"
     r"|\b(?:hott|cold|warm|wett|dri)er\b"
 )
 
@@ -284,6 +302,7 @@ RENTS_ROSE = (
     r"|\brent (?:inflation|increases?|growth|index)\b"
 )
 VACANT_HOMES = r"\b(?:rental|homeowner|housing|home|apartment) vacanc(?:y|ies)\b"
+HOW_RICH = r"\bhow (?:rich|wealthy) (?:is|are|was|were)\b"
 RICHER_PLACE = r"\b(?:rich|poor)(?:er|est) (?:us )?(?:states?|count(?:y|ies)|than)\b"
 OWN_A_HOME = (
     r"\bhome ?owner(?:s|ship)?\b"

@@ -1723,6 +1723,8 @@ def _asks_for_revised_gdp(text: str) -> str:
     if not re.search(wording.REVISED, text):
         return ""
     named = rf"\b(?:{'|'.join(GDP_TERMS)})\b|{wording.THE_ECONOMY_GREW}"
+    # On its own it is the economy's: jobs and people have the word before it.
+    named += r"|(?<!population )(?<!job )(?<!jobs )\bgrowth rate\b"
     match = re.search(named, text)
     return match[0].strip() if match else ""
 
@@ -2020,6 +2022,7 @@ TOPICS = (
             "unemployment",
             "unemployed",
             "jobless",
+            "joblessness",
             "labor force",
             "labour force",
             "participation rate",
@@ -2179,6 +2182,7 @@ TOPICS = (
             "The rates, or the industry or state in the question",
             search.turnover_series,
         ),
+        asks=said(wording.COMPANIES_HIRE),
         unless=wording.VACANT_HOMES,
     ),
     Topic(
@@ -2327,7 +2331,7 @@ TOPICS = (
             ),
         ),
         _household_income,
-        asks=said(wording.RICHER_PLACE),
+        asks=said(f"{wording.RICHER_PLACE}|{wording.HOW_RICH}"),
     ),
     Topic(
         "Poverty",
@@ -2525,7 +2529,7 @@ TOPICS = (
             ),
         ),
         _moves,
-        asks=said(wording.LEFT_A_STATE),
+        asks=said(f"{wording.LEFT_A_STATE}|{wording.TAXPAYERS_WHO_MOVED}"),
         unless=wording.CROSSED_THE_BORDER,
     ),
     Topic(
@@ -3272,6 +3276,7 @@ TOPICS = (
             ),
         ),
         _calendar,
+        asks=said(wording.NEXT_RELEASE),
     ),
     Topic(
         "Definitions and methods",
@@ -3283,6 +3288,7 @@ TOPICS = (
             "methodology",
             "methodologies",
             "count as",
+            "counts as",
             "counted as",
             "how is",
             "how are",

@@ -6,7 +6,9 @@ import pytest
 
 from benchmark.questions import QUESTIONS
 from tests.test_planner_places import assert_accepted
+from unitedstats import server
 from unitedstats.planner import topics
+from unitedstats.planner.everyday import plain
 from unitedstats.planner.tools import plan_query
 
 CORE = ["CUSR0000SA0L1E", "CUUR0000SA0L1E"]
@@ -832,3 +834,34 @@ def test_an_agency_is_named_for_what_is_missing(question, agency):
 )
 def test_words_that_only_look_like_a_topic(question):
     assert not plan_query(question).topics
+
+
+def test_the_closest_tools_when_nothing_matches():
+    assert server.mcp
+    plan = plan_query("How much do corn growers sell?")
+    assert not plan.topics
+    assert "ers_get_farm_finances" in [near.tool for near in plan.closest_tools]
+    assert all(near.description for near in plan.closest_tools)
+
+
+def test_no_closest_tools_when_the_map_or_the_words_say_nothing():
+    assert server.mcp
+    assert not plan_query("Who won the game?").closest_tools
+    assert not plan_query("What is the unemployment rate?").closest_tools
+
+
+def test_the_past_is_not_a_next_release():
+    labels = [t.label for t in plan_query("When was GDP first published?").topics]
+    assert "Dates of the next releases" not in labels
+
+
+def test_a_quarter_is_not_a_first_estimate():
+    plan = plan_query("What was the first quarter number of jobs in 2025?")
+    tools = [step.tool for topic in plan.topics for step in topic.steps]
+    assert "phillyfed_get_payroll_revisions" not in tools
+
+
+def test_the_county_of_a_city():
+    assert plain("Seattle's King County") == "Seattle, King County"
+    assert plain("Queen Anne's County, Maryland") == "Queen Anne's County, Maryland"
+    assert plain("jobs in Manhattan, Kansas") == "jobs in Manhattan, Kansas"

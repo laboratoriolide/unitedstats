@@ -3,8 +3,9 @@
 The other questions were in view while plan_query was corrected, so they no longer say
 how it does with a question it has not met. Both groups here were written on 2026-12-25
 from the list of tools alone, before reading the planner's words or running any of
-them. FIRST was then run and corrected against. SECOND was run only after that, so its
-first score is the fair one. To measure again, write a new group.
+them. FIRST scored 42 of 60 and was then corrected against. SECOND was run only after
+that: 37 of 60, and 33 on the code from before. Those are its fair scores, because its
+faults were corrected afterwards. To measure again, write a new group.
 """
 
 import json
