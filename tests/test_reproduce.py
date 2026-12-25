@@ -121,6 +121,17 @@ def test_latest_script_keeps_one_row(language, fake_bls, tmp_path):
     assert [r["period"] for r in rows] == ["M11"]
 
 
+def test_python_script_prints_where_windows_saves_output(
+    fake_bls, tmp_path, monkeypatch
+):
+    # Windows gives a file or a pipe this encoding, which has no box characters.
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
+    monkeypatch.setenv("PYTHONUTF8", "0")
+    url, _ = fake_bls
+    result = reproduce_code("bls_get_latest", {"series_ids": IDS[:1]}, "python")
+    assert run_script(result, "python", url, tmp_path)
+
+
 REQUIRED = {
     "bls_get_series": {"series_ids": ["CES0000000001", "XYZ123"]},
     "bls_get_latest": {"series_ids": ["LNU04000000"]},
@@ -177,6 +188,9 @@ def test_every_script_says_its_packages_and_units(tool, language):
     script = reproduce_code(tool, arguments, language).scripts[0]
     assert "- Units" in text
     assert "install" in text and all(name in text for name in script.packages)
+    if language == "python":
+        compile(script.code, "script", "exec")
+        assert script.code.count("pl.Config.set_tbl_formatting") == 1
     # Two tools never write the same raw file.
     assert script.code.count("data/raw") == script.code.count(f"data/raw/{tool}") > 0
 
