@@ -14,10 +14,11 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from unitedstats.core.http import get_json
+from unitedstats.core.http import get_json, post_json
 from unitedstats.reproduce.tools import reproduce_code
 from unitedstats.usaspending import places, tools
-from unitedstats.usaspending.constants import API, KINDS
+from unitedstats.usaspending.client import resolve_spending
+from unitedstats.usaspending.constants import API, KINDS, TIMEOUT
 
 REFERENCES = API.replace("search/", "references/")
 SAVE = {
@@ -36,6 +37,12 @@ CASES = [
     ),
     ("usaspending_rank_awards", {"by": "state", "agency": "DOD", "fiscal_year": 2024}),
 ]
+# Words in the API's names of the award types, for the kinds that have one in common.
+WORDS = {
+    "grants": ("grant", "cooperative agreement"),
+    "direct_payments": ("direct payment",),
+    "loans": ("loan",),
+}
 problems: list[str] = []
 
 
@@ -81,6 +88,20 @@ async def names() -> None:
             problems.append(f"{path}: update places.py with {sorted(theirs ^ ours)}")
 
 
+async def award_types() -> None:
+    groups = await get_json(REFERENCES + "award_types/", {})
+    theirs = {frozenset(group) for group in groups.values()}
+    if theirs != {frozenset(kind.codes) for kind in KINDS.values()}:
+        problems.append(f"the award types changed: {groups}")
+    names = {code: name for group in groups.values() for code, name in group.items()}
+    for kind, words in WORDS.items():
+        for code in KINDS[kind].codes:
+            name = names.get(code, "").lower()
+            print(f"{kind} {code}: {name}")
+            if not any(word in name for word in words):
+                problems.append(f"{code}, {name!r}, is not one of the {kind}")
+
+
 async def figures() -> None:
     year = {"start_year": 2025, "end_year": 2025}
     everything = (await tools.usaspending_get_awards(**year)).rows[0]
@@ -88,6 +109,20 @@ async def figures() -> None:
     expect("All awards, fiscal 2025", everything.total, 5_316_393_877_248, 0.01)
     parts = sum(getattr(everything, kind) for kind in KINDS)
     expect("  sum of the types", parts, everything.total, 1e-9)
+    # The ranking filters by the code of each action. The yearly totals sort them in
+    # another way, which client.TWO_SORTINGS explains, so compare the same codes.
+    for kind in WORDS:
+        ranked = await tools.usaspending_rank_awards("agency", 2025, award_type=kind)
+        request = resolve_spending(
+            None, None, None, "recipient", "fiscal_year", 2025, 2025
+        )
+        request.body["filters"]["award_type_codes"] = list(KINDS[kind].codes)
+        [row] = (await post_json(request.url, request.body, TIMEOUT))["results"]
+        # What the codes of the ranking bring, by the fields of the yearly totals.
+        split = {k: row[KINDS[k].field] for k in KINDS if row[KINDS[k].field]}
+        print(f"  the codes of {kind}: {split}")
+        expect(f"  {kind} by agency", ranked.total, row["aggregated_amount"], 1e-6)
+        print(f"    in the yearly totals: {getattr(everything, kind):,.2f}")
     for by in ("agency", "state", "country"):
         ranked = await tools.usaspending_rank_awards(by, 2025)
         print(f"  by {by}: {ranked.count}, first {ranked.rows[0]}")
@@ -130,6 +165,7 @@ async def figures() -> None:
 
 async def main() -> None:
     await names()
+    await award_types()
     await figures()
     jobs = [(t, a, language) for t, a in CASES for language in RUNNER]
     with ThreadPoolExecutor(3) as pool:

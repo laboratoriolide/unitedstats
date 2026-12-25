@@ -89,15 +89,21 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 
 ## Run it
 
+It needs Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
+
 ```bash
+git clone https://github.com/laboratoriolide/unitedstats-mcp
+cd unitedstats-mcp
 uv run unitedstats-mcp
 ```
 
-To add it to Claude Code from a clone of this repository:
+A client starts the server by itself. To add it to Claude Code, with the path of your clone:
 
 ```bash
 claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp unitedstats-mcp
 ```
+
+Then ask, for example: "What was the unemployment rate in Texas last month, and how does it compare with the nation's?"
 
 ## Run it as a web server
 
@@ -108,7 +114,13 @@ docker build -t unitedstats .
 docker run -p 8000:8000 -e UNITEDSTATS_AUTH_TOKEN=choose-a-secret unitedstats
 ```
 
-Clients send the token as `Authorization: Bearer choose-a-secret`. The image does not start without a token unless `UNITEDSTATS_REQUIRE_AUTH=0`, which lets anyone use it.
+Clients send the token as `Authorization: Bearer choose-a-secret`. In Claude Code:
+
+```bash
+claude mcp add --transport http unitedstats http://localhost:8000/mcp --header "Authorization: Bearer choose-a-secret"
+```
+
+The image does not start without a token unless `UNITEDSTATS_REQUIRE_AUTH=0`, which lets anyone use it.
 
 | Variable | Default | What it sets |
 |---|---|---|
@@ -118,6 +130,7 @@ Clients send the token as `Authorization: Bearer choose-a-secret`. The image doe
 | `UNITEDSTATS_REQUIRE_AUTH` | `0`, `1` in the image | Refuse to start without a token |
 | `UNITEDSTATS_RATE_LIMIT` | `120` | Requests per minute for each caller. `0` removes the limit |
 | `UNITEDSTATS_MAX_CONCURRENT` | `12` | Requests that run at the same time. Others wait up to 10 seconds |
+| `UNITEDSTATS_MAX_PER_CALLER` | `4` | How many of those one caller may hold. More get HTTP 429. `0` removes the limit. A caller is an address, and people who use the same hosted AI client may share one: raise it if they do |
 | `UNITEDSTATS_PROXY_HOPS` | `0` | Proxies in front that add the caller's address to `X-Forwarded-For`. Azure Container Apps is `1` |
 | `UNITEDSTATS_ALLOWED_ORIGINS` | none | Websites whose pages may call the server, separated by commas |
 | `UNITEDSTATS_TOOL_TIMEOUT` | `120` | Seconds a tool may run. Applies to local use too |
@@ -125,10 +138,13 @@ Clients send the token as `Authorization: Bearer choose-a-secret`. The image doe
 | `UNITEDSTATS_MAX_ANSWER_KB` | `100` | Largest answer, in KB. A larger one is refused with advice on how to narrow it. Applies to local use too |
 | `UNITEDSTATS_PUBLIC_URL` | the address called | Start of the download links for Excel files. Set it behind a proxy, as in `https://stats.example.org` |
 | `UNITEDSTATS_EXPORT_DIR` | none | Local use only: the folder where `export_excel` saves its files. Without it the tool is off |
+| `BLS_API_KEY` | none | A free BLS key, for 500 queries a day in place of 25. Applies to local use too |
+| `UNITEDSTATS_ARCHIVE_DIR` | none | A folder with your own [past versions](#past-versions-of-figures), read in place of the copies on GitHub. Applies to local use too |
+| `UNITEDSTATS_DOCS_FILE` | none | Your own [library of definitions](#definitions-and-methods), read in place of the one on GitHub. Applies to local use too |
 
 [docs/azure.md](docs/azure.md) has the steps and the cost of hosting it on Azure.
 
-Behind a proxy, set `UNITEDSTATS_PROXY_HOPS`. Without it every caller looks like the proxy, and all of them share one limit. A value that is too high lets callers choose their own address and avoid the limit.
+Behind a proxy, set `UNITEDSTATS_PROXY_HOPS`. Without it every caller looks like the proxy, and all of them share its limits. A value that is too high lets callers choose their own address and avoid the limit.
 
 On a web server `export_excel` returns a link that lasts an hour. Anyone who has the link can open the file. It is kept in memory, so it is also lost when the server restarts, and with several copies of the server the link works only on the copy that made it.
 
@@ -151,7 +167,7 @@ Each May, when BLS publishes new wages by occupation, run the "Live BLS check" w
 
 ## BLS limits
 
-Without a key the BLS API allows 25 queries a day. A free key from <https://data.bls.gov/registrationEngine/> raises that to 500; set it as `BLS_API_KEY`. Results are cached for six hours.
+Without a key the BLS API allows 25 queries a day. A free key from <https://data.bls.gov/registrationEngine/> raises that to 500; set it as `BLS_API_KEY`. Each series is kept for six hours or until the next hour at which BLS publishes. Once the queries of a day are used up, the server gives the last figures it read, with their date, and does not ask again until midnight Eastern time.
 
 BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
 
@@ -255,7 +271,7 @@ The names of agencies, states and countries are in `unitedstats/usaspending/plac
 
 ## FHFA house prices
 
-The tools read the [master file](https://www.fhfa.gov/data/hpi/datasets) of the FHFA House Price Index®, which needs no key. FHFA replaces it once a month. Results are cached for six hours.
+The tools read the [master file](https://www.fhfa.gov/data/hpi/datasets) of the FHFA House Price Index®, which needs no key. FHFA replaces it once a month. Results are cached for six hours, or until the hour at which FHFA publishes.
 
 | Index | Places | From | Seasonally adjusted |
 |---|---|---|---|
@@ -292,7 +308,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | [G.19](https://www.federalreserve.gov/releases/g19/current/) | Consumer credit, and rates on credit cards and loans | Monthly |
 | [H.15](https://www.federalreserve.gov/releases/h15/) | Treasury yields, Treasury bills, prime rate, discount rate, federal funds and commercial paper. The 10-year yield starts in 1953 by month and in 1962 by day | Each business day |
 
-- The first call for G.17 downloads about 9 MB, and for H.15 about 4 MB. Results are cached for six hours.
+- The first call for G.17 downloads about 9 MB, and for H.15 about 4 MB. Results are cached for six hours, or until the release is due.
 - Series the Board stopped are left out: electric power use in G.17, and the H.15 rates that ended by 2016. Some of those, such as mortgage rates and Moody's bond yields, belong to other companies.
 - The archive below does not keep H.15, because market rates are not revised.
 - The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
@@ -477,7 +493,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
 7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
 
-Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
+Every result with figures carries a `Provenance` block and a citation. Searches, which only name series, places or datasets, need not. The weekly workflow runs every `scripts/live_check*.py`, so a new one needs no other setup. Errors are raised, never returned.
 
 Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest`. The R scripts are tested only where R, dplyr, httr2, jsonlite, readxl and xml2 are installed.
 
@@ -494,7 +510,7 @@ uv run python -m benchmark --live FILE    # asks the four BLS questions now, sav
 |---|---|
 | PASS | The server's data gives the known answer |
 | FAIL | It does not, or a warning is missing |
-| REVISED | The live figure differs, after a date on which BLS announced a revision |
+| REVISED | The live figure differs by no more than a revision could explain, after a date on which the agency announced one |
 | PENDING | The server has no data for it yet |
 
 `benchmark/wide.py` adds questions 11 to 66, over every agency the server reads, worded as a person would ask them. Each one is judged on two things: the plan (does `plan_query` name the right tool, give the warning, or say it has no data?) and the figures. If the plan's own calls do not return a figure, the run asks the right tool directly, so a bad plan is not mistaken for a wrong figure.

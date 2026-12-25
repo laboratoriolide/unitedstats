@@ -12,7 +12,9 @@ from pydantic import ConfigDict, validate_call
 from unitedstats.census.indicators import (
     LICENCE,
     PROGRAMS,
+    UNITS,
     URL,
+    newest_warning,
     read_names,
     read_years,
 )
@@ -227,8 +229,18 @@ def indicator_scripts(
             Script(language="r", code=R.format(**values), packages=["dplyr", "httr2"]),
         ],
         notes=[
-            LICENCE,
-            "MLN$ is millions of dollars and K is thousands of units.",
+            (
+                "Units: each row has its own in the column `unit`. "
+                + ". ".join(f"{code}: {unit.lower()}" for code, unit in UNITS.items())
+                + ". A category that starts with Annual Rate is at an annual rate."
+            ),
+            "An indicator that ends in SA is seasonally adjusted; NSA is not.",
+            *(
+                f"{program}: {newest_warning(program, 'the newest period')}"
+                for program in programs
+                if PROGRAMS[program].newest
+            ),
             "Census overwrites the files, so a later run can give revised figures.",
+            LICENCE,
         ],
     )

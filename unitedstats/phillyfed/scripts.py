@@ -229,6 +229,7 @@ def revisions_scripts(
             ),
         ],
         notes=[
+            f"Units of level and change: {constants.UNITS}, seasonally adjusted.",
             (
                 "The Philadelphia Fed adds a report at the end of each month, so a later "
                 "run can have a newer last version."

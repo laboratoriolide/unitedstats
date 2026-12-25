@@ -1,3 +1,5 @@
+import re
+import textwrap
 from collections.abc import Callable
 from typing import Any, Literal
 
@@ -11,6 +13,7 @@ from unitedstats.census import scripts as census
 from unitedstats.census.indicator_scripts import indicator_scripts
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.core.errors import InvalidInput
+from unitedstats.core.messages import find_name
 from unitedstats.dhs import scripts as dhs
 from unitedstats.ers import scripts as ers
 from unitedstats.fdic import scripts as fdic
@@ -21,7 +24,7 @@ from unitedstats.irs import scripts as irs
 from unitedstats.noaa import scripts as noaa
 from unitedstats.nyfed import scripts as nyfed
 from unitedstats.phillyfed import scripts as phillyfed
-from unitedstats.reproduce.schemas import Language, ReproductionCode
+from unitedstats.reproduce.schemas import Language, ReproductionCode, Script
 from unitedstats.treasury import scripts as treasury
 from unitedstats.usaspending import scripts as usaspending
 
@@ -76,6 +79,40 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
 }
 
 
+INSTALL = {"python": "pip install {}", "r": "install.packages(c({}))"}
+# The title and the source, which every script starts with.
+HEADER = re.compile(r"(?:#.*\n)+")
+
+
+def _complete(result: ReproductionCode, script: Script) -> Script:
+    """Adds what a script needs to be used without this server: its packages, and the
+    units and warnings of the figures."""
+    names = script.packages
+    if script.language == "r":
+        packages = ", ".join(f'"{name}"' for name in names)
+    else:
+        packages = " ".join(names)
+    lines = [f"# Packages: {INSTALL[script.language].format(packages)}", "#"]
+    lines += ["# Before using the figures:"]
+    for note in result.notes:
+        # It also joins lines, so no text can leave the comment.
+        lines += textwrap.wrap(
+            note,
+            88,
+            initial_indent="# - ",
+            subsequent_indent="#   ",
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
+    header = HEADER.match(script.code)
+    assert header, "a script starts with its title"
+    code = header[0] + "\n".join([*lines, ""]) + script.code[header.end() :]
+    # A folder for each tool, so that no script overwrites the raw files of another.
+    return script.model_copy(
+        update={"code": code.replace("data/raw", f"data/raw/{result.tool}")}
+    )
+
+
 @tool(annotations={"readOnlyHint": True, "openWorldHint": False})
 def reproduce_code(
     tool_name: str,
@@ -86,24 +123,27 @@ def reproduce_code(
 
     Use it to move a result into an analysis script, replicate a figure or check it
     without this server. Pass the name of the data tool and the arguments you called
-    it with. The scripts need no API key.
+    it with. The scripts need no API key. Their first lines say the packages, the units
+    and the warnings of the figures. There is none for census_get_report_table,
+    nyfed_get_target_changes and us_get_vintage.
     """
-    builder = BUILDERS.get(tool_name)
-    if builder is None:
+    name = find_name(tool_name, BUILDERS)
+    if name is None:
         raise InvalidInput(
             f"No script for {tool_name!r}. Tools with scripts: {', '.join(BUILDERS)}. "
             "A census_get_report_table result links to its Excel file in provenance."
         )
     try:
-        result = builder(**arguments)
+        result = BUILDERS[name](**arguments)
     except ValidationError as exc:
         problems = "; ".join(
             f"{'.'.join(str(part) for part in e['loc'])}: {e['msg']}"
             for e in exc.errors()
         )
-        raise InvalidInput(f"Wrong arguments for {tool_name}: {problems}") from exc
-    if language == "all":
-        return result
-    return result.model_copy(
-        update={"scripts": [s for s in result.scripts if s.language == language]}
-    )
+        raise InvalidInput(f"Wrong arguments for {name}: {problems}") from exc
+    scripts = [
+        _complete(result, script)
+        for script in result.scripts
+        if language in ("all", script.language)
+    ]
+    return result.model_copy(update={"scripts": scripts})

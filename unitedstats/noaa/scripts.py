@@ -370,7 +370,7 @@ def _scripts(
             Script(language="python", code=python, packages=["polars"]),
             Script(language="r", code=r, packages=["dplyr", "httr2"]),
         ],
-        notes=[COMPUTED, *extra_notes],
+        notes=[f"Units: {MEASURES[measure].units}.", COMPUTED, *extra_notes],
     )
 
 
@@ -442,6 +442,10 @@ def climate_scripts(
                 ),
                 years=r_years,
             ),
+        ),
+        (
+            client.RANKED_NORMALS,
+            *([client.CONTIGUOUS] if constants.NATION in ids else []),
         ),
     )
 
@@ -541,6 +545,7 @@ def ranking_scripts(
             ),
         ),
         (
+            client.RANKED_NORMALS,
             (
                 "The script gives a state's letters or a county's FIPS code, not its "
                 "name, and leaves out the line for the United States."
