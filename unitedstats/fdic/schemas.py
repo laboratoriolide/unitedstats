@@ -102,8 +102,8 @@ class IndustryResult(_Result):
 class FailureYear(BaseModel):
     year: int
     count: int
-    assets: float
-    deposits: float
+    assets: float | None = Field(description="Null where FDIC lacks a bank's figure.")
+    deposits: float | None = Field(description="Null where FDIC lacks a bank's figure.")
     estimated_loss: float | None = Field(
         description="Null where FDIC has no complete estimate."
     )
