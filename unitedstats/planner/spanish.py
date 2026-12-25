@@ -609,6 +609,8 @@ permisos? de construccion | building permits
 (?:viviendas? iniciadas?|inicios? de (?:viviendas?|construccion)) | housing starts
 gastos? (?:en|de) construccion | construction spending
 calendario | calendar
+calendario de publicaciones | release calendar
+reunion(?:es)? | meeting
 cuando (?:sale|salen|se publica|se publican|publican) | when is the release of
 proxim@ | next
 """

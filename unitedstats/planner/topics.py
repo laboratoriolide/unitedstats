@@ -50,6 +50,17 @@ def _series(purpose: str, *series_ids: str) -> PlanStep:
     return PlanStep("bls_get_series", purpose, {"series_ids": list(series_ids)})
 
 
+def _calendar(question: str) -> tuple[PlanStep, ...]:
+    return (
+        PlanStep(
+            "us_get_release_calendar",
+            "The dates of the next releases. Shorten the query to the topic, or leave "
+            "it out to list them all",
+            {"query": " ".join(question.split())[:300]},
+        ),
+    )
+
+
 def _documentation(question: str) -> tuple[PlanStep, ...]:
     return (
         PlanStep(
@@ -1608,6 +1619,36 @@ TOPICS = (
                 "say so instead of giving the current figure."
             ),
         ),
+    ),
+    Topic(
+        "Dates of the next releases",
+        (
+            "when is the next",
+            "when is the release",
+            "when are the next",
+            "when does the next",
+            "when will the next",
+            "when do the next",
+            "next release",
+            "next report",
+            "next fed meeting",
+            "next fomc meeting",
+            "release date",
+            "release calendar",
+            "release schedule",
+            "economic calendar",
+            "upcoming release",
+            "come out",
+            "comes out",
+        ),
+        (),
+        (
+            (
+                "Agencies can move a release. Give the date with its link, and never "
+                "guess one that the calendar does not have."
+            ),
+        ),
+        _calendar,
     ),
     Topic(
         "Definitions and methods",
