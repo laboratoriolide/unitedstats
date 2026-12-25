@@ -58,8 +58,16 @@ FIRST_TOPIC = {
         "desempleo Texas",
         "¿CUÁL ES LA TASA DE DESEMPLEO?",
     ],
-    "Payroll jobs": ["¿Cuántos empleos se crearon en septiembre?"],
-    "Wages": ["¿Cuánto ganan los camioneros?", "¿Están subiendo los salarios?"],
+    "Payroll jobs": [
+        "¿Cuántos empleos se crearon en septiembre?",
+        "¿Cuántas empresas hay en el condado de King, Washington?",
+        "¿Cuánta gente trabaja en el condado de Harris, Texas?",
+    ],
+    "Wages": [
+        "¿Cuánto ganan los camioneros?",
+        "¿Están subiendo los salarios?",
+        "¿Cuál es el salario promedio en el condado de Miami-Dade, Florida?",
+    ],
     "Job openings": ["¿Cuántas vacantes hay?", "¿Cuánta gente renunció en Texas?"],
     "Federal funds": [
         "¿Cuál es la tasa de interés de la Fed?",
