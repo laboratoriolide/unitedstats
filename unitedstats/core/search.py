@@ -149,6 +149,7 @@ SPANISH = {
     "banco": "bank",
     "bancario": "bank",
     "beneficio": "profit benefit",
+    "bruto": "gross",
     "carne": "meat beef",
     "casa": "house",
     "causa": "cause",
