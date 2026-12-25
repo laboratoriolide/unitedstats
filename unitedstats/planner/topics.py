@@ -11,6 +11,7 @@ from typing import Any, NamedTuple
 
 from unitedstats.bls import search
 from unitedstats.bls.series import BY_ID
+from unitedstats.calc.adjust import MAX_PERIODS
 from unitedstats.census import questions
 from unitedstats.census.constants import ACS_FIRST_YEAR, REPORT_YEAR
 from unitedstats.census.population import FIRST_YEAR as POPULATION_FIRST_YEAR
@@ -473,7 +474,154 @@ def _found(
     return build
 
 
+# Words of a question -> the series whose total they name, as calc_ tools write it.
+TOTALS = (
+    (r"\bdebt\b", "treasury", "debt/total"),
+    (r"\bdeficit\b", "treasury", "budget/deficit"),
+    (r"\b(spend\w*|spent|outlays?)\b", "treasury", "budget/outlays"),
+    (r"\b(receipts|revenue)\b", "treasury", "budget/receipts"),
+)
+CONSUMER_DEBT = re.compile(r"\b(consumer|household|credit card|student|loans?)\b")
+
+
+def _per_person(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    if re.search(r"\bincomes?\b", text):
+        return (_acs("Income per person, a survey estimate", ["B19301_001"], question),)
+    # Treasury's totals are national, and other debts are not the government's.
+    if questions.states(question) or CONSUMER_DEBT.search(text):
+        return ()
+    years = [y for y in questions.years(question) if y >= POPULATION_FIRST_YEAR]
+    # A total for the year, except the debt, which is an amount on a date.
+    periods = [f"FY{year}" for year in years]
+    for pattern, source, series_id in TOTALS:
+        if re.search(pattern, text):
+            arguments: dict[str, Any] = {"source": source, "series_id": series_id}
+            if periods or series_id != "debt/total":
+                arguments["periods"] = periods or ["latest"]
+            return (
+                PlanStep(
+                    "calc_per_person", "The total divided by the population", arguments
+                ),
+            )
+    return ()
+
+
+def _sum_of_places(question: str) -> tuple[PlanStep, ...]:
+    """Poor people in several counties or states, the usual sum of ACS estimates."""
+    states = questions.states(question)
+    places = states
+    if len(states) == 1:
+        names = re.findall(r"((?:[A-Z][\w.'-]+ ){1,3}(?:County|Parish))\b", question)
+        places = [f"{name}, {states[0]}" for name in dict.fromkeys(names)]
+    if len(places) < 2 or not re.search(r"\b(poor|poverty)\b", question.lower()):
+        return ()
+    arguments: dict[str, Any] = {
+        "variables": ["B17001_002"],
+        "geographies": places,
+        "of_variables": ["B17001_001"],
+        # The 1-year estimates leave out counties under 65,000 people.
+        "dataset": "1-year" if places == states else "5-year",
+    }
+    years = [y for y in questions.years(question) if y >= ACS_FIRST_YEAR]
+    if years:
+        arguments["year"] = years[-1]
+    purpose = "People below the poverty line in all of them, and their share"
+    return (PlanStep("calc_acs_total", purpose, arguments),)
+
+
+def _real_wages(question: str) -> tuple[PlanStep, ...]:
+    if questions.states(question) or not re.search(
+        r"\b(wages?|pay|earnings|salar(y|ies))\b", question.lower()
+    ):
+        return ()
+    years = [str(year) for year in questions.years(question)][: MAX_PERIODS - 1]
+    years = years or [str(REPORT_YEAR)]
+    if len(years) < 2:
+        years.append("latest")
+    return (
+        PlanStep(
+            "calc_real_values",
+            "Average hourly earnings before and after inflation",
+            {"source": "bls", "series_id": "CES0500000003", "periods": years},
+        ),
+    )
+
+
 TOPICS = (
+    Topic(
+        "Amounts per person",
+        ("per person", "per capita", "per head", "each american", "per resident"),
+        (),
+        (
+            (
+                "Divide with calc_per_person, not by hand: it uses the population of "
+                "the same year and cites both figures. For another total, give it that "
+                "series as check_answer writes it."
+            ),
+            (
+                "Do not divide median incomes or wages by people. The ACS publishes "
+                "income per person, in B19301_001."
+            ),
+        ),
+        _per_person,
+    ),
+    Topic(
+        "Sums and shares of survey estimates",
+        (
+            "combined",
+            "add up",
+            "adds up",
+            "added up",
+            "added together",
+            "put together",
+            "taken together",
+        ),
+        (),
+        (
+            (
+                "Add or divide ACS estimates with calc_acs_total, not by hand: it gives "
+                "the margin of error of the result. census_search_acs finds the lines."
+            ),
+        ),
+        _sum_of_places,
+    ),
+    Topic(
+        "Real values, adjusted for inflation",
+        (
+            "real wage",
+            "real pay",
+            "real earnings",
+            "real terms",
+            "real hourly",
+            "real average",
+            "real salary",
+            "real salaries",
+            "constant dollars",
+            "purchasing power",
+            "buying power",
+            "adjusted for inflation",
+            "adjusting for inflation",
+            "inflation-adjusted",
+            "after inflation",
+            "keep up with inflation",
+            "kept up with inflation",
+            "outpaced inflation",
+        ),
+        (),
+        (
+            (
+                "Adjust with calc_real_values, not by hand, and say which price index "
+                "and which dollars it used. For another series, give it that series as "
+                "check_answer writes it."
+            ),
+            (
+                "Average hourly earnings also move when the mix of jobs changes, as in "
+                "2020, when many low-wage jobs were lost."
+            ),
+        ),
+        _real_wages,
+    ),
     Topic(
         "Consumer prices and inflation",
         ("inflation", "cpi", "consumer price", "cost of living", "price index"),
