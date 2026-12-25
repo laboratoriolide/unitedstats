@@ -34,7 +34,7 @@ For people and AI agents who change this repository. The [README](README.md) say
 uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest -n auto
 ```
 
-CI also runs the R scripts that `reproduce_code` writes, and builds and calls the Docker image.
+CI also runs the tests on Windows, runs the R scripts that `reproduce_code` writes, and builds and calls the Docker image.
 
 ## Updates
 
