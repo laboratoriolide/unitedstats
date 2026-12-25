@@ -94,7 +94,7 @@ async def _population(rest: str, wanted: Wanted) -> Read:
 
     async def get(years: list[int] | None, vintage: int | None):
         return await population.get_population(
-            [place], years, None, 10, False, 0, vintage
+            [place], years, None, None, False, 0, vintage
         )
 
     newest = await get(None, None)

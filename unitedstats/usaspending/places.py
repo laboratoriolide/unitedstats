@@ -483,10 +483,15 @@ AGENCY_ALIASES = {
     "pentagon": "DOD",
     "defense department": "DOD",
     "army corps of engineers": "USACE",
-    "nih": "HHS",
-    "medicare": "HHS",
     "u.s. agency for international development": "USAID",
     "united states agency for international development": "USAID",
+}
+# Names of a part or a programme of a department. The filter takes whole departments
+# only, so these are refused: the department's figure is not an answer about them.
+AGENCY_PARTS = {
+    "nih": "HHS",
+    "national institutes of health": "HHS",
+    "medicare": "HHS",
 }
 
 
@@ -524,6 +529,14 @@ _HOW = {
 
 
 def agency(text: str) -> Named:
+    whole = AGENCY_PARTS.get(_key(text).removeprefix("the "))
+    if whole is not None:
+        name = AGENCIES[whole].name
+        raise InvalidInput(
+            f"{text.strip()} is only a part of the {name}, and these tools have "
+            f"figures for the whole department only. Pass agency={whole!r} for those, "
+            f"and say that they cover all of the {name}."
+        )
     return _find(text, AGENCIES, AGENCY_ALIASES, "agency")
 
 

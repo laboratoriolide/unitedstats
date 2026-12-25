@@ -42,13 +42,13 @@ async def _income(rest: str, wanted: Wanted) -> Read:
     chosen = pick(name, constants.ITEMS, "income item")
     item = next(i for i in constants.ITEMS if i == chosen)
     field = pick(column, INCOME_UNITS, "column")
-    results = [await income.get_income([state], None, [item], False, None, 1, False)]
+    results = [await income.get_income([state], None, [item], False, None, None, False)]
     if len(results[0].rows) != 1:
         raise InvalidInput(f"Name one state, not {state!r}.")
     years = _years(wanted, constants.INCOME_FIRST_YEAR, results[0].rows[0].year)
     if years:
         results.append(
-            await income.get_income([state], years, [item], False, None, 1, False)
+            await income.get_income([state], years, [item], False, None, None, False)
         )
     series = ReadSeries(
         {
@@ -77,7 +77,7 @@ async def _migration(rest: str, wanted: Wanted) -> Read:
             return await migration.get_flows(
                 state, others, years, "net_people", 1, False
             )
-        return await migration.get_state_migration([state], years, None, 1, False)
+        return await migration.get_state_migration([state], years, None, None, False)
 
     results = [await read(None)]
     if len(results[0].rows) != 1:

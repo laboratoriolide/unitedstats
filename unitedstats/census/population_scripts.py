@@ -7,6 +7,7 @@ from pydantic import validate_call
 from unitedstats.census import constants, population
 from unitedstats.census.schemas import RankBy
 from unitedstats.census.scripts import AGENT, STRICT, r_pairs, r_strings, script_header
+from unitedstats.core.arguments import rows_to_keep
 from unitedstats.core.errors import InvalidInput
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
@@ -213,7 +214,7 @@ def population_scripts(
     geographies: list[str] | None = None,
     years: list[int] | None = None,
     rank_by: RankBy | None = None,
-    top: int = 10,
+    top: int | None = None,
     lowest: bool = False,
     min_population: int = 0,
     vintage: int | None = None,
@@ -227,7 +228,8 @@ def population_scripts(
         population.FIRST_YEAR <= year <= vintage for year in years
     ):
         raise InvalidInput(f"Vintage {vintage} does not cover those years.")
-    population.check_ranking(rank_by, years, top)
+    population.check_ranking(rank_by, years)
+    top = rows_to_keep(rank_by, top, lowest, RankBy)
     selection, kinds = population.read_places(geographies or ["United States"])
     urls = [population.url(vintage, kind) for kind in sorted(kinds)]
     names = [name.lower() for name in selection.names]

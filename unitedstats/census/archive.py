@@ -22,12 +22,9 @@ def _read(content: bytes, series_id: str) -> Reading | None:
         for o in trade.observations(years, min(years), max(years), monthly, data)
         if o.months is None  # an incomplete year is not an annual figure
     ]
-    adjusted = code == trade.WORLD_ADJUSTED
     return Reading(
         title=f"U.S. goods trade with {years[max(years)].name}, {flow}",
-        units="Millions of U.S. dollars, nominal, seasonally adjusted"
-        if adjusted
-        else trade.UNITS,
+        units=trade.units([code]),
         values={o.period: getattr(o, flow) for o in observations},
     )
 

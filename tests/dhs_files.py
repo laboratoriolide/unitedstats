@@ -113,11 +113,13 @@ def year_rows(year, count, months=MONTHS):
 FOLDER = "/sites/default/files"
 FILES = {
     # Fiscal 2026 differs between the two files: the newest has to win.
-    f"{FOLDER}/2026-12/nationwide-encounters-fy26-fy27-nov-aor.csv": year_rows(2026, 20)
+    f"{FOLDER}/2026-12/nationwide-encounters-fy26-fy27-nov-aor_0.csv": year_rows(2026, 20)
     + row(2026, "MAR", "Northern Land Border", "CHINA, PEOPLES REPUBLIC OF",
           "Inadmissibles", 7)
     + year_rows("2027 (FYTD)", 30, MONTHS[:2]),
-    f"{FOLDER}/2026-11/nationwide-encounters-fy26-fy27-oct-aor.csv": "never read",
+    # Replaced by the file above, which CBP put up under the same name.
+    f"{FOLDER}/2026-12/nationwide-encounters-fy26-fy27-nov-aor.csv": "never read",
+    f"{FOLDER}/2026-11/nationwide-encounters-fy26-fy27-october-aor.csv": "never read",
     f"{FOLDER}/2025-11/nationwide-encounters-fy24-fy26-aor.csv": year_rows(2024, 100)
     + row(2024, "OCT", "Southwest Land Border", "ECUADOR", "Expulsions", 9)
     + year_rows(2025, 50)
