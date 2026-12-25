@@ -1,4 +1,4 @@
-"""Jobs and wages by county: the IDs, how words find them, and how plans use them."""
+"""Jobs, wages and unemployment by county: the IDs, how words find them, and how plans use them."""
 
 import asyncio
 
@@ -132,7 +132,6 @@ def test_notes(query, note):
 @pytest.mark.parametrize(
     "query",
     [
-        "unemployment in Cook County, Illinois",
         "what do nurses earn in Harris County, Texas",
         "jobs in Washington County",
         "Which county has the most jobs?",
@@ -285,3 +284,94 @@ def test_check_answer_sees_the_question_is_of_another_county(bls):
         )
     )
     assert [p.check for p in result.problems] == ["geography"]
+
+
+HARRIS_RATE = "LAUCN482010000000003"
+
+
+# Of these, the first four had data in the replies of 2026-12-25.
+@pytest.mark.parametrize(
+    "series_id, title",
+    [
+        (HARRIS_RATE, "Unemployment rate, Harris County, Texas"),
+        ("LAUCN482010000000006", "Labor force, Harris County, Texas"),
+        (
+            "LAUCN091100000000003",
+            "Unemployment rate, Capitol Planning Region, Connecticut",
+        ),
+        ("LAUCN110010000000003", "Unemployment rate, District of Columbia"),
+        ("LAUCN090030000000003", None),  # a former county of Connecticut
+        ("LAUCN482010000000007", None),  # an employment-population ratio
+        ("LAUCN150050000000003", None),  # Kalawao County
+    ],
+)
+def test_describe_unemployment(series_id, title):
+    series = describe(series_id)
+    assert (series and series.title) == title
+    if series:
+        assert series.seasonally_adjusted is False
+        assert checks._adjusted_twin(series_id) is None
+        assert checks.place(series_id) == title.split(", ", 1)[1]
+        assert checks.yearly(series_id) == "average"
+
+
+@pytest.mark.parametrize(
+    "query, expected",
+    [
+        ("unemployment rate in Harris County, Texas", [HARRIS_RATE]),
+        (
+            "How many unemployed workers in Harris County, Texas?",
+            [HARRIS_RATE[:-1] + "4"],
+        ),
+        ("labor force of Harris County, Texas", [HARRIS_RATE[:-1] + "6"]),
+        ("jobless rate in Baltimore city, Maryland", ["LAUCN245100000000003"]),
+        (
+            "unemployment in Harris County, Texas against the state and the nation",
+            [HARRIS_RATE, "LAUST480000000000003", "LNU04000000"],
+        ),
+        (
+            "unemployment and jobs in Harris County, Texas",
+            [HARRIS_RATE, HARRIS_JOBS],
+        ),
+        ("unemployment in the Capitol Planning Region", ["LAUCN091100000000003"]),
+    ],
+)
+def test_search_unemployment(query, expected):
+    assert ids(query) == expected
+
+
+@pytest.mark.parametrize(
+    "query, note",
+    [
+        ("unemployment in Harris County, Texas", "October 2025 has no figure"),
+        ("unemployment in Hartford County, Connecticut", "by planning region"),
+        ("Which county has the highest unemployment rate?", "bls.gov/lau"),
+        ("unemployment in Washington County", "No single county"),
+        ("labor force participation in Cook County, Illinois", "no participation rate"),
+        ("unemployment claims in Cook County, Illinois", "Department of Labor"),
+    ],
+)
+def test_unemployment_notes(query, note):
+    result = bls_search_series(query)
+    assert note in " ".join(result.notes)
+    if "October" not in note:
+        assert not [m for m in result.matches if "LAUCN" in m.series_id]
+
+
+def test_each_topic_plans_its_own_county_series():
+    plan = plan_query("Unemployment and wages in Harris County, Texas in 2025")
+    planned = {t.label.split()[0]: t.steps for t in plan.topics}
+    for topic, series_id in (("Unemployment", HARRIS_RATE), ("Wages", HARRIS_WAGE)):
+        (step,) = planned[topic]
+        assert step.arguments == {
+            "series_ids": [series_id],
+            "start_year": 2024,
+            "end_year": 2025,
+        }
+    assert "not for the counties" not in " ".join(plan.guidance)
+
+
+def test_a_topic_without_the_county_says_so_next_to_one_with_it():
+    plan = plan_query("Unemployment and nurse wages in Harris County, Texas")
+    guidance = " ".join(plan.guidance)
+    assert "steps of Wages and hours are not for the counties" in guidance

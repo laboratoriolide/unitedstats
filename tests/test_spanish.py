@@ -57,6 +57,7 @@ FIRST_TOPIC = {
         "¿Cuál es la tasa de desempleo en Texas?",
         "desempleo Texas",
         "¿CUÁL ES LA TASA DE DESEMPLEO?",
+        "¿Cuál es la tasa de desempleo en el condado de Harris, Texas?",
     ],
     "Rents over time": ["¿Cuánto subió el alquiler?", "¿Han subido los alquileres?"],
     "Payroll jobs": [

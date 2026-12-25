@@ -22,7 +22,7 @@ from unitedstats.bls.catalogue import (
     REGIONS,
     STATES,
     TURNOVER,
-    area_name,
+    county_of,
     describe,
 )
 from unitedstats.bls.series import BY_ID, SERIES
@@ -40,8 +40,8 @@ def _adjusted_twin(series_id: str) -> str | None:
             if s.title == known.title and s.seasonally_adjusted
         )
         return next(same, None)
-    if series_id.startswith("EN"):
-        return None  # Jobs and wages by county are never adjusted.
+    if county_of(series_id):
+        return None  # BLS adjusts none of the county series.
     # In IDs built from codes, the third letter is the adjustment.
     return f"{series_id[:2]}S{series_id[3:]}"
 
@@ -116,8 +116,8 @@ def yearly(series_id: str) -> Literal["average", "sum", "unknown"]:
 
 def place(series_id: str) -> str | None:
     known = describe(series_id)
-    if known and (match := COUNTY_JOBS_ID.fullmatch(series_id)):
-        return area_name(match[1])
+    if known and (county := county_of(series_id)):
+        return county
     return _place(known.title) if known else _place_in_id(series_id)
 
 

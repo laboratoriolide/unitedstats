@@ -158,13 +158,13 @@ A wrong value stops the server at start, with the reason. The logs name the tool
 |---|---|
 | Headline series | Prices, unemployment, payroll jobs, earnings, hours, labor costs, productivity |
 | Job openings, hires, separations, quits, layoffs | 28 industries nationally; states and four regions for all industries together |
-| Unemployment and labor force | States, the District of Columbia and Puerto Rico |
+| Unemployment and labor force | States, the District of Columbia and Puerto Rico, seasonally adjusted. All counties and their equivalents, not adjusted |
 | Wages and employment by occupation | About 830 occupations, for the country or a state, latest May only |
 | Jobs, wages and establishments by county | All counties and their equivalents, in total, by government or private owner, and for 11 private industry groups |
 
 `bls_get_series` also takes any other BLS series ID, such as a metropolitan area. Its result then has no title or units.
 
-The county figures are those of the [Quarterly Census of Employment and Wages](https://www.bls.gov/cew/) (QCEW):
+The jobs and wages of counties are those of the [Quarterly Census of Employment and Wages](https://www.bls.gov/cew/) (QCEW):
 
 - Jobs are monthly; establishments, total wages and the average weekly wage are quarterly; average pay is yearly. BLS gives 10 years per call.
 - A job counts where the work is, not where the worker lives. The self-employed are left out.
@@ -172,6 +172,14 @@ The county figures are those of the [Quarterly Census of Employment and Wages](h
 - When a figure would reveal a single employer, BLS withholds it. The value is then empty and a footnote says so.
 - Connecticut has its eight counties up to 2023 and its nine planning regions from 2024.
 - Counties cannot be ranked, because the BLS API gives up to 25 series per call. The QCEW files hold every county, but [data.bls.gov](https://data.bls.gov/robots.txt) asks programs not to read the site, so UnitedStats does not use them.
+
+The unemployment of counties is that of the [Local Area Unemployment Statistics](https://www.bls.gov/lau/) (LAUS):
+
+- The unemployment rate, the unemployed, the employed and the labor force, by month. The newest month is preliminary.
+- People count where they live, so the employed of a county are not the jobs in it.
+- They are not seasonally adjusted, and October 2025 has no figure because of the lapse in federal funding.
+- Connecticut has its nine planning regions only.
+- There is no participation rate for counties.
 
 The names are in `unitedstats/bls/counties.py`. Update it if Census changes a county.
 

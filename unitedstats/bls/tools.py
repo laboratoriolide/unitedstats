@@ -16,8 +16,9 @@ def bls_search_series(query: str = "") -> SearchResult:
     Covers the national headline series (CPI, core CPI, PPI, unemployment, payrolls,
     earnings, hours, employment costs, productivity); job openings, hires, quits and
     layoffs by industry and by state; unemployment and labor force of each state;
-    wages and employment of about 830 occupations, for the country or a state; and jobs,
-    wages and establishments of each county, in total or by industry group (QCEW). Name
+    wages and employment of about 830 occupations, for the country or a state; and
+    unemployment, jobs, wages and establishments of each county, the jobs in total or by
+    industry group. Name
     the measure, the place and the occupation or industry: "median wage registered nurses
     Texas", "quits rate retail", "unemployment rate by state", "manufacturing jobs Harris
     County, Texas". An empty query lists the
@@ -56,7 +57,8 @@ async def bls_get_series(
     Defaults to the last three calendar years. Ask for several series in one
     call: each call counts against a daily allowance.
     Keywords: time series, history, trend, monthly data, inflation, unemployment,
-    jobs, wages, job openings, layoffs, state unemployment, wages by occupation, county jobs and wages.
+    jobs, wages, job openings, layoffs, state unemployment, wages by occupation, county jobs, wages
+    and unemployment.
     """
     return await client.get_series(series_ids, start_year, end_year)
 

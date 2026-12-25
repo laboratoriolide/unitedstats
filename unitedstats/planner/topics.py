@@ -1071,15 +1071,17 @@ def _found(
     return build
 
 
-def _county(purpose: str, measures: str) -> Callable[[str], tuple[PlanStep, ...]]:
+def _county(
+    purpose: str, find: Callable[[str], search.Found], measures: str = ""
+) -> Callable[[str], tuple[PlanStep, ...]]:
     """Steps for the counties a question names, with the measures of one topic."""
 
     def build(question: str) -> tuple[PlanStep, ...]:
-        found = search.county_series(question)
+        found = find(question)
         ids = [
             series.series_id
             for series in found.series
-            if series.series_id[8] in measures
+            if not measures or series.series_id[8] in measures
         ]
         note = " ".join(found.notes)
         return tuple(
@@ -1810,6 +1812,11 @@ TOPICS = (
             ),
         ),
         _found("The same measure for the states in the question", search.local_series),
+        by_county=_county(
+            "Unemployment or the labor force of the county, from the Local Area "
+            "Unemployment Statistics",
+            search.county_unemployment_series,
+        ),
         overall=True,
         unless=wording.JOBLESS_CLAIMS,
     ),
@@ -1840,6 +1847,7 @@ TOPICS = (
         by_county=_county(
             "Jobs or establishments of the county, from the Quarterly Census of "
             "Employment and Wages",
+            search.county_jobs_series,
             JOBS + ESTABLISHMENTS,
         ),
         overall=True,
@@ -1890,6 +1898,7 @@ TOPICS = (
         by_county=_county(
             "Wages of the county, from the Quarterly Census of Employment and Wages. "
             "They are averages of all jobs, full-time and part-time",
+            search.county_jobs_series,
             PAYROLL + WEEKLY_WAGE + ANNUAL_PAY,
         ),
         overall=True,
