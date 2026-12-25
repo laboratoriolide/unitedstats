@@ -105,6 +105,8 @@ mas | most
 menos | least
 subir | rise
 subio | rose
+han? subido | rose
+este ano | this year
 subieron | rose
 aumento | increase
 aumentaron | increased
@@ -557,8 +559,8 @@ pandemia | pandemic
 
 # Banks
 quiebras? (?:bancarias?|de (?:los )?bancos) | bank failures
-bancos? (?:que )?(?:quebraron|quebro|cerraron|cerro|han quebrado) | banks failed
-(?:quebraron|quebro|cerraron|cerro|ha quebrado) (?:algun |algunos |muchos )?bancos? | banks failed
+bancos? (?:que )?(?:quebraron|quebro|fallaron|fallo|cerraron|cerro|han quebrado) | banks failed
+(?:quebraron|quebro|fallaron|fallo|cerraron|cerro|ha quebrado|han quebrado) (?:algun |algunos |muchos )?bancos? | banks failed
 crisis bancaria | banking crisis
 bancos? en quiebra | failed banks
 cuantos bancos | how many banks

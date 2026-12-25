@@ -6,7 +6,6 @@ are added.
 """
 
 from fastmcp import FastMCP
-from fastmcp.server.transforms.search import serialize_tools_for_output_markdown
 
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
@@ -18,6 +17,7 @@ from unitedstats.calendar import tools as calendar
 from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
 from unitedstats.core import cache
+from unitedstats.core.describe import describe_tools
 from unitedstats.core.messages import ClearErrorsMiddleware
 from unitedstats.core.search import ToolSearch
 from unitedstats.core.size import SizeLimitMiddleware
@@ -36,6 +36,7 @@ from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
 from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
+from unitedstats.phillyfed import tools as phillyfed
 from unitedstats.planner.tools import plan_query
 from unitedstats.reproduce.tools import reproduce_code
 from unitedstats.treasury import tools as treasury
@@ -70,7 +71,9 @@ mcp = FastMCP(
         "check_answer on every figure and correct what it reports. Then offer "
         "reproduce_code, which writes a Python or R script for the same data, or "
         "export_excel, which puts it in a workbook. "
-        "us_get_vintage gives a figure as it stood on a past date. us_search_docs finds "
+        "us_get_vintage gives a figure as it stood on a past date, and "
+        "phillyfed_get_payroll_revisions how each jobs report was revised since 1964. "
+        "us_search_docs finds "
         "how an agency defines or measures something, in its own words. "
         "us_get_release_calendar says when the next figures come out."
     ),
@@ -143,6 +146,7 @@ for function in (
     fna.fna_get_snap_costs,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
+    phillyfed.phillyfed_get_payroll_revisions,
     archive.us_list_archive,
     archive.us_get_vintage,
 ):
@@ -151,7 +155,7 @@ mcp.add_middleware(ClearErrorsMiddleware(names))
 mcp.add_transform(
     ToolSearch(
         always_visible=["plan_query"],
-        search_result_serializer=serialize_tools_for_output_markdown,
+        search_result_serializer=describe_tools,
     )
 )
 

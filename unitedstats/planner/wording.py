@@ -51,6 +51,16 @@ def aid_to_a_country(text: str) -> str:
     return match[0] if match and questions.countries(text) else ""
 
 
+def trade_with_a_country(text: str) -> str:
+    """ "Do we buy more from China than Vietnam?"."""
+    match = re.search(
+        rf"\b(?:we|americans|{US})\b{NEAR}\b(?:sell|sold|buy|bought|ship|shipped)\b"
+        rf"{NEAR}\b(?:to|from)\b",
+        text,
+    )
+    return match[0] if match and questions.countries(text) else ""
+
+
 # Population
 GAINED_PEOPLE = (
     r"\b(?:gain|add|attract|los(?:e|t|ing)\b)\w* (?:the )?(?:most |more |fewest )?"
@@ -77,7 +87,8 @@ LEFT_A_STATE = (
 )
 TAXPAYERS_WHO_MOVED = rf"\btaxpayers?(?: \w+)? (?:{MOVED})"
 HOW_LONG_WE_LIVE = (
-    rf"\bhow (?:long|old|many years)\b{NEAR}\b(?:liv(?:e|es|ing)|get to be)\b|\blife ?spans?\b"
+    rf"\bhow (?:long|old|many years)\b{NEAR}\b(?:liv(?:e|es|ing)|get to be)\b"
+    rf"|\bhow old do\b{NEAR}\bget\b|\blife ?spans?\b"
     r"|\blongevity\b"
 )
 KILLED = r"\b(?:kill(?:s|ed|ers?)?|leading causes?)\b"
@@ -94,6 +105,12 @@ DIED_IN_TRAFFIC = (
     rf"\b(?:die[sd]?|dying|deaths?|killed|kill)\b{NEAR}(?:{TRAFFIC_DEATHS})"
     rf"|{TRAFFIC_DEATHS}"
 )
+# With the word before it, so that it is not read as an origin in the population.
+STOPPED_AT_THE_BORDER = (
+    r"(?:\b\w+ )?(?:(?:were|was|are|been|have|has) ){0,2}\b(?:encounter(?:ed)?|caught"
+    r"|stopped|arrested|apprehended|detained|cross(?:ed|ing)?)\b"
+    rf"{NEAR}\bborders?\b"
+)
 NEW_CITIZENS = (
     r"\b(?:bec[ao]m(?:e|ing)|made|sworn in as)(?: \w+)?"
     r"(?: us| u\.s\.| american| united states)? citizens?\b"
@@ -107,10 +124,46 @@ BANKS_EARNED = (
     r"\bbanks? (?:\w+ ){0,3}?(?:ma[dk]e|making|earn\w*|profit\w*|los(?:e|t|ing))\b"
     r"|\b(?:profits?|earnings|net income|losses) (?:of|at|for|by) (?:\w+ ){0,2}banks?\b"
 )
+BANKS_FAILED = (
+    rf"\bbanks?\b{NEAR}\b(?:fail(?:s|ed|ing|ures?)?|collaps\w+|go under|went under"
+    r"|gone under|go bust|went bust|shut down|(?:been|were|was|got) closed)\b"
+    rf"|\b(?:fail(?:ed|ing|ures?)|collapse[sd]?) (?:of |among |in )?(?:\w+ ){{0,2}}banks?\b"
+)
+BRANCHES_CLOSED = rf"\bbanks?\b{NEAR}\b(?:close|closed|closing|open|opened|opening)\b{NEAR}\bbranch(?:es)?\b"
+# "Did house prices rise?" names what the prices are of, and has its own topic.
+PRICES_ROSE = (
+    r"(?:^|\b(?:did|do|are|have|has|how (?:much|fast) (?:did|have|are)|why (?:did|are|do)"
+    r"|when did) )(?:the )?(?:overall |consumer )?prices (?:\w+ )?"
+    r"(?:r[io]s\w*|gone up|go(?:ing)? up|went up|fall\w*|fell|climb\w*|increas\w*"
+    r"|drop\w*|chang\w*)\b"
+)
+WE_OWE = (
+    rf"\bhow much (?:money )?(?:do|does|did) (?:we|{US}|the (?:us |federal )?government)"
+    r" owe\b(?! (?:on|in) (?:\w+ )?(?:cards?|loans?|mortgages?|tax(?:es)?)\b)"
+)
+FACTORIES_MADE = (
+    r"\b(?:factor(?:y|ies)|manufacturers?|mines|utilities)\b(?: (?!workers?\b)\w+){0,2}? "
+    r"(?:produc\w+|output|mak(?:e|ing)|made)\b"
+)
+SHOPPERS_SPENT = (
+    r"\b(?:shoppers?|consumers?)\b(?: \w+){0,2}? (?:spen[dt]\w*|bought|buy(?:ing)?)\b"
+    r"|\b(?:stores?|retailers?)\b(?: \w+){0,2}? (?:sell(?:ing)?|sold)\b"
+)
+HOMES_STARTED = (
+    r"\b(?:build(?:ers?|ing)?|built|start(?:s|ed|ing)?|construct\w*)"
+    r"(?: \w+){0,2} (?:homes|houses|apartments|housing)\b"
+    r"|\b(?:homes|houses|apartments) (?:\w+ ){0,3}?(?:built|started|constructed)\b"
+)
+WHO_IS_POOR = (
+    r"\b(?:people|children|kids|americans|families|seniors|households|who)\b"
+    r"(?: \w+)? (?:is |are |were |was )?poor\b|\bpoor (?:people|children|kids|families)\b"
+)
+IMPORT_DUTIES = r"\b(?:import|customs) (?:dut(?:y|ies)|tax(?:es)?|tariffs?)\b"
+_TARIFFS = rf"(?:\btariffs?\b|{IMPORT_DUTIES})"
 TARIFFS_COLLECTED = (
     rf"\b(?:collect\w*|rais\w+|bring|brought|earn\w*|revenues?|money|income|ma[dk]e"
-    rf"|take|took|get|got)\b{NEAR}\b(?:in|from|on|through) (?:\w+ )?tariffs?\b"
-    rf"|\btariffs?\b{NEAR}\b(?:br(?:ing|ought)|collect\w*|revenues?|generat\w*)\b"
+    rf"|take|took|get|got)\b{NEAR}\b(?:in|from|on|through) (?:\w+ )?{_TARIFFS}"
+    rf"|{_TARIFFS}{NEAR}\b(?:br(?:ing|ought)|collect\w*|revenues?|generat\w*)\b"
     r"|\bcustoms dut(?:y|ies)\b"
 )
 TAXES_FILED = (
@@ -149,6 +202,17 @@ THE_ECONOMY_GREW = (
     rf"|\b(?:big|size|large)\b{NEAR}\beconomy\b"
 )
 
+# A payroll figure of an earlier report. "Published in November" may ask for one too.
+REVISED_JOBS = (
+    r"\brevis\w+|\bvintages?\b"
+    r"|\b(?:first|initially|originally|previously) (?:\w+ )?"
+    r"(?:report|publish|releas|estimat|announc|said|count)\w*"
+    r"|\b(?:first|initial|original|advance|earlier|previous) "
+    r"(?:estimate|figure|number|print|reading|report|release)s?\b"
+    r"|\b(?:published|reported|released|announced) (?:in|on)\b"
+    r"|\breal[- ]time data\b"
+)
+
 # Homes, food and weather
 HOME_COSTS = (
     r"\b(?:homes?|houses?|housing)\b[^.?!]{0,25}?"
@@ -171,6 +235,13 @@ HOW_HOT = (
     r"|\b(?:hott|cold|warm|wett|dri)er\b"
 )
 
+RENTS_ROSE = (
+    r"\b(?:rose|fell|changed) (?:the )?rents?\b|"
+    rf"\brents?\b{NEAR}\b(?:r[io]s(?:e|es|en|ing)|gone up|go(?:ing)? up|went up|fall\w*|fell|climb\w*"
+    r"|increas\w*|drop\w*|chang\w*)\b"
+    r"|\b(?:increase|rise|change|drop|fall|growth|inflation) (?:in|of|for) (?:the )?rents?\b"
+    r"|\brent (?:inflation|increases?|growth|index)\b"
+)
 VACANT_HOMES = r"\b(?:rental|homeowner|housing|home|apartment) vacanc(?:y|ies)\b"
 RICHER_PLACE = r"\b(?:rich|poor)(?:er|est) (?:us )?(?:states?|count(?:y|ies)|than)\b"
 OWN_A_HOME = (
@@ -182,7 +253,7 @@ UNINSURED = (
     r"|\buninsured\b"
 )
 UNINSURED_DEPOSITS = (
-    rf"\buninsured (?:\w+ )?deposits?\b|\bdeposits?\b{NEAR}\buninsured\b"
+    rf"\buninsured (?:\w+ )?deposit(?:or)?s?\b|\bdeposit(?:or)?s?\b{NEAR}\buninsured\b"
 )
 
 # Facts that only the ACS has, and the words Census uses for each. The first that fits.
@@ -202,6 +273,10 @@ ACS_WORDS = (
         "educational attainment bachelor's degree",
     ),
     (r"\brents?\b|\brenters?\b", "median gross rent"),
+    (
+        r"\b(?:median|average) age\b|\bhow old is (?:the|an) (?:average|typical|median)\b",
+        "median age",
+    ),
 )
 ACS_FACTS = "|".join(pattern for pattern, _ in ACS_WORDS)
 

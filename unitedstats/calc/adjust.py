@@ -49,6 +49,7 @@ AGENCIES = {
     "usaspending": "USAspending.gov",
     "ers": "USDA Economic Research Service",
     "fna": "USDA Food and Nutrition Administration",
+    "phillyfed": "Federal Reserve Bank of Philadelphia",
 }
 LATEST = "latest"
 MAX_PERIODS = 8

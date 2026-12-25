@@ -1,7 +1,7 @@
 """check_answer on every source but BLS, with the small files of the other tests."""
 
 import asyncio
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import census_files
 import pytest
@@ -15,7 +15,7 @@ from unitedstats.answer_check.schemas import CitedFigure
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.bls import catalogue
 from unitedstats.bls.checks import _adjusted_twin, _place
-from unitedstats.census import acs, files, population
+from unitedstats.census import acs, files, population, trade
 from unitedstats.census import constants as census
 from unitedstats.census.checks import _column
 from unitedstats.core import cache
@@ -68,7 +68,7 @@ def agencies(monkeypatch):
             if past_end(line):
                 break
             kept.append(line)
-        return b"\n".join(kept)
+        return Download(b"\n".join(kept), NOW)
 
     async def fhfa_file(url):
         return Download(CONTENT, NOW)
@@ -95,7 +95,7 @@ def agencies(monkeypatch):
         }
 
     monkeypatch.setattr(files, "get_file", census_file)
-    monkeypatch.setattr(files, "_first_lines", first_lines)
+    monkeypatch.setattr(files, "get_lines", first_lines)
     monkeypatch.setattr(fhfa, "get_file", fhfa_file)
     monkeypatch.setattr(frb, "get_file", frb_file)
     monkeypatch.setattr(treasury, "get_json", treasury_json)
@@ -111,6 +111,32 @@ def check(source, series_id, value, period, question=None, **more):
     # Naming the year keeps the check for newer periods quiet.
     question = question or f"In {period.removeprefix('FY')}?"
     return asyncio.run(check_answer(question, [figure]))
+
+
+@pytest.mark.parametrize(
+    "load, address, release",
+    [
+        (lambda: frb._load("G17"), frb.RELEASES["G17"].url, "14:20"),
+        (lambda: frb._load("G19"), frb.RELEASES["G19"].url, "20:05"),
+        (lambda: frb._load("H15"), frb.RELEASES["H15"].url, "21:20"),
+        (fhfa._load, fhfa.constants.FILE, "14:05"),
+        (lambda: trade.get_trade(["world"], 2026, 2026, "annual"), None, "13:35"),
+    ],
+)
+def test_the_old_file_goes_when_the_agency_publishes(
+    monkeypatch, load, address, release
+):
+    released = datetime.fromisoformat(f"2026-12-23T{release}+00:00")
+
+    class HourBefore(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return released - timedelta(hours=1)
+
+    monkeypatch.setattr(cache, "datetime", HourBefore)
+    monkeypatch.setattr(cache.time, "monotonic", lambda: 0.0)
+    asyncio.run(load())
+    assert cache._store[address or census.TRADE_FILE].expires == 60 * 60
 
 
 LEVEL, CHANGE = {"measure": "level"}, {"measure": "change"}

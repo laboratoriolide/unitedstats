@@ -23,6 +23,24 @@ from unitedstats.treasury.schemas import (
 )
 
 Frequency = Literal["month", "fiscal_year"]
+RATE_WARNINGS = [
+    (
+        "The average rate on debt already issued, not what Treasury pays to borrow today "
+        "and not a market yield."
+    ),
+    (
+        "The totals leave out inflation-protected securities (TIPS) and floating rate "
+        "notes."
+    ),
+]
+INTEREST_WARNINGS = [
+    "UnitedStats added up Treasury's lines by security to get these totals.",
+    (
+        "This is gross interest, which includes what the government pays its own trust "
+        "funds. Net interest, the budget figure, is smaller: see "
+        "treasury_get_budget_breakdown."
+    ),
+]
 
 
 def resolve_rates(start: str | None, end: str | None) -> Request:
@@ -70,16 +88,7 @@ async def get_rates(
         ),
         units="Percent per year",
         citation=cite(constants.RATES, newest[:7], provenance),
-        warnings=[
-            (
-                "The average rate on debt already issued, not what Treasury pays to "
-                "borrow today and not a market yield."
-            ),
-            (
-                "The totals leave out inflation-protected securities (TIPS) and "
-                "floating rate notes."
-            ),
-        ],
+        warnings=RATE_WARNINGS,
         provenance=provenance,
     )
 
@@ -132,12 +141,7 @@ async def get_interest(
         units="U.S. dollars",
         citation=cite(constants.INTEREST, max(sums), provenance),
         warnings=[
-            "UnitedStats added up Treasury's lines by security to get these totals.",
-            (
-                "This is gross interest, which includes what the government pays its own "
-                "trust funds. Net interest, the budget figure, is smaller: see "
-                "treasury_get_budget_breakdown."
-            ),
+            *INTEREST_WARNINGS,
             *(
                 f"{r.period} is not over: it covers {r.months} of 12 months."
                 for r in rows

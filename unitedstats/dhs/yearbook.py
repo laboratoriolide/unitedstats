@@ -31,6 +31,10 @@ FLOW = (
 )
 
 
+def note(measure: Measure) -> str:
+    return NOTE + (FLOW if measure == "permanent_residents" else "")
+
+
 class Grid(NamedTuple):
     columns: list[str]
     # Country, region or Total -> one value per column
@@ -95,14 +99,14 @@ def parse(content: bytes) -> Grid:
 
 
 async def load(table: constants.Table) -> tuple[Grid, datetime, bool]:
-    hit = cache.get(table.url)
-    if hit is not None:
-        grid, when = hit
-        return grid, when, True
-    page = await get_page(table.url)
-    grid = parse(page.content)
-    cache.put(table.url, (grid, page.retrieved_at), constants.YEARBOOK_CACHE_SECONDS)
-    return grid, page.retrieved_at, False
+    async def read() -> tuple[Grid, datetime]:
+        page = await get_page(table.url)
+        return parse(page.content), page.retrieved_at
+
+    (grid, when), cached = await cache.load(
+        table.url, read, constants.YEARBOOK_CACHE_SECONDS
+    )
+    return grid, when, cached
 
 
 def _choose(grid: Grid, names: list[str] | None, column: int) -> list[str]:
@@ -163,7 +167,7 @@ async def get_years(
             )
             for name in _choose(grid, names, chosen[0][1])
         ],
-        note=NOTE + (FLOW if measure == "permanent_residents" else ""),
+        note=note(measure),
         citation=_citation(table, when),
         provenance=_provenance(table, when, cached),
     )
@@ -184,7 +188,7 @@ async def get_classes(names: list[str] | None) -> ClassResult:
             )
             for name in _choose(grid, names, 0)
         ],
-        note=NOTE + FLOW,
+        note=note("permanent_residents"),
         citation=_citation(CLASS_TABLE, when),
         provenance=_provenance(CLASS_TABLE, when, cached),
     )

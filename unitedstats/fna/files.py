@@ -77,12 +77,7 @@ async def load(name: str) -> File:
         raise UpstreamError(f"{PAGE} no longer links to the file this tool reads.")
     cache.put(PAGE, page, CACHE_SECONDS)
     url = constants.SITE + link[1]
-    hit: Download | None = cache.get(url)
-    if hit is not None:
-        return File(url, hit, True)
-    download = await get_file(url)
-    cache.put(url, download, CACHE_SECONDS)
-    return File(url, download, False)
+    return File(url, *await cache.load(url, lambda: get_file(url), CACHE_SECONDS))
 
 
 def provenance(file: File) -> Provenance:
@@ -209,16 +204,13 @@ async def load_monthly() -> tuple[File, dict[int, str]]:
 
 
 async def read_year(file: File, name: str, year: int) -> Year:
-    key = f"{file.url} {name}"
-    parsed: Year | None = cache.get(key)
-    if parsed is None:
+    def read() -> Year:
+        with zipfile.ZipFile(io.BytesIO(file.download.content)) as archive:
+            return parse_year(archive.read(name), name, year)
 
-        def read() -> Year:
-            with zipfile.ZipFile(io.BytesIO(file.download.content)) as archive:
-                return parse_year(archive.read(name), name, year)
-
-        parsed = await asyncio.to_thread(read)
-        cache.put(key, parsed, CACHE_SECONDS)
+    parsed, _ = await cache.load(
+        f"{file.url} {name}", lambda: asyncio.to_thread(read), CACHE_SECONDS
+    )
     return parsed
 
 

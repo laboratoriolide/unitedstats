@@ -6,7 +6,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), five Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births and deaths from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs it also has every past jobs report, kept by the Philadelphia Fed. It runs locally or on a web server of your own; there is no hosted version yet. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -80,6 +80,7 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fna_get_snap_costs` | Returns what SNAP costs the federal government by fiscal year: benefits, other costs and the total |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
+| `phillyfed_get_payroll_revisions` | Returns the jobs added in a month as BLS first published them, and as revised, since 1964 |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
 | `us_get_vintage` | Returns a figure as it was published on a past date, or every version kept |
 | `us_get_release_calendar` | Lists when the next figures come out: BLS, BEA, Census indicators, and the main Federal Reserve releases and meetings |
@@ -90,15 +91,21 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 
 ## Run it
 
+It needs Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
+
 ```bash
+git clone https://github.com/laboratoriolide/unitedstats-mcp
+cd unitedstats-mcp
 uv run unitedstats-mcp
 ```
 
-To add it to Claude Code from a clone of this repository:
+A client starts the server by itself. To add it to Claude Code, with the path of your clone:
 
 ```bash
 claude mcp add unitedstats -- uv run --directory /path/to/unitedstats-mcp unitedstats-mcp
 ```
+
+Then ask, for example: "What was the unemployment rate in Texas last month, and how does it compare with the nation's?"
 
 ## Run it as a web server
 
@@ -109,7 +116,13 @@ docker build -t unitedstats .
 docker run -p 8000:8000 -e UNITEDSTATS_AUTH_TOKEN=choose-a-secret unitedstats
 ```
 
-Clients send the token as `Authorization: Bearer choose-a-secret`. The image does not start without a token unless `UNITEDSTATS_REQUIRE_AUTH=0`, which lets anyone use it.
+Clients send the token as `Authorization: Bearer choose-a-secret`. In Claude Code:
+
+```bash
+claude mcp add --transport http unitedstats http://localhost:8000/mcp --header "Authorization: Bearer choose-a-secret"
+```
+
+The image does not start without a token unless `UNITEDSTATS_REQUIRE_AUTH=0`, which lets anyone use it.
 
 | Variable | Default | What it sets |
 |---|---|---|
@@ -119,6 +132,7 @@ Clients send the token as `Authorization: Bearer choose-a-secret`. The image doe
 | `UNITEDSTATS_REQUIRE_AUTH` | `0`, `1` in the image | Refuse to start without a token |
 | `UNITEDSTATS_RATE_LIMIT` | `120` | Requests per minute for each caller. `0` removes the limit |
 | `UNITEDSTATS_MAX_CONCURRENT` | `12` | Requests that run at the same time. Others wait up to 10 seconds |
+| `UNITEDSTATS_MAX_PER_CALLER` | `4` | How many of those one caller may hold. More get HTTP 429. `0` removes the limit. A caller is an address, and people who use the same hosted AI client may share one: raise it if they do |
 | `UNITEDSTATS_PROXY_HOPS` | `0` | Proxies in front that add the caller's address to `X-Forwarded-For`. Azure Container Apps is `1` |
 | `UNITEDSTATS_ALLOWED_ORIGINS` | none | Websites whose pages may call the server, separated by commas |
 | `UNITEDSTATS_TOOL_TIMEOUT` | `120` | Seconds a tool may run. Applies to local use too |
@@ -126,10 +140,13 @@ Clients send the token as `Authorization: Bearer choose-a-secret`. The image doe
 | `UNITEDSTATS_MAX_ANSWER_KB` | `100` | Largest answer, in KB. A larger one is refused with advice on how to narrow it. Applies to local use too |
 | `UNITEDSTATS_PUBLIC_URL` | the address called | Start of the download links for Excel files. Set it behind a proxy, as in `https://stats.example.org` |
 | `UNITEDSTATS_EXPORT_DIR` | none | Local use only: the folder where `export_excel` saves its files. Without it the tool is off |
+| `BLS_API_KEY` | none | A free BLS key, for 500 queries a day in place of 25. Applies to local use too |
+| `UNITEDSTATS_ARCHIVE_DIR` | none | A folder with your own [past versions](#past-versions-of-figures), read in place of the copies on GitHub. Applies to local use too |
+| `UNITEDSTATS_DOCS_FILE` | none | Your own [library of definitions](#definitions-and-methods), read in place of the one on GitHub. Applies to local use too |
 
 [docs/azure.md](docs/azure.md) has the steps and the cost of hosting it on Azure.
 
-Behind a proxy, set `UNITEDSTATS_PROXY_HOPS`. Without it every caller looks like the proxy, and all of them share one limit. A value that is too high lets callers choose their own address and avoid the limit.
+Behind a proxy, set `UNITEDSTATS_PROXY_HOPS`. Without it every caller looks like the proxy, and all of them share its limits. A value that is too high lets callers choose their own address and avoid the limit.
 
 On a web server `export_excel` returns a link that lasts an hour. Anyone who has the link can open the file. It is kept in memory, so it is also lost when the server restarts, and with several copies of the server the link works only on the copy that made it.
 
@@ -152,7 +169,7 @@ Each May, when BLS publishes new wages by occupation, run the "Live BLS check" w
 
 ## BLS limits
 
-Without a key the BLS API allows 25 queries a day. A free key from <https://data.bls.gov/registrationEngine/> raises that to 500; set it as `BLS_API_KEY`. Results are cached for six hours.
+Without a key the BLS API allows 25 queries a day. A free key from <https://data.bls.gov/registrationEngine/> raises that to 500; set it as `BLS_API_KEY`. Each series is kept for six hours or until the next hour at which BLS publishes. Once the queries of a day are used up, the server gives the last figures it read, with their date, and does not ask again until midnight Eastern time.
 
 BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.
 
@@ -256,7 +273,7 @@ The names of agencies, states and countries are in `unitedstats/usaspending/plac
 
 ## FHFA house prices
 
-The tools read the [master file](https://www.fhfa.gov/data/hpi/datasets) of the FHFA House Price Index®, which needs no key. FHFA replaces it once a month. Results are cached for six hours.
+The tools read the [master file](https://www.fhfa.gov/data/hpi/datasets) of the FHFA House Price Index®, which needs no key. FHFA replaces it once a month. Results are cached for six hours, or until the hour at which FHFA publishes.
 
 | Index | Places | From | Seasonally adjusted |
 |---|---|---|---|
@@ -293,14 +310,14 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | [G.19](https://www.federalreserve.gov/releases/g19/current/) | Consumer credit, and rates on credit cards and loans | Monthly |
 | [H.15](https://www.federalreserve.gov/releases/h15/) | Treasury yields, Treasury bills, prime rate, discount rate, federal funds and commercial paper. The 10-year yield starts in 1953 by month and in 1962 by day | Each business day |
 
-- The first call for G.17 downloads about 9 MB, and for H.15 about 4 MB. Results are cached for six hours.
+- The first call for G.17 downloads about 9 MB, and for H.15 about 4 MB. Results are cached for six hours, or until the release is due.
 - Series the Board stopped are left out: electric power use in G.17, and the H.15 rates that ended by 2016. Some of those, such as mortgage rates and Moody's bond yields, belong to other companies.
 - The archive below does not keep H.15, because market rates are not revised.
 - The Board's information is in the [public domain](https://www.federalreserve.gov/disclaimer.htm) and it asks to be cited as the source.
 
 ## Checking an answer
 
-`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed. So does one that the question wants as first published, because the check reads only current figures. For each confirmed figure it names the series and says what it could not compare.
+`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed. So does one that the question wants as first published, because the check reads only current figures, unless its `source` is `phillyfed`. For each confirmed figure it names the series and says what it could not compare.
 
 | `source` | `series_id` |
 |---|---|
@@ -315,6 +332,8 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
 | `fdic` | `industry/net_income/United States`, `bank/628/assets`, `commercial/branches/Texas`, `failures/count/United States`, `deposits/Miami-Dade, Florida` |
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
+| `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them |
+| `fna` | `snap/persons/Texas`, `snap/benefits/United States`, `snap-costs/total_costs` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -446,6 +465,17 @@ Agencies replace old figures when they revise them. The `Archive` workflow downl
 
 To keep copies in your own folder, run `uv run python -m unitedstats.archive.collect FOLDER` and set `UNITEDSTATS_ARCHIVE_DIR` to that folder.
 
+### Payroll jobs since 1964
+
+`phillyfed_get_payroll_revisions` reads one file of the [Real-Time Data Set for Macroeconomists](https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/employ) of the Philadelphia Fed, which needs no key. It has national payroll jobs, seasonally adjusted, as every jobs report since December 1964 gave them.
+
+- The Philadelphia Fed adds each report at the end of its month. Until then the newest one is missing, and the result says where the file ends.
+- The file has the month of each report and not the day.
+- A change takes both months from the same report, as BLS does. Subtracting the first figures of two months gives another number.
+- A month without a jobs report, such as October 2025, is not counted as a release.
+- The [terms](https://www.philadelphiafed.org/about-us/privacy-notice) allow informational, educational and research use only. Every result carries them.
+- UnitedStats is not affiliated with or endorsed by the Philadelphia Fed.
+
 ## Release calendar
 
 `us_get_release_calendar` reads the calendars of BEA and of the Census economic indicators as they stand, with no key. BLS refuses cloud machines on its website, so its dates are a copy, in `unitedstats/calendar/dates.py`, with those of the Federal Reserve. Every answer with a copied date says so.
@@ -481,7 +511,7 @@ Each agency is a folder like `unitedstats/bls/`: `client.py` fetches and checks,
 6. Add its glossary and methods to `unitedstats/docs/documents.py`, with a question in `scripts/live_check_docs.py`.
 7. In `benchmark/questions.py`, replace `waiting_for` with `compute` in the checks the agency can now answer.
 
-Every result carries a `Provenance` block and a citation. Errors are raised, never returned.
+Every result with figures carries a `Provenance` block and a citation. Searches, which only name series, places or datasets, need not. The weekly workflow runs every `scripts/live_check*.py`, so a new one needs no other setup. Errors are raised, never returned.
 
 Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unitedstats && uv run pytest`. The R scripts are tested only where R, dplyr, httr2, jsonlite, readxl and xml2 are installed.
 
@@ -491,14 +521,14 @@ Checks: `uv run ruff check . && uv run ruff format --check . && uv run mypy unit
 
 ```bash
 uv run python -m benchmark                # saved replies, no network
-uv run python -m benchmark --live FILE    # asks BLS its four questions now, saves the replies in FILE
+uv run python -m benchmark --live FILE    # asks the four BLS questions now, saves BLS's replies in FILE
 ```
 
 | Result | Meaning |
 |---|---|
 | PASS | The server's data gives the known answer |
 | FAIL | It does not, or a warning is missing |
-| REVISED | The live figure differs, after a date on which BLS announced a revision |
+| REVISED | The live figure differs by no more than a revision could explain, after a date on which the agency announced one |
 | PENDING | The server has no data for it yet |
 
 `benchmark/wide.py` adds questions 11 to 66, over every agency the server reads, worded as a person would ask them. Each one is judged on two things: the plan (does `plan_query` name the right tool, give the warning, or say it has no data?) and the figures. If the plan's own calls do not return a figure, the run asks the right tool directly, so a bad plan is not mistaken for a wrong figure.

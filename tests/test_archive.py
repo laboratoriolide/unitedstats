@@ -117,9 +117,48 @@ def test_wrong_requests(archive):
         vintage(file_id="nope")
 
 
-def test_unreadable_file_is_kept_and_reported(archive):
-    assert archive(b"new layout", day(5)) == ["jobs"]
-    assert len(store.load_index(archive.folder).copies) == 1
+def test_copies_are_downloaded_together_and_parsed_one_by_one(archive, monkeypatch):
+    for n in range(1, 7):
+        archive({"A": {"2026-09": n}}, day(n))
+    counts = {"downloads": [0, 0], "parsing": [0, 0]}
+
+    def enter(what):
+        counts[what][0] += 1
+        counts[what][1] = max(counts[what])
+
+    async def read_copy(copy, original=store.read_copy):
+        enter("downloads")
+        for _ in range(5):
+            await asyncio.sleep(0)
+        counts["downloads"][0] -= 1
+        return await original(copy)
+
+    async def to_thread(function, *args):
+        enter("parsing")
+        for _ in range(5):
+            await asyncio.sleep(0)
+        counts["parsing"][0] -= 1
+        return function(*args)
+
+    monkeypatch.setattr(store, "read_copy", read_copy)
+    monkeypatch.setattr(tools.asyncio, "to_thread", to_thread)
+    assert [v.value for v in vintage().values] == [1, 2, 3, 4, 5, 6]
+    assert (counts["downloads"][1], counts["parsing"][1]) == (4, 1)
+
+
+def test_a_long_series_id_is_refused_before_it_is_kept(archive):
+    archive({"A": {"2026-09": 60}}, day(5))
+    with pytest.raises(InvalidInput, match="too long"):
+        vintage(series_id="A" * 201)
+    assert not cache._store
+
+
+@pytest.mark.parametrize("content", [b"new layout", {"B": {"2026-09": 60}}])
+def test_unreadable_file_is_kept_once_and_reported_on_every_run(archive, content):
+    assert archive(content, day(5)) == ["jobs"]
+    assert archive(content, day(6)) == ["jobs"]
+    copies = store.load_index(archive.folder).copies
+    assert [copy.last_seen_at for copy in copies] == [day(6)]
 
 
 def test_damaged_copy_is_refused(archive):

@@ -10,7 +10,14 @@ from datetime import UTC, datetime
 from pydantic import ConfigDict, validate_call
 
 from unitedstats.reproduce.schemas import ReproductionCode, Script
-from unitedstats.usaspending.client import Request, resolve_rank, resolve_spending
+from unitedstats.usaspending.client import (
+    UNITS,
+    Request,
+    rank_warnings,
+    resolve_rank,
+    resolve_spending,
+    spending_warnings,
+)
 from unitedstats.usaspending.constants import (
     KINDS,
     AwardType,
@@ -85,7 +92,12 @@ print(data)
 
 
 def _code(
-    tool: str, title: str, request: Request, python: str, r: str
+    tool: str,
+    title: str,
+    request: Request,
+    python: str,
+    r: str,
+    warnings: list[str],
 ) -> ReproductionCode:
     header = (
         f"# {title}\n"
@@ -115,7 +127,8 @@ def _code(
             ),
         ],
         notes=[
-            "Amounts are obligations in dollars of each year, not outlays.",
+            f"Units: {UNITS}.",
+            *warnings,
             (
                 "A later run can return other figures: agencies add and correct awards "
                 "every day."
@@ -189,7 +202,14 @@ def awards_scripts(
         f"  transmute(\n{PERIOD_R[frequency]}\n{columns}\n  ) |>\n"
         "  slice(rev(row_number()))"
     )
-    return _code("usaspending_get_awards", "U.S. federal awards", request, python, r)
+    return _code(
+        "usaspending_get_awards",
+        "U.S. federal awards",
+        request,
+        python,
+        r,
+        spending_warnings(request, agency, state, country, location),
+    )
 
 
 @validate_call(config=STRICT)
@@ -243,4 +263,5 @@ data <- fromJSON("data/raw/usaspending.json")$results |>
         request,
         python,
         r,
+        rank_warnings(by, year, agency, state, country, location, award_type),
     )

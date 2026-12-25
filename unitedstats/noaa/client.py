@@ -45,6 +45,10 @@ COMPUTED = (
     "average over the whole area, not a reading of one station. NOAA revises the two "
     "newest years every month."
 )
+RANKED_NORMALS = (
+    "Normals average 1901-2000, but 1925-2000 in Alaska and 1991-2020 in Hawaii, whose "
+    "records also start later."
+)
 CONTIGUOUS = "The United States here is the 48 contiguous states, as in NOAA's reports."
 
 
@@ -131,27 +135,28 @@ async def current_date() -> str:
 
 async def load(measure: MeasureName, counties: bool) -> File:
     url = file_url(measure, counties, await current_date())
-    hit: File | None = cache.get(url)
-    if hit is not None:
-        return hit._replace(cached=True)
-    try:
-        download = await get_file(url)
-    except NotFound as exc:
-        raise UpstreamUnavailable(
-            f"{url} does not exist: NOAA may be replacing its files. Try again later."
-        ) from exc
-    # The county file has 40 MB; keep the server free while it is read.
-    series = await asyncio.to_thread(parse, download.content, measure, counties)
-    file = File(series, url, download.retrieved_at)
-    cache.put(url, file, constants.CACHE_SECONDS)
-    return file
+
+    async def read() -> File:
+        try:
+            download = await get_file(url)
+        except NotFound as exc:
+            raise UpstreamUnavailable(
+                f"{url} does not exist: NOAA may be replacing its files. Try again "
+                "later."
+            ) from exc
+        # The county file has 40 MB; keep the server free while it is read.
+        series = await asyncio.to_thread(parse, download.content, measure, counties)
+        return File(series, url, download.retrieved_at)
+
+    file, cached = await cache.load(url, read, constants.CACHE_SECONDS)
+    return file._replace(cached=cached)
 
 
 async def load_counties() -> list[Place]:
-    known: list[Place] | None = cache.get(constants.COUNTY_NAMES)
-    if known is None:
-        known = places.parse_counties((await get_file(constants.COUNTY_NAMES)).content)
-        cache.put(constants.COUNTY_NAMES, known, constants.CACHE_SECONDS)
+    async def read() -> list[Place]:
+        return places.parse_counties((await get_file(constants.COUNTY_NAMES)).content)
+
+    known, _ = await cache.load(constants.COUNTY_NAMES, read, constants.CACHE_SECONDS)
     return known
 
 
@@ -464,8 +469,7 @@ async def rank_places(
         places_at_record_low=sum(r.rank_lowest == 1 for _, r in found),
         rows=rows,
         united_states=nation.get(chosen),
-        note=f"{COMPUTED} {CONTIGUOUS} Normals average 1901-2000, but 1925-2000 in "
-        "Alaska and 1991-2020 in Hawaii, whose records also start later.",
+        note=f"{COMPUTED} {CONTIGUOUS} {RANKED_NORMALS}",
         citation=_citation(measure, files),
         provenance=_provenance(
             files, f"At most {constants.MAX_RANKED} places per call."

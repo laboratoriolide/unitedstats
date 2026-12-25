@@ -5,6 +5,7 @@ its Data Download Program on July 1, 2027 and names these files as a replacement
 (https://www.federalreserve.gov/feeds/g19.html, read 2026-12-24).
 """
 
+from datetime import time
 from typing import Literal, NamedTuple
 
 ReleaseId = Literal["G17", "G19", "H15"]
@@ -14,6 +15,9 @@ class Release(NamedTuple):
     title: str
     url: str
     page: str
+    # Eastern time, federalreserve.gov/newsevents/2026-december.htm and, for H.15, its
+    # own page. Read 2026-12-25.
+    time: time
 
 
 RELEASES: dict[ReleaseId, Release] = {
@@ -21,16 +25,19 @@ RELEASES: dict[ReleaseId, Release] = {
         "G.17 Industrial Production and Capacity Utilization",
         "https://www.federalreserve.gov/releases/g17/data/FRB_g17_xml.zip",
         "https://www.federalreserve.gov/releases/g17/current/",
+        time(9, 15),
     ),
     "G19": Release(
         "G.19 Consumer Credit",
         "https://www.federalreserve.gov/releases/g19/data/FRB_g19_xml.zip",
         "https://www.federalreserve.gov/releases/g19/current/",
+        time(15),
     ),
     "H15": Release(
         "H.15 Selected Interest Rates",
         "https://www.federalreserve.gov/releases/h15/data/FRB_h15_xml.zip",
         "https://www.federalreserve.gov/releases/h15/",
+        time(16, 15),
     ),
 }
 
@@ -41,7 +48,6 @@ LICENCE = (
     "(https://www.federalreserve.gov/disclaimer.htm)."
 )
 
-CACHE_SECONDS = 6 * 60 * 60
 DEFAULT_YEARS = 3
 # The first year of the longest series in the three releases.
 FIRST_YEAR = 1919

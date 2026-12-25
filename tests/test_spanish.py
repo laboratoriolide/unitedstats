@@ -58,6 +58,7 @@ FIRST_TOPIC = {
         "desempleo Texas",
         "¿CUÁL ES LA TASA DE DESEMPLEO?",
     ],
+    "Rents over time": ["¿Cuánto subió el alquiler?", "¿Han subido los alquileres?"],
     "Payroll jobs": ["¿Cuántos empleos se crearon en septiembre?"],
     "Wages": ["¿Cuánto ganan los camioneros?", "¿Están subiendo los salarios?"],
     "Job openings": ["¿Cuántas vacantes hay?", "¿Cuánta gente renunció en Texas?"],
@@ -132,11 +133,14 @@ FIRST_TOPIC = {
         "¿Cuál es la definición de alquiler bruto?",
         "¿Cómo se calcula la tasa de desempleo?",
     ],
-    "Education and rent": ["¿Cuántas personas tienen título universitario en Texas?"],
+    "Education, rent and age": [
+        "¿Cuántas personas tienen título universitario en Texas?"
+    ],
 }
 GAPS = {
     "Deaths in traffic crashes": "¿Cuántas muertes por accidentes de tránsito hubo?",
     "Weekly claims": "¿Cuántas personas solicitaron el seguro de desempleo?",
+    "Recessions": "¿Está la economía en recesión?",
     "Home sales": "¿Cuántas ventas de casas hubo el mes pasado?",
     "Life expectancy": "¿Cuál es la esperanza de vida?",
     "Deportations": "¿Cuántas personas fueron deportadas?",

@@ -337,6 +337,7 @@ def snap_scripts(
         (PYTHON_SNAP, R_SNAP),
         ["polars", "openpyxl", "xlrd"],
         [
+            "Units: people and households are counts; benefits are dollars.",
             DEFINITION,
             (
                 "Without a start, the scripts keep every period of the last five "
@@ -360,5 +361,11 @@ def cost_scripts(
         "import polars as pl\nfrom openpyxl import load_workbook",
         (PYTHON_COSTS, R_COSTS),
         ["polars", "openpyxl"],
-        [DEFINITION],
+        [
+            (
+                "Units: people in thousands; benefit_per_person in dollars per month; "
+                "benefits, other_costs and total_costs in millions of dollars."
+            ),
+            DEFINITION,
+        ],
     )

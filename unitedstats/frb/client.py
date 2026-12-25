@@ -3,12 +3,14 @@
 import asyncio
 import re
 from datetime import UTC, datetime
+from functools import partial
 from typing import NamedTuple
 
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound
 from unitedstats.core.http import get_file
 from unitedstats.core.models import Provenance
+from unitedstats.core.shared import together
 from unitedstats.frb import constants
 from unitedstats.frb.constants import (
     G17_MEASURES,
@@ -73,16 +75,15 @@ def resolve_request(
 
 
 async def _load(release: ReleaseId) -> tuple[Loaded, bool]:
-    url = RELEASES[release].url
-    hit: Loaded | None = cache.get(url)
-    if hit is not None:
-        return hit, True
-    download = await get_file(url)
-    # Parsing takes seconds; keep the server free meanwhile.
-    series = await asyncio.to_thread(parse, download.content)
-    loaded = Loaded(series, download.retrieved_at, download.last_modified)
-    cache.put(url, loaded, constants.CACHE_SECONDS)
-    return loaded, False
+    about = RELEASES[release]
+
+    async def read() -> Loaded:
+        download = await get_file(about.url)
+        # Parsing takes seconds; keep the server free meanwhile.
+        series = await asyncio.to_thread(parse, download.content)
+        return Loaded(series, download.retrieved_at, download.last_modified)
+
+    return await cache.load(about.url, read, cache.until_release(about.time))
 
 
 def _info(series: Series) -> SeriesInfo:
@@ -113,7 +114,7 @@ def _words(text: str) -> set[str]:
 
 
 async def search(query: str) -> SearchResult:
-    loaded = await asyncio.gather(*map(_load, RELEASES))
+    loaded = await together([partial(_load, release) for release in RELEASES])
     every = {name: s for data, _ in loaded for name, s in data.series.items()}
     words = _words(query)
     if not words:
@@ -145,6 +146,11 @@ async def search(query: str) -> SearchResult:
             "year's. An empty query lists the headlines."
         ),
     )
+
+
+def static_warnings(releases: list[ReleaseId]) -> list[str]:
+    """Those that do not depend on the values, so the scripts give them too."""
+    return [] if releases == ["H15"] else [REVISIONS]  # Market rates are not revised.
 
 
 def _provenance(
@@ -184,9 +190,8 @@ async def get_series(
 ) -> DataResult:
     names, start, end = resolve_request(series_names, start_year, end_year, latest)
     releases = list(dict.fromkeys(release_of(name) for name in names))
-    loaded = dict(
-        zip(releases, await asyncio.gather(*map(_load, releases)), strict=True)
-    )
+    files = await together([partial(_load, release) for release in releases])
+    loaded = dict(zip(releases, files, strict=True))
 
     result, warnings = [], []
     for name in names:
@@ -229,8 +234,7 @@ async def get_series(
         )
     if not result:
         raise NotFound(" ".join(warnings) + " Find names with frb_search_series.")
-    if releases != ["H15"]:  # Market rates are not revised.
-        warnings.append(REVISIONS)
+    warnings += static_warnings(releases)
     total = sum(len(s.observations) for s in result)
     if total > constants.MAX_OBSERVATIONS:
         raise InvalidInput(

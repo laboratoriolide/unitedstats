@@ -66,6 +66,10 @@ ARCHIVED = (
         example_series="CES0000000001",
         series_help="One of these BLS series IDs: " + ", ".join(sorted(BY_ID)),
         notice=constants.NOTICE,
+        earlier=(
+            "For total payroll jobs (CES0000000001), phillyfed_get_payroll_revisions has "
+            "every jobs report since December 1964."
+        ),
         fetch=_fetch,
     ),
 )
