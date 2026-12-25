@@ -47,7 +47,7 @@ async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Proven
         ),
         place="United States",
         # The Board's own yearly G.17 figures are averages. In G.19 a year is not.
-        yearly_average=client.release_of(name) == "G17",
+        yearly="average" if client.release_of(name) == "G17" else None,
     )
     return series, [provenance]
 

@@ -160,7 +160,7 @@ async def check_population() -> None:
     async def get(places, years=None, **options):
         settings = {
             "rank_by": None,
-            "top": 10,
+            "top": None,
             "lowest": False,
             "min_population": 0,
             "vintage": None,

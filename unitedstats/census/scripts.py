@@ -80,7 +80,8 @@ for row in rows:
         continue
     last = latest_month if year == latest_year else 12
 {python_loop}
-# Millions of U.S. dollars, not seasonally adjusted.
+# Millions of U.S. dollars, goods on a Census basis. Not seasonally adjusted, except
+# code 0004.
 data = pl.DataFrame(records, infer_schema_length=None).sort(
     ["code", "period"], descending=[False, True]
 )
@@ -168,7 +169,8 @@ if (length(partners) == 0) {{
 }}
 rows <- filter(rows, year >= start_year, year <= end_year)
 
-# Millions of U.S. dollars, not seasonally adjusted.
+# Millions of U.S. dollars, goods on a Census basis. Not seasonally adjusted, except
+# code 0004.
 {r_loop}
 print(data)
 """

@@ -46,7 +46,8 @@ async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Proven
     }
     if all(o.value is None for o in observations.values()):
         raise NotFound(f"The New York Fed publishes no {field} for {name}.")
-    series = ReadSeries(observations, units=FIELDS[field] or RATES[rate].units)
+    units = FIELDS[field] or RATES[rate].units
+    series = ReadSeries(observations, units=units, place="United States")
     return series, [result.provenance for result in results]
 
 

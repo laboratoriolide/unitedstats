@@ -103,7 +103,8 @@ class CitedFigure(BaseModel):
     unit: str | None = Field(
         default=None,
         description="As written: 'percent', 'jobs', 'million jobs', 'dollars'. A "
-        "scale word (thousand, million, billion, trillion) multiplies the value.",
+        "scale word (thousand, million, billion, trillion) multiplies the value. The "
+        "change of a rate in percent is in 'percentage points'.",
     )
     measure: Measure | None = Field(
         default=None,
@@ -115,7 +116,9 @@ class CitedFigure(BaseModel):
         default=None, description="What the answer says; null if it does not say."
     )
     geography: str | None = Field(
-        default=None, description="The place the figure is for, such as 'Texas'."
+        default=None,
+        description="The place the figure is for, such as 'Texas', "
+        "'Harris County, Texas' or 'United States'.",
     )
     margin_of_error: str | int | float | None = Field(
         default=None,
@@ -154,6 +157,10 @@ class AnswerCheck(BaseModel):
     confirmed: list[int] = Field(
         description="Positions of the figures that agree with the source."
     )
+    matched: list[Note] = Field(
+        description="The series each confirmed figure agrees with. Check that it is "
+        "the one the question asks about."
+    )
     not_checked: list[Note] = Field(
         description="Figures this server could not re-read. They are not confirmed."
     )
@@ -179,8 +186,15 @@ class ReadSeries(NamedTuple):
     seasonally_adjusted: bool | None = None
     adjusted_twin: str | None = None  # the adjusted version of an unadjusted series
     place: str | None = None  # "United States", or the place's name
-    # Whether a year without its own figure is the average of its months or quarters.
-    yearly_average: bool = False
+    # The other country or countries' group in the figure, by each name it goes by.
+    partners: tuple[str, ...] = ()
+    # The series in words, if its ID does not say it. `described` is False when this
+    # server does not know what the series measures.
+    title: str | None = None
+    described: bool = True
+    # How a year without its own figure comes from its months or quarters. "unknown":
+    # the agency may have a yearly figure, and this server cannot compute it.
+    yearly: Literal["average", "sum", "unknown"] | None = None
     # Whether each period has its own sample, so a change can be tested.
     separate_samples: bool = False
 

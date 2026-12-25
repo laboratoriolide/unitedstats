@@ -1,5 +1,6 @@
 """Income and tax on individual returns by state: the IRS calls it Historic Table 2."""
 
+from unitedstats.core.arguments import rows_to_keep
 from unitedstats.core.errors import InvalidInput
 from unitedstats.irs import constants, files
 from unitedstats.irs.constants import ALL_CLASSES, AREAS, CLASSES, ITEMS, ItemName
@@ -18,15 +19,13 @@ CLASS_WARNING = (
 
 
 def check(
-    states: list[str], items: list[ItemName], rank_by: IncomeRank | None, top: int
+    states: list[str], items: list[ItemName], rank_by: IncomeRank | None
 ) -> tuple[list[str], list[ItemName]]:
     codes, _ = files.read_states(states, KNOWN)
     if not items:
         raise InvalidInput(f"Give at least one item: {', '.join(ITEMS)}.")
     if rank_by and len(set(items)) > 1:
         raise InvalidInput("Give one item to rank by.")
-    if top < 1:
-        raise InvalidInput("top must be 1 or more.")
     return codes, list(dict.fromkeys(items))
 
 
@@ -64,10 +63,11 @@ async def get_income(
     items: list[ItemName],
     by_income_class: bool,
     rank_by: IncomeRank | None,
-    top: int,
+    top: int | None,
     lowest: bool,
 ) -> IncomeResult:
-    codes, items = check(states, items, rank_by, top)
+    codes, items = check(states, items, rank_by)
+    keep = rows_to_keep(rank_by, top, lowest, IncomeRank)
     last = await files.newest(
         constants.INCOME_KNOWN_YEAR,
         lambda year: [constants.income_url(year)],
@@ -115,7 +115,7 @@ async def get_income(
             ]
     total = len({row.state for row in rows})
     if rank_by:
-        rows = _rank(rows, rank_by, lowest)[:top]
+        rows = _rank(rows, rank_by, lowest)[:keep]
     if by_income_class:
         warnings.append(CLASS_WARNING)
     return IncomeResult(

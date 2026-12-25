@@ -12,8 +12,9 @@ from datetime import date
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qsl, urlsplit
 
+import fdic_api
 import pytest
-from fdic_api import answer
+from fdic_api import FAILURES, answer
 
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
@@ -143,6 +144,16 @@ def test_old_failures_have_no_loss_and_no_buyer():
     assert result.years[0].estimated_loss is None
     bank = result.banks[0]
     assert (bank.acquirer, bank.cert, bank.loss_as_of) == (None, None, None)
+
+
+def test_a_year_with_a_missing_figure_has_no_total(monkeypatch):
+    rows = [
+        row | {"QBFASSET": None} if row["CERT"] == 24735 else row for row in FAILURES
+    ]
+    monkeypatch.setattr(fdic_api, "FAILURES", rows)
+    year = run("fdic_get_failures", start_year=2023, end_year=2023).years[0]
+    # Signature Bank's assets alone would be half of the year's.
+    assert (year.count, year.assets, year.deposits) == (2, None, 263990911)
 
 
 def test_failures_of_one_name_and_day_keep_one_order():

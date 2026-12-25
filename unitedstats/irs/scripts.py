@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from pydantic import ConfigDict, validate_call
 
+from unitedstats.core.arguments import rows_to_keep
 from unitedstats.core.errors import InvalidInput
 from unitedstats.irs import constants, files, income, migration
 from unitedstats.irs.constants import CLASSES, FIPS_TO_POSTAL, ITEMS, STATES, ItemName
@@ -358,12 +359,13 @@ def income_scripts(
     items: list[ItemName] | None = None,
     by_income_class: bool = False,
     rank_by: IncomeRank | None = None,
-    top: int = 10,
+    top: int | None = None,
     lowest: bool = False,
 ) -> ReproductionCode:
     codes, items = income.check(
-        states or ["US"], items or ["agi", "income_tax"], rank_by, top
+        states or ["US"], items or ["agi", "income_tax"], rank_by
     )
+    top = rows_to_keep(rank_by, top, lowest, IncomeRank)
     asked = _years(years, constants.INCOME_FIRST_YEAR)
     income.check_ranking(rank_by, asked, by_income_class)
     classes = {
@@ -474,11 +476,11 @@ def state_migration_scripts(
     states: list[str] | None = None,
     years: list[int] | None = None,
     rank_by: MigrationRank | None = None,
-    top: int = 10,
+    top: int | None = None,
     lowest: bool = False,
 ) -> ReproductionCode:
     codes, _ = files.read_states(states or ["all states"], STATES)
-    migration.check_top(top)
+    top = rows_to_keep(rank_by, top, lowest, MigrationRank)
     asked = _years(years, constants.MIGRATION_FIRST_YEAR)
     if rank_by:
         migration.check_one_year(asked, migration.RANK_ONE_YEAR)

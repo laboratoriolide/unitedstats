@@ -85,7 +85,7 @@ DATA = {
     "cdc": {"births/Texas": series({"2025": 384_000}, units="Births", place="Texas")},
     "fdic": {
         "deposits/Harris, Texas": series(
-            {"2025": 4000}, units="Thousands of U.S. dollars", place="Texas"
+            {"2025": 4000}, units="Thousands of U.S. dollars", place="Harris, Texas"
         ),
     },
     "irs": {"migration/net_agi/Texas": series({"2023-2024": 1}, units="U.S. dollars")},

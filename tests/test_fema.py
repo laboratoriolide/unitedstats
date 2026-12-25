@@ -48,6 +48,7 @@ DISASTERS = [
     for row in _rows(
         DECLARATIONS,
         """
+5001|2012-08-04|IAN FIRE|Fire Management|OK|Oklahoma|Fire
 5000|2012-08-03|FREEDOM FIRE|Fire Management|OK|Oklahoma|Fire
 4827|2024-09-28|TROPICAL STORM HELENE|Major Disaster|NC|North Carolina|Tropical Storm
 4673|2022-09-29|HURRICANE IAN|Major Disaster|FL|Florida|Hurricane
@@ -147,7 +148,7 @@ def test_covid_is_flagged_unless_it_shows():
 def test_states_are_ranked_by_aid():
     rows = run("fema_get_disaster_totals", group_by=["state"], start_year=2000).rows
     assert [r.state for r in rows][:3] == ["Puerto Rico", "Louisiana", "Florida"]
-    assert run("fema_get_disaster_totals", group_by=[]).rows[0].declarations == 11
+    assert run("fema_get_disaster_totals", group_by=[]).rows[0].declarations == 12
 
 
 def test_filters_take_codes_names_and_types():
@@ -155,7 +156,8 @@ def test_filters_take_codes_names_and_types():
     assert [(r.year, r.declarations) for r in rows] == [(2017, 3)]
     found = run("fema_search_disasters", declaration_types=["fire"]).disasters
     assert [(d.name, d.total_assistance) for d in found] == [
-        ("FREEDOM FIRE", 490873.82)
+        ("IAN FIRE", None),
+        ("FREEDOM FIRE", 490873.82),
     ]
     with pytest.raises(InvalidInput, match="Puerto Rico"):
         run("fema_search_disasters", states=["Ontario"])
@@ -165,7 +167,7 @@ def test_filters_take_codes_names_and_types():
 
 def test_search():
     result = run("fema_search_disasters", order_by="largest", limit=2)
-    assert result.matches == 11
+    assert result.matches == 12
     assert [d.disaster_number for d in result.disasters] == [4339, 1603]
     assert run("fema_search_disasters").disasters[0].name == "TROPICAL STORM HELENE"
     for query in ("maria", "4339"):
@@ -173,6 +175,19 @@ def test_search():
         assert 4339 in [d.disaster_number for d in found]
     with pytest.raises(NotFound, match="incident_types"):
         run("fema_search_disasters", query="Zelda")
+
+
+def test_a_storm_is_found_under_any_type():
+    def found(query):
+        result = run("fema_search_disasters", query=query)
+        warned = any("any type of storm" in w for w in result.warnings)
+        return [d.disaster_number for d in result.disasters], warned
+
+    assert found("Hurricane Helene") == ([4827], True)
+    # A fire of the same name is not the storm.
+    assert found("tropical storm Ian") == ([4673], True)
+    assert found("Helene") == ([4827], False)
+    assert len(found("hurricane")[0]) == 6 and not found("hurricane")[1]
 
 
 @pytest.mark.parametrize(
@@ -280,6 +295,8 @@ def script_rows(result, url, folder):
             },
         ),
         ("fema_search_disasters", {"query": "4339"}),
+        ("fema_search_disasters", {"query": "Hurricane Helene"}),
+        ("fema_search_disasters", {"query": "Tropical Storm Ian"}),
     ],
 )
 def test_scripts_match_the_tools(tool, arguments, language, server, tmp_path):

@@ -173,6 +173,8 @@ def test_target_changes(fake):
     assert (newest.previous_low, newest.previous_high) == (1.0, None)
     assert (oldest.date, oldest.previous_low, oldest.low) == ("2008-10-29", 1.5, 1.0)
     assert (result.current_low, result.current_high) == (0.0, 0.25)
+    # A decision takes two days to show here, so the answer says how old the target is.
+    assert "still the old target" in result.note and result.covers_to == "2008-12-17"
     # A change before the first day asked for does not count.
     later = asyncio.run(
         client.get_target_changes(date(2008, 10, 30), date(2008, 12, 17))

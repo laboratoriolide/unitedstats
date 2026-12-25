@@ -26,6 +26,15 @@ from unitedstats.frb.schemas import (
     SeriesInfo,
 )
 
+# G.17: "subject to revision in each of the subsequent five months"
+# (federalreserve.gov/releases/g17/IpNotes.htm). G.19: its performance evaluation of
+# December 2025. Both read 2026-12-25. The files do not mark which values are new.
+REVISIONS = (
+    "The newest months are preliminary. The Board revises each month of G.17 in the "
+    "next five releases and G.19 regularly, and at times both further back. Give the "
+    "date of the release with a recent figure."
+)
+
 
 class Loaded(NamedTuple):
     series: dict[str, Series]
@@ -220,6 +229,8 @@ async def get_series(
         )
     if not result:
         raise NotFound(" ".join(warnings) + " Find names with frb_search_series.")
+    if releases != ["H15"]:  # Market rates are not revised.
+        warnings.append(REVISIONS)
     total = sum(len(s.observations) for s in result)
     if total > constants.MAX_OBSERVATIONS:
         raise InvalidInput(

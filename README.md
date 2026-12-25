@@ -240,6 +240,7 @@ The tools read the [USAspending.gov API](https://api.usaspending.gov/docs/endpoi
 - Amounts are obligations: what agencies committed to pay, less what they cancelled. They are not outlays and do not match the federal budget.
 - A place can be where the money is used or where the recipient is. In fiscal 2025 that was $125 million against $67 million for Ecuador (read on 2026-12-24).
 - Medicare is recorded in a few states, such as Minnesota and North Dakota, so state totals are not what residents receive.
+- Agencies are whole departments. The tools refuse a part of one, such as NIH, and say which department holds it.
 - Defense contracts appear 90 days late.
 - Flood insurance adds up to $1.3 trillion a year to "other" awards in fiscal 2009 to 2013.
 - The tools give totals only. They do not name recipients.
@@ -293,7 +294,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 ## Checking an answer
 
-`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed.
+`check_answer` takes the user's question and each figure of a draft answer, with its period and its series. It reads the figures from the agency again and returns the wrong ones with a fix. A figure it cannot read comes back as not checked, never as confirmed. So does one that the question wants as first published, because the check reads only current figures. For each confirmed figure it names the series and says what it could not compare.
 
 | `source` | `series_id` |
 |---|---|

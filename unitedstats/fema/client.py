@@ -1,5 +1,6 @@
 """Reads two OpenFEMA datasets, one row per disaster each, and joins them."""
 
+import re
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Any, Literal, NamedTuple
@@ -33,6 +34,7 @@ from unitedstats.fema.schemas import (
 )
 
 OrderBy = Literal["newest", "largest"]
+STORM = r"(?:hurricane|typhoon|tropical (?:storm|depression|cyclone))"
 UNITS = "U.S. dollars, not adjusted for inflation"
 WARNINGS = [
     (
@@ -330,6 +332,18 @@ def _people(group: list[Disaster]) -> int | None:
     return sum(known) if known else None
 
 
+def storm_name(query: str) -> str | None:
+    """The 'helene' of 'Hurricane Helene', or None if no type of storm comes first."""
+    # Letters, spaces and hyphens only, so that it can go in a pattern as it is.
+    found = re.fullmatch(rf"(?:super |post-)?{STORM} +([a-z][a-z -]*)", query)
+    return found[1] if found else None
+
+
+def storm_pattern(name: str) -> str:
+    """Finds the storm under any type. A whole word, and never 'IAN FIRE'."""
+    return rf"\b{STORM}s?\b.*\b{name}\b"
+
+
 async def search_disasters(
     query: str | None,
     states: list[str] | None,
@@ -346,10 +360,16 @@ async def search_disasters(
         data,
         resolve(data, states, start_year, end_year, incident_types, declaration_types),
     )
+    storm = None
     if query is not None:
         text = query.strip().lower()
+        storm = storm_name(text)
         found = [
-            d for d in found if text in d.name.lower() or text == str(d.disaster_number)
+            d
+            for d in found
+            if text in d.name.lower()
+            or text == str(d.disaster_number)
+            or (storm and re.search(storm_pattern(storm), d.name.lower()))
         ]
         if not found:
             raise NotFound(
@@ -357,6 +377,13 @@ async def search_disasters(
                 "IAN', but calls most floods and tornadoes by their type only: use "
                 "incident_types, states and years for those."
             )
+    warnings = _warnings(found, covid_shown=True)
+    if storm:
+        warnings.append(
+            f"Matched on the name {storm.title()} with any type of storm, because FEMA "
+            "can call one storm a hurricane in one state and a tropical storm in "
+            "another. Names return in other years: check the dates."
+        )
     if order_by == "newest":
         found.sort(key=lambda d: (d.declared, d.disaster_number), reverse=True)
     else:
@@ -366,6 +393,6 @@ async def search_disasters(
         disasters=found[:limit],
         units=UNITS,
         citation=cite(data.provenance),
-        warnings=_warnings(found, covid_shown=True),
+        warnings=warnings,
         provenance=data.provenance,
     )
