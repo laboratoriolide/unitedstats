@@ -65,6 +65,7 @@ FIRST_TOPIC = {
     "Deaths in traffic crashes": "¿Cuántas muertes por accidentes de tránsito hubo?",
     "Travel": "¿Cuántos pasajeros aéreos hubo en agosto?",
     "Gasoline": "¿A cuánto está el precio de la gasolina?",
+    "Home loans": "¿Cuántas solicitudes de hipoteca se rechazaron en Florida?",
     "Amounts per person": "¿Cuánta deuda pública hay por habitante?",
     "Real values": "¿Los sueldos reales son más altos que en 2019?",
     "Sums and shares": "¿Cuánta gente pobre suman Texas y Ohio?",

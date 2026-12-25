@@ -118,6 +118,8 @@ def test_three_entry_tools():
         ("traffic deaths", "bts_get_transport"),
         ("airline passengers", "bts_get_transport"),
         ("gas prices", "bts_get_transport"),
+        ("mortgage applications denied by race", "hmda_get_home_loans"),
+        ("home loans in my county", "hmda_get_home_loans"),
     ],
 )
 def test_search_finds_tools(query, expected):

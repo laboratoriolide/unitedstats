@@ -252,6 +252,8 @@ NEWEST = [
     ("bts", "traffic_deaths"),
     ("bts", "air_passengers-adjusted"),
     ("bts", "gasoline_price"),
+    ("hmda", "originated/Texas"),
+    ("hmda", "denial_rate/race/Asian/United States"),
 ]
 
 

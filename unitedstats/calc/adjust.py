@@ -51,6 +51,7 @@ AGENCIES = {
     "ers": "USDA Economic Research Service",
     "fna": "USDA Food and Nutrition Administration",
     "bts": "Bureau of Transportation Statistics",
+    "hmda": "FFIEC and Consumer Financial Protection Bureau",
     "phillyfed": "Federal Reserve Bank of Philadelphia",
 }
 LATEST = "latest"

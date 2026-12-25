@@ -92,6 +92,9 @@ SERIES_IDS = (
     "benefits, other_costs). "
     "bts: the series of bts_get_transport, such as 'traffic_deaths' (by quarter) or "
     "'gasoline_price'; 'air_passengers-adjusted' if seasonally adjusted."
+    "hmda: 'denial_rate/Texas' (or applications, originated, originated_amount, denied, "
+    "withdrawn, incomplete), by year; 'denial_rate/race/Asian/Texas' for one group of "
+    "loan_purpose, loan_type, race, ethnicity or sex."
 )
 
 
@@ -125,7 +128,7 @@ class CitedFigure(BaseModel):
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
-        "'phillyfed', 'fna', 'bts' or 'usdm'.",
+        "'phillyfed', 'fna', 'bts', 'usdm' or 'hmda'.",
     )
     unit: str | None = Field(
         default=None,
