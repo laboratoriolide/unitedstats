@@ -56,7 +56,7 @@ FAILURES = Dataset(
     "failures",
     (
         "NAME", "CERT", "CITY", "PSTALP", "FAILDATE", "RESTYPE", "RESTYPE1", "QBFASSET",
-        "QBFDEP", "COST", "COSTMOSTRECENTASOF", "BIDNAME",
+        "QBFDEP", "COST", "COSTMOSTRECENTASOF", "BIDNAME", "COMMENTS",
     ),
 )  # fmt: skip
 DEPOSITS = Dataset(
@@ -70,6 +70,17 @@ FIRST_YEAR = 1934
 FIRST_DEPOSITS_YEAR = 1994
 # Losses are not complete for earlier failures.
 FIRST_LOSS_YEAR = 1986
+# FDIC writes a loss of 0 with this comment for Signature Bank (2023), whose loss it has
+# not given. The other losses of 0 are real or older than FIRST_LOSS_YEAR.
+LOSS_TO_COME = "will provide data when available"
+
+# The Summary of Deposits has Connecticut's planning regions since 2023, though a few
+# offices still carry the name of an old county.
+CONNECTICUT_REGIONS_YEAR = 2023
+CONNECTICUT_COUNTIES = (
+    "fairfield", "hartford", "litchfield", "middlesex", "new haven", "new london",
+    "tolland", "windham",
+)  # fmt: skip
 
 # What the Quarterly Banking Profile counts: insured commercial banks and savings
 # institutions, without the insured U.S. branches of foreign banks (class OI). For

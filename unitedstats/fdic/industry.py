@@ -192,6 +192,13 @@ def resolve_failures(
     return Request(constants.FAILURES, filters), first, last
 
 
+def _loss(row: Row) -> float | None:
+    """The estimated loss, or None for a 0 that stands for a figure still to come."""
+    loss = number(row, "COST")
+    to_come = constants.LOSS_TO_COME in (text(row, "COMMENTS") or "")
+    return None if loss == 0 and to_come else loss
+
+
 def _failure(row: Row) -> Failure:
     day = iso_date(text(row, "FAILDATE"))
     if day is None:
@@ -208,7 +215,7 @@ def _failure(row: Row) -> Failure:
         acquirer=text(row, "BIDNAME"),
         assets=number(row, "QBFASSET"),
         deposits=number(row, "QBFDEP"),
-        estimated_loss=number(row, "COST"),
+        estimated_loss=_loss(row),
         loss_as_of=text(row, "COSTMOSTRECENTASOF"),
     )
 
@@ -295,12 +302,37 @@ def county_key(name: str) -> str:
     return " ".join(words)
 
 
+def connecticut_warnings(code: str, county: str | None, year: int) -> list[str]:
+    """Refuse a county that Connecticut no longer has, and say that its areas changed."""
+    if code != "CT":
+        return []
+    first = constants.CONNECTICUT_REGIONS_YEAR
+    if (
+        county is not None
+        and year >= first
+        and county_key(county) in constants.CONNECTICUT_COUNTIES
+    ):
+        raise NotFound(
+            f"FDIC gives Connecticut by planning region since {first}, not by county. "
+            "Leave out `county` for the state, or name a region such as Capitol or "
+            f"Western Connecticut. {county} is available until {first - 1}."
+        )
+    return [
+        (
+            f"For Connecticut, FDIC has eight counties until {first - 1} and nine "
+            f"planning regions since {first}, with other borders. Do not compare one "
+            "with the other."
+        )
+    ]
+
+
 async def get_local_deposits(
     state: str, county: str | None, year: int | None, limit: int
 ) -> LocalDepositsResult:
     if not 1 <= limit <= MAX_LISTED:
         raise InvalidInput(f"limit goes from 1 to {MAX_LISTED}.")
     request, code, year = resolve_deposits(state, year)
+    areas = connecticut_warnings(code, county, year)
     reply = await fetch(request)
     if not reply.rows:
         raise NotFound(
@@ -333,7 +365,7 @@ async def get_local_deposits(
     }
     total = sum(held.values())
     order = sorted(held, key=lambda cert: (-held[cert], cert))
-    warnings = list(DEPOSITS_WARNINGS)
+    warnings = [*DEPOSITS_WARNINGS, *areas]
     if len(order) > limit:
         warnings.append(f"`banks` lists {limit} of {len(order)}. Raise limit for more.")
     return LocalDepositsResult(

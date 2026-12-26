@@ -16,6 +16,8 @@ _FINANCIALS = [
     (628, "JPMORGAN CHASE BANK NA", "19840331", 1000, 900, None, 5, 5),
     (24735, "SILICON VALLEY BANK", "20221231", 209026000, 175378000, 151592000,
      417000, 1500000),
+    # A small bank, which does not report its uninsured deposits.
+    (2208, "FIRST NORTHERN BANK OF WY", "20260930", 996698, 890091, 0, 3444, 8946),
 ]  # fmt: skip
 
 
@@ -64,12 +66,15 @@ HISTORY = [
 ]  # fmt: skip
 
 
-def _failure(name, cert, state, day, kind, how, assets, deposits, cost, buyer):
+def _failure(
+    name, cert, state, day, kind, how, assets, deposits, cost, buyer, comments=""
+):
     return {
         "NAME": name, "CERT": cert, "CITY": "SOMEWHERE", "PSTALP": state,
         "FAILDATE": day, "RESTYPE": kind, "RESTYPE1": how, "QBFASSET": assets,
         "QBFDEP": deposits, "COST": cost, "BIDNAME": buyer,
         "COSTMOSTRECENTASOF": "2026-09-30" if cost is not None else "",
+        "COMMENTS": comments,
     }  # fmt: skip
 
 
@@ -82,9 +87,11 @@ FAILURES = [
     _failure("VALLEY BANK", 21793, "FL", "6/20/2014", "FAILURE", "PA", 2, 2, 2, "B"),
     _failure("VALLEY BANK", 10450, "IL", "6/20/2014", "FAILURE", "PA", 1, 1, 1, "A"),
     _failure("SILICON VALLEY BANK", 24735, "CA", "3/10/2023", "FAILURE", "PA",
-             209026000, 175378000, 18609445.971, "FIRST-CITIZENS BANK & TRUST COMPANY"),
+             209026000, 175378000, 18609445.971, "FIRST-CITIZENS BANK & TRUST COMPANY",
+             "LCT not performed.  DRR will provide data when available."),
     _failure("SIGNATURE BANK", 57053, "NY", "3/12/2023", "FAILURE", "PA",
-             110363650, 88612911, 0, "FLAGSTAR BANK, N.A."),
+             110363650, 88612911, 0, "FLAGSTAR BANK, N.A.",
+             "LCT not performed.  DRR will provide data when available."),
     _failure("NANO BANC", 58590, "CA", "9/25/2026", "FAILURE", "PA",
              736172, 685846, 114106, "SUNWEST BANK"),
     _failure("UNITED FIDELITY BANK FSB", 29566, "IN", "11/27/2026", "FAILURE", "PA",
@@ -103,6 +110,12 @@ BRANCHES = [
     _branch(628, "JPMorgan Chase Bank, National Association", "Fairfax", 250),
     _branch(35, "AuburnBank", "Fairfax", None),
     _branch(3511, "Wells Fargo Bank, National Association", "Fairfax (City)", 500),
+]
+
+# One office still has the name of an old county, as in the real reply.
+CONNECTICUT = [
+    _branch(628, "JPMorgan Chase Bank, National Association", "Capitol", 100),
+    _branch(3511, "Wells Fargo Bank, National Association", "Fairfield", 0),
 ]
 
 
@@ -160,6 +173,8 @@ def _find(endpoint, params):
             and ("PSTALP:" not in filters or f"PSTALP:{r['PSTALP']}" in filters)
         ]
     if endpoint == "sod":
+        if filters == "YEAR:2026 AND STALPBR:CT":
+            return CONNECTICUT
         return BRANCHES if filters == "YEAR:2026 AND STALPBR:VA" else []
     assert endpoint == "institutions"
     if "search" in params:

@@ -13,13 +13,14 @@ from zipfile import ZipFile
 
 from unitedstats.bls.counties import COUNTIES
 from unitedstats.census import acs, constants, files
+from unitedstats.census.acs import CONNECTICUT
 from unitedstats.census.schemas import (
     BusinessIndustry,
     BusinessMeasure,
     BusinessPlace,
     BusinessResult,
 )
-from unitedstats.census.small_area import CONNECTICUT, COUNTY, plain
+from unitedstats.census.small_area import COUNTY, plain
 from unitedstats.core import cache
 from unitedstats.core.arguments import rows_to_keep
 from unitedstats.core.errors import InvalidInput, NotFound

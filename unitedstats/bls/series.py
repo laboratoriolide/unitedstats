@@ -160,7 +160,7 @@ SERIES = [
     Series(
         "WPSFD4",
         "PPI, final demand",
-        "Index",
+        "Index Nov. 2009=100",
         "monthly",
         True,
         "ppi producer prices wholesale inflation",
@@ -168,7 +168,7 @@ SERIES = [
     Series(
         "WPUFD4",
         "PPI, final demand",
-        "Index",
+        "Index Nov. 2009=100",
         "monthly",
         False,
         "ppi producer prices wholesale inflation 12-month",
@@ -176,7 +176,7 @@ SERIES = [
     Series(
         "CIS1010000000000I",
         "Employment Cost Index, total compensation, civilian workers",
-        "Index",
+        "Index Dec. 2005=100",
         "quarterly",
         True,
         "eci labour costs compensation wages",
@@ -184,7 +184,7 @@ SERIES = [
     Series(
         "CIU1010000000000I",
         "Employment Cost Index, total compensation, civilian workers",
-        "Index",
+        "Index Dec. 2005=100",
         "quarterly",
         False,
         "eci labour costs compensation wages 12-month",

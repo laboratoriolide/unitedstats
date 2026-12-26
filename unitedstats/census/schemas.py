@@ -173,7 +173,10 @@ class PopulationObservation(BaseModel):
 class PopulationPlace(BaseModel):
     geo_id: str
     geography: str
-    base_2020: int | None = Field(description="Population on April 1, 2020.")
+    base_2020: int | None = Field(
+        description="Census's estimates base for April 1, 2020. It is not the count of "
+        "the 2020 Census."
+    )
     observations: list[PopulationObservation] = Field(description="Newest first.")
 
 

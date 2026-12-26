@@ -436,6 +436,9 @@ async def get_acs(
             f"retrieved {data.retrieved_at:%Y-%m-%d}."
         )
     warnings += comparisons(asked, list(described.values()), dataset)
+    warnings += connecticut(
+        asked, any(o.geo_id.startswith("0500000US09") for o in observations)
+    )
     return AcsResult(
         dataset=dataset,
         variables=[AcsLine(**line._asdict()) for line in described.values()],
@@ -458,6 +461,19 @@ async def _documents(
             f"No {dataset} ACS estimates for {year}. The latest are for {newest}."
         ) from exc
     return shells, await _geographies(dataset, year)
+
+
+CONNECTICUT = (
+    "Connecticut has its eight counties until 2021 and nine planning regions from 2022, "
+    "with other borders."
+)
+
+
+def connecticut(years: list[int], counties: bool) -> list[str]:
+    """`counties`: whether counties of Connecticut are among the places."""
+    if counties and min(years) <= 2021 < max(years):
+        return [f"{CONNECTICUT} Do not compare one with the other."]
+    return []
 
 
 def comparisons(years: list[int], lines: list[Line], dataset: Dataset) -> list[str]:

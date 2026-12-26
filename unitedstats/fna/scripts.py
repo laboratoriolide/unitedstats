@@ -124,7 +124,7 @@ with zipfile.ZipFile(path) as archive:
         for sheet in sheets(archive.read(name), name):
             # Files up to fiscal 2014 have the cost in the last column.
             cost = 5 if any(str(row[5]).strip() == "Cost" for row in sheet) else 3
-            place = None
+            place, months = None, 0
             for row in sheet:
                 label = str(row[0] or "").strip()
                 # "Jan 2019 /2" points to a footnote.
@@ -134,14 +134,16 @@ with zipfile.ZipFile(path) as archive:
                 elif label == "Total":
                     period = f"FY{year}"
                 else:
-                    place = (label or place).replace("US Summary", "United States")
+                    if label:
+                        place, months = label.replace("US Summary", "United States"), 0
                     continue
-                if place in PLACES and number(row[2]) is not None:
-                    rows.append(
-                        [place, period, *(number(row[i]) for i in (2, 1, cost))]
-                    )
+                figures = [number(row[i]) for i in (2, 1, cost)]
+                if month and (figures[0] is not None or figures[2] is not None):
+                    months += 1
+                if place in PLACES and figures[0] is not None:
+                    rows.append([place, period, *figures, 1 if month else months])
 
-columns = ["place", "period", "persons", "households", "benefits"]
+columns = ["place", "period", "persons", "households", "benefits", "months"]
 data = pl.DataFrame(rows, schema=columns, orient="row").filter(
     pl.col("period").str.starts_with("FY") != MONTHLY
 )
@@ -150,6 +152,7 @@ if START:
 if END:
     data = data.filter(pl.col("period") <= END)
 # People and households of a year are averages of its months; benefits are the total.
+# A year with fewer than 12 `months` is not over: do not compare it with a full one.
 data = data.sort(["period", "persons"], descending=True)
 print(data)
 """
@@ -181,14 +184,18 @@ read_sheet <- function(member, year, sheet) {
   place <- c(NA, label[is_place])[cumsum(is_place) + 1]
   # Files up to fiscal 2014 have the cost in the last column.
   cost <- if (any(trimws(raw[[6]]) == "Cost", na.rm = TRUE)) 6 else 4
+  persons <- number(raw[[3]])
+  benefits <- number(raw[[cost]])
+  counted <- is_month & (!is.na(persons) | !is.na(benefits))
   tibble(
     place = sub("US Summary", "United States", place),
     period = ifelse(
       is_total, paste0("FY", year), sprintf("%s-%02d", substr(label, 5, 8), month)
     ),
-    persons = number(raw[[3]]),
+    persons = persons,
     households = number(raw[[2]]),
-    benefits = number(raw[[cost]])
+    benefits = benefits,
+    months = ifelse(is_total, ave(as.integer(counted), cumsum(is_place), FUN = sum), 1)
   )[is_month | is_total, ]
 }
 
@@ -200,6 +207,7 @@ data <- bind_rows(lapply(which(years >= first & years <= last), function(i) {
 if (!is.null(start)) data <- filter(data, period >= start)
 if (!is.null(end)) data <- filter(data, period <= end)
 # People and households of a year are averages of its months; benefits are the total.
+# A year with fewer than 12 `months` is not over: do not compare it with a full one.
 data <- arrange(data, desc(period), desc(persons))
 print(data)
 """
@@ -339,6 +347,7 @@ def snap_scripts(
         [
             "Units: people and households are counts; benefits are dollars.",
             DEFINITION,
+            "`months` is under 12 for a fiscal year that is not over.",
             (
                 "Without a start, the scripts keep every period of the last five "
                 "fiscal years."

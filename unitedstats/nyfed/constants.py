@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+from datetime import date
 from typing import Literal, NamedTuple
 
 API = "https://markets.newyorkfed.org/api/rates/"
@@ -6,6 +8,24 @@ PAGES = "https://www.newyorkfed.org/markets/reference-rates/"
 RateId = Literal[
     "EFFR", "OBFR", "SOFR", "BGCR", "TGCR", "SOFR30", "SOFR90", "SOFR180", "SOFRINDEX"
 ]
+
+
+# newyorkfed.org/markets/opolicy/operating_policy_150708, read 2026-12-25.
+EFFR_CHANGE = date(2016, 3, 1)
+EFFR_WARNING = (
+    "On March 1, 2016 the New York Fed began to compute the EFFR from banks' own reports, "
+    "as a volume-weighted median. Before, it was a weighted mean from brokers. A small "
+    "difference across that date can come from the method."
+)
+
+
+def method_warnings(
+    names: Sequence[str], start: date | None, end: date | None
+) -> list[str]:
+    crosses = (
+        start is not None and start < EFFR_CHANGE and (not end or end >= EFFR_CHANGE)
+    )
+    return [EFFR_WARNING] if "EFFR" in names and crosses else []
 
 
 class Rate(NamedTuple):

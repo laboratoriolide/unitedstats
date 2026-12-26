@@ -205,6 +205,9 @@ class ReadObservation(NamedTuple):
     forecast: bool = False  # the agency's forecast, not a figure for the past
     # What it covers when the period is not over, such as "January to October".
     partial: str | None = None
+    # The agency's own figure can be this one, when ours is computed from rounded data
+    # and falls next to a rounding boundary.
+    or_rounded: float | None = None
 
 
 class ReadSeries(NamedTuple):

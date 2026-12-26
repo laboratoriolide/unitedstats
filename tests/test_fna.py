@@ -284,7 +284,7 @@ def fake_server():
     server.shutdown()
 
 
-SNAP_COLUMNS = ("place", "period", "persons", "households", "benefits")
+SNAP_COLUMNS = ("place", "period", "persons", "households", "benefits", "months")
 
 
 @pytest.mark.parametrize("language", ["python", "r"])
@@ -296,21 +296,21 @@ SNAP_COLUMNS = ("place", "period", "persons", "households", "benefits")
             {"places": ["CT", "US"], "frequency": "month", "start": "2026-09"},
             SNAP_COLUMNS,
             2,
-            ("Connecticut", "2026-09", 296988, 180376, 56856003),
+            ("Connecticut", "2026-09", 296988, 180376, 56856003, 1),
         ),
         (
             "fna_get_snap",
             {"places": ["CT"], "frequency": "month", "start": "1988-10", "end": "1989"},
             SNAP_COLUMNS,
             12,
-            ("Connecticut", "1988-10", 108805, 40621, 4289088),
+            ("Connecticut", "1988-10", 108805, 40621, 4289088, 1),
         ),
         (
             "fna_get_snap",
             {"start": "2019"},
             SNAP_COLUMNS,
             3,
-            ("United States", "FY2019", 35702472.1667, 17964076, 55622284536),
+            ("United States", "FY2019", 35702472.1667, 17964076, 55622284536, 12),
         ),
         (
             "fna_get_snap_costs",

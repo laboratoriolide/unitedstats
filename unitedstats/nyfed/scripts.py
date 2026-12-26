@@ -175,6 +175,7 @@ def rates_scripts(
         notes=[
             *(f"Units of {n}, {RATES[n].title}: {RATES[n].units}." for n in names),
             constants.NOTICE.format(names=", ".join(names)),
+            *constants.method_warnings(names, start, end),
             (
                 "The scripts leave out percentiles, revision marks and footnotes. They "
                 "are in the raw replies."

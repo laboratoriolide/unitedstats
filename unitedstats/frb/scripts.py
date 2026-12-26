@@ -215,7 +215,7 @@ def series_scripts(
                 "In G.17 names, .S is seasonally adjusted and .N is not. In G.19 and "
                 "H.15 names, _N is not."
             ),
-            *static_warnings(releases),
+            *static_warnings(names),
             "The scripts date each value on the last day of its period.",
             constants.LICENCE,
         ],

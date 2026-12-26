@@ -419,7 +419,10 @@ def income_scripts(
         python,
         r,
         income.NOTE,
-        [income.CLASS_WARNING] if by_income_class else [],
+        [
+            *([income.CLASS_WARNING] if by_income_class else []),
+            *constants.item_warnings(items, asked),
+        ],
     )
 
 

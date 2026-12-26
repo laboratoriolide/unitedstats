@@ -226,7 +226,7 @@ def infant_maternal_scripts(
         "cdc_get_infant_maternal_mortality",
         f"U.S. {kind} mortality, provisional",
         rates.resolve_infant_maternal(kind, start, end),
-        rates.INFANT_MATERNAL_WARNINGS,
+        rates.infant_maternal_warnings(kind),
     )
 
 

@@ -217,6 +217,7 @@ def growth_scripts(
                 "annual rate. The level is in billions of dollars at an annual rate, "
                 "seasonally adjusted, in the prices of the base year of its time."
             ),
+            gdp.ROUNDING,
             "Do not compare the levels of two vintages: the base year may differ.",
             (
                 "`vintage` is the month in whose middle a version stood. The first is "
