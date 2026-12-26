@@ -166,6 +166,7 @@ async def get_rates(
             "weekends and holidays, and each day's rate comes out the next business "
             "day. " + " ".join(warnings)
         )
+    warnings += constants.method_warnings(names, start, end)
     return RatesResult(
         rates=series,
         warnings=warnings,

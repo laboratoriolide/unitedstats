@@ -20,6 +20,7 @@ from xlrd.biffh import XLRDError
 from xlrd.compdoc import CompDocError
 
 from unitedstats.census import acs, constants, files
+from unitedstats.census.acs import CONNECTICUT
 from unitedstats.census.schemas import (
     SmallAreaEstimate,
     SmallAreaMeasure,
@@ -270,12 +271,6 @@ def _not_listed(
         f"{text} Write a county as 'Harris County, Texas'. Cities, metro areas and "
         "Puerto Rico are not here; census_get_acs has them."
     )
-
-
-CONNECTICUT = (
-    "Connecticut has its eight counties until 2021 and nine planning regions from 2022, "
-    "with other borders."
-)
 
 
 def _observations(

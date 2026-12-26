@@ -23,6 +23,7 @@ from unitedstats.ers.constants import (
     OUTLOOK_FILES,
     SECURITY_FILE,
     SECURITY_PAGE,
+    STATES,
     Stage,
 )
 from unitedstats.ers.farm import resolve_series
@@ -102,7 +103,10 @@ def choose(names):
     for item in ITEMS:
         text = item.lower().removesuffix("s")
         exact = [n for n in names if n.lower().removesuffix("s") == text]
-        found += exact or [n for n in names if text in n.lower()]
+        words = [w.removesuffix("s") for w in re.findall(r"[a-z]+", item.lower())]
+        found += exact or [
+            n for n in names if words and all(w in n.lower() for w in words)
+        ]
     return found if ITEMS else names
 
 '''
@@ -114,7 +118,10 @@ choose <- function(names) {{
   if (length(items) == 0) return(names)
   unlist(lapply(sub("s$", "", tolower(items)), function(text) {{
     exact <- names[sub("s$", "", tolower(names)) == text]
-    if (length(exact) > 0) exact else names[grepl(text, tolower(names), fixed = TRUE)]
+    if (length(exact) > 0) return(exact)
+    words <- sub("s$", "", regmatches(text, gregexpr("[a-z]+", text))[[1]])
+    has <- lapply(words, function(word) grepl(word, tolower(names), fixed = TRUE))
+    if (length(words) > 0) names[Reduce(`&`, has)]
   }}))
 }}
 
@@ -272,11 +279,24 @@ data = (
     )
     .filter(pl.col("series").is_in(SERIES))
 )
-LAST = END_YEAR or data["year"].max()
-data = data.filter(
-    pl.col("year").is_between(START_YEAR or LAST - {earlier}, LAST)
-).sort(["series", "state", "year"], descending=[False, False, True])
-# For dollars of the newest year: value / price_index * 100.
+# ERS forecasts the years after the last one with figures for states, which are for the
+# nation only.
+LAST_ESTIMATE = (
+    raw.filter(pl.col("State") != "US")["Year"].cast(pl.Int64).max()
+)
+LAST = END_YEAR or LAST_ESTIMATE + (2 if STATES == ["US"] else 0)
+data = (
+    data.filter(pl.col("year").is_between(START_YEAR or LAST - EARLIER, LAST))
+    .with_columns(forecast=pl.col("year") > LAST_ESTIMATE)
+    .sort(["series", "state", "year"], descending=[False, False, True])
+)
+if CONSTANT_DOLLARS:
+    # In dollars of the year whose price index is 100. Ratios do not change.
+    data = data.with_columns(
+        constant_dollars=pl.when(pl.col("unit").str.contains("$", literal=True))
+        .then((pl.col("value") / pl.col("price_index") * 100).round(1))
+        .otherwise("value")
+    )
 print(data)
 """
 
@@ -302,12 +322,26 @@ data <- raw |>
     price_index = as.numeric(na_if(ChainType_GDP_Deflator, ""))
   ) |>
   filter(series %in% wanted_series)
-last <- if (is.null(end_year)) max(data$year) else end_year
-first <- if (is.null(start_year)) last - {earlier} else start_year
+# ERS forecasts the years after the last one with figures for states, which are for the
+# nation only.
+last_estimate <- max(as.integer(raw$Year[raw$State != "US"]))
+last <- if (!is.null(end_year)) {{
+  end_year
+}} else {{
+  last_estimate + if (identical(states, "US")) 2 else 0
+}}
+first <- if (is.null(start_year)) last - earlier else start_year
 data <- data |>
   filter(between(year, first, last)) |>
+  mutate(forecast = year > last_estimate) |>
   arrange(series, state, desc(year))
-# For dollars of the newest year: value / price_index * 100.
+if (constant_dollars) {{
+  # In dollars of the year whose price index is 100. Ratios do not change.
+  data <- data |>
+    mutate(constant_dollars = if_else(
+      grepl("$", unit, fixed = TRUE), round(value / price_index * 100, 1), value
+    ))
+}}
 print(data)
 """
 
@@ -359,6 +393,8 @@ print(data)
 def _r(value: object) -> str:
     if value is None:
         return "NULL"
+    if isinstance(value, bool):
+        return str(value).upper()
     if isinstance(value, list):
         return "c(" + ", ".join(map(json.dumps, value)) + ")"
     return json.dumps(value)
@@ -404,12 +440,12 @@ def _write(
         scripts=[
             Script(
                 language="python",
-                code=python + bodies[0].format(earlier=DEFAULT_YEARS - 1),
+                code=python + bodies[0].format(),
                 packages=packages,
             ),
             Script(
                 language="r",
-                code=r + bodies[1].format(earlier=DEFAULT_YEARS - 1),
+                code=r + bodies[1].format(),
                 packages=r_packages,
             ),
         ],
@@ -507,6 +543,13 @@ def farm_scripts(
             "states": ("STATES", "states", codes),
             "start": ("START_YEAR", "start_year", start_year),
             "end": ("END_YEAR", "end_year", end_year),
+            # Every state at once is a ranking, which takes one year.
+            "earlier": (
+                "EARLIER",
+                "earlier",
+                0 if set(STATES.values()) <= set(codes) else DEFAULT_YEARS - 1,
+            ),
+            "constant": ("CONSTANT_DOLLARS", "constant_dollars", constant_dollars),
         },
         (PYTHON_FARM, R_FARM),
         CSV_IMPORTS.replace("request\n", "request\nimport zipfile\n"),
@@ -514,8 +557,11 @@ def farm_scripts(
         [
             "Units: each row has its own in the column `unit`.",
             "Dollars of each year, not adjusted for inflation.",
-            "Years after the last one with state figures are ERS forecasts.",
-            "A comment at the end says how to adjust them for inflation.",
+            "`forecast` marks the years that are ERS forecasts. Call them that.",
+            (
+                "With constant_dollars, the column of that name is adjusted with the "
+                "price index ERS gives in its file."
+            ),
         ],
     )
 

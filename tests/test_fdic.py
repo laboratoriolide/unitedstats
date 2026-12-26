@@ -96,6 +96,13 @@ def test_financials():
     assert [r.net_income for r in result.rows] == [13150000]
 
 
+def test_uninsured_deposits_that_a_bank_does_not_report_are_not_zero():
+    result = run("fdic_get_bank_financials", certs=[2208])
+    assert result.rows[0].domestic_deposits == 890091
+    assert result.rows[0].uninsured_deposits is None
+    assert any("do not report uninsured" in w for w in result.warnings)
+
+
 def test_industry_by_quarter():
     result = run("fdic_get_industry")
     newest = result.rows[0]
@@ -127,7 +134,11 @@ def test_failures_count_the_years_without_any():
     # One of the two has no estimate yet.
     assert result.years[0].estimated_loss is None
     assert result.years[1].estimated_loss == 0
-    assert result.years[3].estimated_loss == 18609445.971
+    # FDIC writes 0 for Signature Bank and says the figure is still to come.
+    assert result.years[3].estimated_loss is None
+    losses = {b.name: b.estimated_loss for b in result.banks}
+    assert losses["SIGNATURE BANK"] is None
+    assert losses["SILICON VALLEY BANK"] == 18609445.971
     assert [b.date for b in result.banks][:2] == ["2026-11-27", "2026-09-25"]
 
 
@@ -186,6 +197,22 @@ def test_unknown_county_names_the_closest():
         run("fdic_get_local_deposits", state="VA", county="Farfax")
     with pytest.raises(NotFound, match="September"):
         run("fdic_get_local_deposits", state="VA", year=2025)
+
+
+def test_connecticut_has_planning_regions_since_2023(calls):
+    for county in ("Fairfield", "Fairfield County"):
+        arguments = {"state": "CT", "county": county}
+        with pytest.raises(NotFound, match="planning region since 2023"):
+            run("fdic_get_local_deposits", **arguments)
+        with pytest.raises(NotFound, match="planning region since 2023"):
+            reproduce_code("fdic_get_local_deposits", arguments)
+    assert not calls
+    result = run("fdic_get_local_deposits", state="CT", county="Capitol")
+    assert result.deposits == 100
+    assert any("other borders" in w for w in result.warnings)
+    # The counties are there for the years that have them.
+    with pytest.raises(NotFound, match="no deposits"):
+        run("fdic_get_local_deposits", state="CT", county="Fairfield", year=2022)
 
 
 def test_newest_deposits_year():
@@ -275,7 +302,7 @@ def script_rows(result, url, folder):
 @pytest.mark.parametrize(
     "tool, arguments, rows_name",
     [
-        ("fdic_get_bank_financials", {"certs": [628, 24735]}, "rows"),
+        ("fdic_get_bank_financials", {"certs": [628, 2208, 24735]}, "rows"),
         (
             "fdic_get_bank_financials",
             {"certs": [628], "start": "2026-Q2", "end": "2026-Q3"},

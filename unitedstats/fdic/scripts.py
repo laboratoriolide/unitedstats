@@ -134,6 +134,15 @@ data <- data |>
   )
 """
 
+UNINSURED_PY = """
+# FDIC writes 0 for a bank that does not report its uninsured deposits.
+data = data.with_columns(pl.col("uninsured_deposits").replace(0, None))
+"""
+UNINSURED_R = """
+# FDIC writes 0 for a bank that does not report its uninsured deposits.
+data <- mutate(data, uninsured_deposits = na_if(as.numeric(uninsured_deposits), 0))
+"""
+
 FINANCIALS = {
     "cert": "CERT", "name": "NAME", "quarter": "REPDTE", "assets": "ASSET",
     "deposits": "DEP", "domestic_deposits": "DEPDOM", "uninsured_deposits": "DEPUNA",
@@ -153,6 +162,8 @@ def financials_scripts(
     python, r = _select(FINANCIALS)
     python += QUARTER_PY.format(name="quarter")
     r += QUARTER_R.format(name="quarter")
+    python += UNINSURED_PY
+    r += UNINSURED_R
     python += 'data = data.sort(["cert", "quarter"], descending=[False, True])'
     r += "data <- arrange(data, cert, desc(quarter))"
     if recent:
@@ -236,18 +247,30 @@ def industry_scripts(
 FAILURES = {
     "name": "NAME", "cert": "CERT", "city": "CITY", "state": "PSTALP",
     "date": "FAILDATE", "kind": "RESTYPE", "assets": "QBFASSET", "deposits": "QBFDEP",
-    "estimated_loss": "COST",
+    "estimated_loss": "COST", "comments": "COMMENTS",
 }  # fmt: skip
 FAILURES_PY = """
+# A loss of 0 with this comment is a figure FDIC has yet to give.
+to_come = pl.col("comments").fill_null("").str.contains("LOSS_TO_COME", literal=True)
+data = data.with_columns(
+    estimated_loss=pl.when(~(to_come & (pl.col("estimated_loss") == 0))).then(
+        "estimated_loss"
+    )
+).drop("comments")
 data = data.with_columns(
     date=pl.col("date").str.to_date("%m/%d/%Y"), kind=pl.col("kind").str.to_lowercase()
 ).sort(["date", "name", "cert"], descending=[True, False, False])
-"""
+""".replace("LOSS_TO_COME", constants.LOSS_TO_COME)
 FAILURES_R = """
+# A loss of 0 with this comment is a figure FDIC has yet to give.
+to_come <- grepl("LOSS_TO_COME", coalesce(data$comments, ""), fixed = TRUE)
+data$estimated_loss[to_come & coalesce(data$estimated_loss, 1) == 0] <- NA
+data <- data |>
+  select(-comments)
 data <- data |>
   mutate(date = as.Date(date, "%m/%d/%Y"), kind = tolower(kind)) |>
   arrange(desc(date), name, coalesce(cert, 0))
-"""
+""".replace("LOSS_TO_COME", constants.LOSS_TO_COME)
 
 
 @validate_call(config=STRICT)
@@ -327,6 +350,7 @@ def deposits_scripts(
     limit: int = 25,
 ) -> ReproductionCode:
     request, code, year = industry.resolve_deposits(state, year)
+    areas = industry.connecticut_warnings(code, county, year)
     python, r = DEPOSITS_PY, DEPOSITS_R
     if county is not None:
         key = industry.county_key(county)
@@ -343,6 +367,7 @@ def deposits_scripts(
         [
             f"Units: {industry.DEPOSITS_UNITS}.",
             *industry.DEPOSITS_WARNINGS,
+            *areas,
             "The scripts keep every bank: `limit` does not apply.",
         ],
     )

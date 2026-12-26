@@ -37,6 +37,10 @@ NET_OUTLAYS = (
     "Outlays are net: fees and other offsetting collections are already taken out, so a "
     "category can be negative."
 )
+AS_PUBLISHED = (
+    "Each month is as its own Monthly Treasury Statement gave it. Treasury can correct a "
+    "month later, and the correction is in the fiscal year to date of a later statement."
+)
 
 
 def statement_warning(statement: str | None) -> str:
@@ -171,6 +175,7 @@ async def get_breakdown(
         warnings=[
             NOMINAL,
             NET_OUTLAYS,
+            AS_PUBLISHED,
             *(f"No statement for {m}." for m in missing),
         ],
         provenance=provenance,

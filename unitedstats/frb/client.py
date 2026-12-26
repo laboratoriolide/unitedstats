@@ -36,6 +36,14 @@ REVISIONS = (
     "next five releases and G.19 regularly, and at times both further back. Give the "
     "date of the release with a recent figure."
 )
+# federalreserve.gov/releases/g19/g19_technical_qa.htm, read 2026-12-25. The months are
+# those since 2010 in which the level and the Board's own growth rate disagree most.
+BREAKS = (
+    "Levels of consumer credit (G.19) jump when the Board changes its sources, as in "
+    "December 2010, December 2015, June 2021, December 2024 and March 2025. Do not "
+    "compute a change across such a month. Use the Board's own percent changes, such as "
+    "DTCTL_@%A_BA.M, which leave the breaks out."
+)
 
 
 class Loaded(NamedTuple):
@@ -148,9 +156,18 @@ async def search(query: str) -> SearchResult:
     )
 
 
-def static_warnings(releases: list[ReleaseId]) -> list[str]:
+def has_breaks(name: str) -> bool:
+    """Whether it is a level of G.19, and not a flow or a percent change."""
+    return name.startswith("DTCTL") and "%" not in name and "_XDF_" not in name
+
+
+def static_warnings(names: list[str]) -> list[str]:
     """Those that do not depend on the values, so the scripts give them too."""
-    return [] if releases == ["H15"] else [REVISIONS]  # Market rates are not revised.
+    warnings = [BREAKS] if any(map(has_breaks, names)) else []
+    # Market rates are not revised.
+    if any(release_of(name) != "H15" for name in names):
+        warnings.append(REVISIONS)
+    return warnings
 
 
 def _provenance(
@@ -234,7 +251,7 @@ async def get_series(
         )
     if not result:
         raise NotFound(" ".join(warnings) + " Find names with frb_search_series.")
-    warnings += static_warnings(releases)
+    warnings += static_warnings(names)
     total = sum(len(s.observations) for s in result)
     if total > constants.MAX_OBSERVATIONS:
         raise InvalidInput(

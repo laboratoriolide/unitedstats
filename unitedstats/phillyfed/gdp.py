@@ -28,6 +28,12 @@ ESTIMATES: tuple[Literal["first", "second", "third"], ...] = (
 )
 
 
+ROUNDING = (
+    "Growth is computed from levels with one decimal, so next to a rounding boundary "
+    "BEA's own figure can be 0.1 away."
+)
+
+
 class Version(NamedTuple):
     vintage: str
     level: float
@@ -53,11 +59,31 @@ def measure(vintage: str) -> str:
     return "GDP" if vintage >= constants.GDP_SINCE else "GNP"
 
 
-def growth(column: array[float], row: int) -> float | None:
-    """At an annual rate, with one decimal, as BEA publishes it."""
+def _unrounded(column: array[float], row: int) -> float | None:
     if row == 0 or isnan(column[row]) or isnan(column[row - 1]):
         return None
-    return round(((column[row] / column[row - 1]) ** 4 - 1) * 100, 1)
+    return ((column[row] / column[row - 1]) ** 4 - 1) * 100
+
+
+def growth(column: array[float], row: int) -> float | None:
+    """At an annual rate, with one decimal, like BEA's."""
+    exact = _unrounded(column, row)
+    return None if exact is None else round(exact, 1)
+
+
+def or_rounded(column: array[float], row: int) -> float | None:
+    """The other figure that BEA can have published, if there is one.
+
+    The file has levels with one decimal, and BEA computes growth from more. For the
+    second estimate of 2024-Q1 the levels give 1.249, and BEA published 1.3.
+    """
+    exact = _unrounded(column, row)
+    if exact is None:
+        return None
+    # Half of the last digit in both levels, and as much again in BEA's own index.
+    slack = 400 * 0.1 / column[row] + 0.005
+    near = {round(exact - slack, 1), round(exact + slack, 1)} - {round(exact, 1)}
+    return near.pop() if near else None
 
 
 def advance_vintage(quarter: str) -> str:
@@ -196,6 +222,19 @@ async def get_growth(
             "estimate since, which this server does not have. Do not call these figures "
             "current: name the estimate or the month of each."
         )
+    edges = [
+        f"{quarter.quarter} in {v.vintage} ({v.growth} or {other})"
+        for quarter in found
+        for v in quarter.versions
+        if (
+            other := or_rounded(
+                table.vintages[v.vintage], table.periods.index(quarter.quarter)
+            )
+        )
+        is not None
+    ]
+    if edges:
+        warnings.append(f"{ROUNDING} Here: {', '.join(edges)}.")
     names = {measure(name) for name in used}
     title = f"Growth of real {' and '.join(sorted(names))}"
     when = f"as it stood in the middle of {as_of}" if as_of else "past estimates"

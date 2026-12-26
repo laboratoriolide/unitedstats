@@ -124,7 +124,10 @@ def _keep(start: str | None, end: str | None) -> tuple[str, str]:
 
 DOLLARS = "Units: U.S. dollars."
 NEWER = "A later run can return other figures: Treasury adds periods and revises some."
-FISCAL = "`period` is the fiscal year, from October to September of the year it names."
+FISCAL = (
+    "`period` is the fiscal year, from October to September of the year it names. Until "
+    "FY1976 it ended on June 30."
+)
 
 DEBT_PY = """
 data = data.select(
@@ -385,6 +388,7 @@ def breakdown_scripts(
             DOLLARS,
             budget.NOMINAL,
             budget.NET_OUTLAYS,
+            budget.AS_PUBLISHED,
             NEWER,
             "`fiscal_year_to_date` adds up the months since October.",
         ],

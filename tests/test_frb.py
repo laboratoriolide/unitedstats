@@ -119,6 +119,13 @@ def test_values_citation_and_cache(downloads):
     assert get(["IP.B50001.S"], 2026).provenance.cached and len(downloads) == 2
 
 
+def test_levels_of_consumer_credit_have_breaks():
+    assert any("December 2024" in w for w in get(["DTCTL.M"], 2026).warnings)
+    for name in ("DTCTL_@%A_BA.M", "IP.B50001.S"):
+        assert not any("December 2024" in w for w in get([name], 2026).warnings)
+    assert not client.has_breaks("DTCTL_XDF_BA.M")
+
+
 def test_months_without_a_value_are_left_out_and_reported():
     result = get(["DTCTLVENA_N.M"], 2026, 2026)
     observations = result.series[0].observations

@@ -326,6 +326,19 @@ def _find_match(
                 f"{period}, not between yearly averages. The answer must say so.",
             )
     full = _full(series, period, asked_for)
+    seen = series.observations.get(period)
+    if (
+        asked_for == "level"
+        and seen
+        and seen.or_rounded is not None
+        and agrees(cited, seen.or_rounded)
+    ):
+        return Match(
+            asked_for,
+            seen.or_rounded,
+            f"This server computes {seen.value} from rounded data, and the agency's own "
+            f"figure can be {seen.or_rounded}.",
+        )
     # A sum of published months has no last digit to differ in.
     if full is None or not own or cited.word or series.yearly != "average":
         return None

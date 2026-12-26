@@ -201,6 +201,27 @@ def test_five_year_files_are_read_down_to_counties():
         get_acs(["B19013"], ["Sammamish city, Washington"], [2024], "5-year")
 
 
+def test_connecticut_changed_its_areas():
+    assert not acs.connecticut([2024, 2023], True)
+    assert not acs.connecticut([2023, 2021], False)
+    assert "planning regions" in acs.connecticut([2023, 2021], True)[0]
+
+    def notes(geographies, years=(2021, 2023)):
+        arguments = {
+            "variables": ["B01003"],
+            "geographies": geographies,
+            "years": list(years),
+            "dataset": "5-year",
+        }
+        return " ".join(reproduce_code("census_get_acs", arguments).notes)
+
+    assert "planning regions" in notes(["all counties in Connecticut"])
+    assert "planning regions" in notes(["Fairfield County, Connecticut"])
+    assert "planning regions" not in notes(["Connecticut"])
+    assert "planning regions" not in notes(["all counties in Texas"])
+    assert "planning regions" not in notes(["all counties"], (2022, 2023))
+
+
 def test_search():
     result = asyncio.run(acs.search("people from Ecuador", "1-year", None))
     assert result.matches[0].variable == "B03001_021"
