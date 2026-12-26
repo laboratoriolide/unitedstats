@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, air quality from the Environmental Protection Agency (EPA), food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -86,6 +86,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fna_get_snap_costs` | Returns what SNAP costs the federal government by fiscal year: benefits, other costs and the total |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
+| `epa_get_air_quality` | Returns the air quality index of counties or metro areas by year: days with good and unhealthy air, the median and the worst day |
+| `epa_rank_air_quality` | Ranks counties or metro areas by air quality in one year, for the nation or a state |
 | `phillyfed_get_payroll_revisions` | Returns the jobs added in a month as BLS first published them, and as revised, since 1964 |
 | `phillyfed_get_gdp_revisions` | Returns real GDP growth of a quarter as BEA first estimated it, and as revised, since 1965 |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
@@ -391,6 +393,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
 | `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them; `gdp-growth/2026-11`, GDP growth as it stood in the middle of that month |
 | `fna` | `snap/persons/Texas`, `snap/benefits/United States`, `snap-costs/total_costs` |
+| `epa` | `aqi/days_over_100/Houston, TX`, `aqi/median_aqi/Harris County, Texas` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -512,6 +515,21 @@ The tools read the monthly files of the [U.S. Climate Divisional Database](https
 - A county file has 40 MB, so the first question about counties takes some seconds. Results are cached for six hours.
 - County names come from Census's list for 2020, with the eight former counties of Connecticut, because NOAA uses those.
 - Cities, stations, daily weather, snowfall and drought are not covered.
+
+## EPA air quality
+
+The `epa_` tools read the [yearly files of the air quality index](https://aqs.epa.gov/aqsweb/airdata/download_files.html) (AQI) of the Environmental Protection Agency, which need no key and are in the public domain. They start in 1980 and have some 1,000 counties and 500 metro areas. EPA replaces them twice a year. Results are cached for a day.
+
+- Each day's index is that of the highest monitor and pollutant of the place. It is not an average of what residents breathe.
+- Places without monitors are absent. That does not mean that their air is clean.
+- The days with data differ between places. The ranking leaves out those with less than three quarters of the days of the fullest one.
+- The newest year is incomplete until the file made after May 1 of the next. The tools give it only if asked, and say so.
+- EPA applies today's index to every year, so past figures differ from those published at the time. The network of PM2.5 monitors was set up from 1999 to 2001, and earlier years rest on other pollutants. Since 2021 the index leaves out sulfur dioxide.
+- EPA's [AirData](https://rconnect-public.epa.gov/AirData/) web tool leaves out days with incomplete readings, so some of its counts of days differ from the files by a few days.
+- Not covered: concentrations of each pollutant, daily figures, forecasts, emissions, and figures for a state or the nation.
+- The archive below does not keep these files.
+
+UnitedStats is not affiliated with or endorsed by EPA.
 
 ## Past versions of figures
 

@@ -28,6 +28,7 @@ from unitedstats.core.size import SizeLimitMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
 from unitedstats.dhs import tools as dhs
 from unitedstats.docs import tools as docs
+from unitedstats.epa import tools as epa
 from unitedstats.ers import tools as ers
 from unitedstats.export import files
 from unitedstats.export.tools import export_excel
@@ -73,7 +74,8 @@ mcp = FastMCP(
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
         "contracts, grants and other awards), NOAA (temperature and "
-        "precipitation), the USDA Economic Research Service (food prices, farm "
+        "precipitation), the Environmental Protection Agency (air quality by county "
+        "and metro area), the USDA Economic Research Service (food prices, farm "
         "income, food insecurity) and the USDA Food and Nutrition Administration "
         "(SNAP, or food stamps). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
@@ -168,6 +170,8 @@ for function in (
     fna.fna_get_snap_costs,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
+    epa.epa_get_air_quality,
+    epa.epa_rank_air_quality,
     phillyfed.phillyfed_get_payroll_revisions,
     phillyfed.phillyfed_get_gdp_revisions,
     archive.us_list_archive,

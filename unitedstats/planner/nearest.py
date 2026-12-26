@@ -148,11 +148,16 @@ HINTS: dict[str, str] = {
         "temperature hot heat hotter warm warmer cold colder cool rain rainy dry wet "
         "weather climate summer winter spring normal degree record heatwave"
     ),
+    "Air quality": (
+        "air breathe smog smoke smoky haze pollution polluted pollutant ozone particle "
+        "dust soot lung clean dirty healthy unhealthy"
+    ),
     "Education, rent and age": (
         "education school college degree rent age commute language speak spanish english "
         "travel time disability veteran internet married divorced"
     ),
     "Home sales": "home house sold selling sale realtor existing",
+    "Greenhouse gas emissions": "greenhouse gas carbon dioxide emission methane co2",
     "Weather forecasts, daily or city weather, and snowfall": (
         "forecast tomorrow snow snowy snowiest blizzard"
     ),

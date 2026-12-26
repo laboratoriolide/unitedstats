@@ -82,6 +82,12 @@ en = "Temperature and precipitation since 1895, by month, state and county, comp
 es = "Temperatura y precipitación desde 1895, por mes, estado y condado, comparadas con lo normal."
 
 [[sources]]
+prefix = "epa_"
+name = "Environmental Protection Agency"
+en = "The air quality index since 1980, by county and metro area: days with good and unhealthy air, and the worst places."
+es = "El índice de calidad del aire desde 1980, por condado y área metropolitana: días de aire bueno y dañino, y los lugares peores."
+
+[[sources]]
 prefix = "ers_"
 name = "USDA Economic Research Service"
 en = "Food prices and their forecast, farm income and finances, and food security."

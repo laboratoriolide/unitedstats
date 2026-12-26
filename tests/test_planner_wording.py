@@ -763,7 +763,6 @@ def test_an_agency_is_named_for_what_is_missing(question, agency):
 @pytest.mark.parametrize(
     "question",
     [
-        "How poor is air quality in Ohio?",
         "How many people are in poor health?",
         "What banks are in the World Bank group?",
     ],

@@ -113,6 +113,7 @@ BANK_FAILURES = Source("fdic_get_failures", BANKS_FIRST_YEAR)
 BANKS = Source("fdic_get_industry", BANKS_FIRST_YEAR)
 LOCAL_DEPOSITS = Source("fdic_get_local_deposits", 1994)
 CLIMATE = Source("The NOAA tools", 1895)
+AIR_QUALITY = Source("The EPA tools", 1980)
 BIRTH_RATES = Source("cdc_get_birth_rates", 2019)
 BIRTH_COUNTS = Source("cdc_get_birth_death_counts", 2023, 2024)
 DEATHS = Source("cdc_get_deaths", 2020)
@@ -1160,6 +1161,45 @@ def _snap(question: str) -> tuple[PlanStep, ...]:
         note,
     )
     return (costs,) if early else (costs, people)
+
+
+def _air_quality(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    counties = questions.counties(question)
+    cities = [city.name for city in questions.cities(question)]
+    states = questions.states(question)
+    # "Washington, DC" is read as a state, and here it is a metro area too.
+    if "District of Columbia" in states and not cities:
+        cities = ["Washington, DC"]
+    if places := counties + cities:
+        when, note = AIR_QUALITY.span(question)
+        return (
+            PlanStep(
+                "epa_get_air_quality",
+                "Days with good and unhealthy air, the median and the worst day, by year. "
+                "A city is its metro area",
+                {"places": places} | when,
+                note,
+            ),
+        )
+    one, note = AIR_QUALITY.one_year(question)
+    ranking: dict[str, Any] = {"year": one["years"][0]} if one else {}
+    metros = re.search(r"\b(?:cit(?:y|ies)|metros?|towns?)\b", text)
+    if not metros and (states or questions.names_level(question, "county")):
+        ranking["level"] = "county"
+    if re.search(r"\b(?:best|clean\w*|good|least|healthiest|lowest)\b", text):
+        ranking |= {"measure": "percent_good", "order": "best"}
+    steps = [
+        PlanStep(
+            "epa_rank_air_quality",
+            "The places in order. For one the question names, call epa_get_air_quality "
+            "with it in `places`, such as 'Fresno, CA' or 'Fresno County, California'",
+            ranking | ({"state": state} if state else {}),
+            note,
+        )
+        for state in states[:3] or [""]
+    ]
+    return tuple(steps)
 
 
 def _climate(question: str) -> tuple[PlanStep, ...]:
@@ -3285,6 +3325,38 @@ TOPICS = (
         asks=said(wording.HOW_HOT),
     ),
     Topic(
+        "Air quality",
+        (
+            "air quality",
+            "air pollution",
+            "aqi",
+            "smog",
+            "polluted air",
+            "clean air",
+            "cleanest air",
+            "dirtiest air",
+            "unhealthy air",
+            "wildfire smoke",
+            "particulate matter",
+            "pm2.5",
+            "ozone",
+        ),
+        (),
+        (
+            (
+                "EPA's yearly index has no figure for a state or the nation. Do not "
+                "average the places: they have different monitors."
+            ),
+            (
+                "The index is that of the worst monitor each day, not an average of what "
+                "residents breathe. A place without monitors is absent, not clean."
+            ),
+            "Say how many days have data, and that EPA itself does not rank places.",
+        ),
+        _air_quality,
+        takes=("city",),
+    ),
+    Topic(
         "Past estimates of GDP growth",
         (),
         (),
@@ -3417,10 +3489,10 @@ TOPICS = (
 
 NOT_COVERED = (
     Gap(
-        "Air quality and pollution",
-        ("air quality", "air pollution", "smog", "carbon emission", "greenhouse gas"),
+        "Greenhouse gas emissions",
+        ("carbon emission", "greenhouse gas"),
         "Environmental Protection Agency",
-        "https://www.epa.gov/outdoor-air-quality-data",
+        "https://www.epa.gov/ghgemissions",
     ),
     Gap(
         "Health of the living: obesity, smoking and chronic conditions",

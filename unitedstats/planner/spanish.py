@@ -520,6 +520,11 @@ naciendo | born
 crimen | crime
 calidad del aire | air quality
 contaminacion (?:del aire|atmosferica) | air pollution
+aire (?:mas )?contaminado | polluted air
+aire (?:mas )?limpio | clean air
+esmog | smog
+(?:emision(?:es)? de )?gases de efecto invernadero | greenhouse gas emissions
+emision(?:es)? de carbono | carbon emissions
 obesidad | obesity
 fumador | smoker
 puntajes? de (?:los )?examenes | test scores

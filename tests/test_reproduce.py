@@ -154,6 +154,7 @@ REQUIRED = {
     "ers_get_food_price_forecasts": {"item": "All food", "year": 2025},
     "ers_get_farm_finances": {"series_ids": ["FIANTFI--P"]},
     "noaa_get_climate": {"places": ["TX"]},
+    "epa_get_air_quality": {"places": ["Houston, TX"]},
     "calc_real_values": {
         "source": "bls",
         "series_id": "CES0500000003",
