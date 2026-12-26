@@ -131,6 +131,10 @@ def test_three_entry_tools():
         ("home loans in my county", "hmda_get_home_loans"),
         ("math test scores of students", "nces_get_test_scores"),
         ("states with the best schools", "nces_compare_states"),
+        ("crime rate", "bjs_get_victimization"),
+        ("stolen cars", "bjs_get_victimization"),
+        ("violent crime since the 1990s", "bjs_get_violent_crime_trend"),
+        ("victims of crime by age", "bjs_get_victimization_by_group"),
     ],
 )
 def test_search_finds_tools(query, expected):

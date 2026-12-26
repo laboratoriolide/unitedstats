@@ -56,6 +56,7 @@ AGENCIES = {
     "bts": "Bureau of Transportation Statistics",
     "hmda": "FFIEC and Consumer Financial Protection Bureau",
     "nces": "National Center for Education Statistics",
+    "bjs": "Bureau of Justice Statistics",
     "phillyfed": "Federal Reserve Bank of Philadelphia",
 }
 LATEST = "latest"

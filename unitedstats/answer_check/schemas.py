@@ -111,6 +111,11 @@ SERIES_IDS = (
     "at_or_above_proficient, advanced); for a change, "
     "'change/reading/4/average_score/2019/Texas' has the first year, and `period` the "
     "last."
+    "benefits, other_costs). "
+    "bjs: 'redesigned/rate/Robbery' (or number) for 2024 and 2025 in the report for "
+    "2025; 'victimization/rate/Robbery' (or number, percent_reported) for the reports up "
+    "to 2024; 'violent-crime/all' (or reported) since 1993; 'victimization-by/age/Total "
+    "violent crime/18-24'."
 )
 
 
@@ -144,7 +149,7 @@ class CitedFigure(BaseModel):
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
-        "'phillyfed', 'fna', 'bts', 'usdm', 'hmda', 'epa', 'ncua', 'nces' or 'cms'.",
+        "'phillyfed', 'fna', 'bts', 'usdm', 'hmda', 'epa', 'ncua', 'nces', 'cms' or 'bjs'.",
     )
     unit: str | None = Field(
         default=None,
@@ -249,6 +254,8 @@ class ReadSeries(NamedTuple):
     yearly: Literal["average", "sum", "unknown"] | None = None
     # Whether each period has its own sample, so a change can be tested.
     separate_samples: bool = False
+    # The confidence level of its margins of error, in percent.
+    margin_level: int = 90
     # What the answer must say about the measure, when others have a similar name.
     note: str | None = None
     # Only for past versions: the report the figures are from, such as "2026-11", and the

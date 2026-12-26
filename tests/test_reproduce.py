@@ -145,6 +145,7 @@ REQUIRED = {
     "cms_get_medicaid_enrollment": {"start": "2026-07", "end": "2026-08"},
     "nyfed_get_rates": {"rates": ["SOFR", "SOFRINDEX"]},
     "usaspending_rank_awards": {"by": "state"},
+    "bjs_get_victimization_by_group": {"by": "age"},
     "fhfa_get_house_prices": {"places": ["TX"]},
     "fdic_get_bank_financials": {"certs": [628]},
     "fdic_get_local_deposits": {"state": "TX"},

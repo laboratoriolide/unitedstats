@@ -73,6 +73,7 @@ FIRST_TOPIC = {
     "School test scores": "¿Subieron los puntajes de los exámenes?",
     "Medicare enrollment": "¿Cuántos beneficiarios de Medicare hay en Texas?",
     "Medicaid and CHIP": "¿Cuántos niños están inscritos en Medicaid?",
+    "Crime, from a survey": "¿Cuántos robos de autos hubo en 2025?",
     "Amounts per person": "¿Cuánta deuda pública hay por habitante?",
     "Real values": "¿Los sueldos reales son más altos que en 2019?",
     "Sums and shares": "¿Cuánta gente pobre suman Texas y Ohio?",
@@ -96,8 +97,8 @@ GAPS = {
     "Harvests": "¿De qué tamaño fue la cosecha de maíz?",
     "Greenhouse gas": "¿Cuántos gases de efecto invernadero emite el país?",
     "Health of the living": "¿Qué estado tiene más obesidad?",
-    "Crime": "¿Cuántos crímenes hubo en Chicago?",
     "Schools": "¿Cuál es la tasa de graduación?",
+    "Crime by state": "¿Cuántos crímenes hubo en Chicago?",
 }
 
 

@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from unitedstats.archive import store
 from unitedstats.archive.pins import Pins
+from unitedstats.bjs import scripts as bjs
 from unitedstats.bls import scripts as bls
 from unitedstats.bts import scripts as bts
 from unitedstats.calc import scripts as calc
@@ -105,6 +106,9 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "bts_get_transport": bts.transport_scripts,
     "nces_get_test_scores": nces.scores_scripts,
     "nces_compare_states": nces.states_scripts,
+    "bjs_get_victimization": bjs.victimization_scripts,
+    "bjs_get_violent_crime_trend": bjs.trend_scripts,
+    "bjs_get_victimization_by_group": bjs.group_scripts,
     "noaa_get_climate": noaa.climate_scripts,
     "noaa_rank_places": noaa.ranking_scripts,
     "usdm_get_drought": usdm.drought_scripts,

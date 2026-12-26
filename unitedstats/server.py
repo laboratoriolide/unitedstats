@@ -13,6 +13,7 @@ from mcp.types import Icon
 
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.archive import tools as archive
+from unitedstats.bjs import tools as bjs
 from unitedstats.bls import tools as bls
 from unitedstats.bts import tools as bts
 from unitedstats.calc.adjust import calc_per_person, calc_real_values
@@ -190,6 +191,9 @@ for function in (
     fna.fna_get_snap_costs,
     nces.nces_get_test_scores,
     nces.nces_compare_states,
+    bjs.bjs_get_victimization,
+    bjs.bjs_get_violent_crime_trend,
+    bjs.bjs_get_victimization_by_group,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
     usdm.usdm_get_drought,

@@ -136,6 +136,12 @@ en = "Average scores and achievement levels in reading and mathematics (NAEP, th
 es = "Puntajes promedio y niveles de logro en lectura y matemáticas (NAEP, el Boletín de Calificaciones de la Nación), para el país y los estados."
 
 [[sources]]
+prefix = "bjs_"
+name = "Bureau of Justice Statistics"
+en = "Violent and property crime from the national survey of victims, by kind of crime and group of victims, with margins of error."
+es = "Delitos violentos y contra la propiedad según la encuesta nacional a víctimas, por tipo de delito y grupo de víctimas, con márgenes de error."
+
+[[sources]]
 prefix = "phillyfed_"
 name = "Federal Reserve Bank of Philadelphia"
 en = "Payroll jobs and GDP growth as first published, and every revision since the 1960s."

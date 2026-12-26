@@ -270,6 +270,11 @@ NEWEST = [
     ("nces", "scores/reading/4/average_score/Texas"),
     ("nces", "scores/mathematics/8/at_or_above_proficient/United States"),
     ("nces", "change/reading/4/average_score/2019/Texas"),
+    ("bjs", "redesigned/rate/Robbery"),
+    ("bjs", "victimization/number/Total property crime"),
+    ("bjs", "victimization/percent_reported/Burglary/trespassing"),
+    ("bjs", "violent-crime/reported"),
+    ("bjs", "victimization-by/age/Total violent crime/18-24"),
 ]
 
 

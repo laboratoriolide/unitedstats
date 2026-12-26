@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, SNAP (food stamps) from its Food and Nutrition Administration (FNA), and traffic deaths, air travel, driving, transit and fuel prices from the Bureau of Transportation Statistics (BTS). [[ADD drought levels from the U.S. Drought Monitor]] [[ADD home loan applications and denials from the Consumer Financial Protection Bureau (CFPB)]] [[ADD air quality from the Environmental Protection Agency (EPA)]] [[ADD credit unions from the National Credit Union Administration (NCUA)]] [[ADD school test scores from the National Center for Education Statistics (NCES)]] [[ADD Medicare and Medicaid enrollment from the Centers for Medicare & Medicaid Services (CMS)]] For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, SNAP (food stamps) from its Food and Nutrition Administration (FNA), and traffic deaths, air travel, driving, transit and fuel prices from the Bureau of Transportation Statistics (BTS). [[ADD drought levels from the U.S. Drought Monitor]] [[ADD home loan applications and denials from the Consumer Financial Protection Bureau (CFPB)]] [[ADD air quality from the Environmental Protection Agency (EPA)]] [[ADD credit unions from the National Credit Union Administration (NCUA)]] [[ADD school test scores from the National Center for Education Statistics (NCES)]] [[ADD Medicare and Medicaid enrollment from the Centers for Medicare & Medicaid Services (CMS)]] [[ADD crime victimization from the Bureau of Justice Statistics (BJS)]] For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -94,6 +94,9 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `bts_get_transport` | Returns national traffic deaths, airline passengers, flights on time, vehicle miles, transit trips, fuel prices or the Transportation Services Index, by month, quarter or year |
 | `nces_get_test_scores` | Returns scores or achievement levels in reading or mathematics over the years, for the nation or states, and whether the change is significant |
 | `nces_compare_states` | Compares the scores of all states in one year, and says which differ significantly from the nation or from one state |
+| `bjs_get_victimization` | Returns how common each kind of crime is, violent and property, with margins of error, or the share reported to police |
+| `bjs_get_violent_crime_trend` | Returns the rate of violent crime each year from 1993 to 2024 |
+| `bjs_get_victimization_by_group` | Returns rates of violent crime by sex, race, age, income, marital status or type of area of the victim |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `usdm_get_drought` | Returns how much of the US, a state or a county is in drought, by level, week by week or in the worst week of each year |
@@ -439,6 +442,7 @@ The `ncua_` tools read the [quarterly Call Report files](https://ncua.gov/analys
 | `hmda` | `originated/Texas`, `denial_rate/United States`, `denial_rate/race/Asian/Texas` |
 | `epa` | `aqi/days_over_100/Houston, TX`, `aqi/median_aqi/Harris County, Texas` |
 | `nces` | `scores/reading/4/average_score/Texas`; `change/reading/4/average_score/2019/Texas`, the change from 2019 to the year in `period` |
+| `bjs` | `redesigned/rate/Robbery` for the report for 2025, `victimization/rate/Robbery` for those up to 2024, `violent-crime/all`, `victimization-by/age/Total violent crime/18-24` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -615,6 +619,24 @@ The `cms_` tools read two datasets of the [Centers for Medicare & Medicaid Servi
 - Both datasets keep one address as they are updated, and the archive below does not keep them.
 
 UnitedStats is not affiliated with or endorsed by CMS.
+
+## Crime
+
+The `bjs_` tools read the tables of the [Bureau of Justice Statistics](https://bjs.ojp.gov/) (BJS) on the National Crime Victimization Survey, which asks households about the crimes they suffered. They need no key, are in the public domain, and the Department of Justice asks to be cited. Results are cached for six hours.
+
+| Report | Years | Data |
+|---|---|---|
+| [Preliminary estimates for 2025](https://bjs.ojp.gov/library/publications/preliminary-victimization-estimates-ncvs-2025) | 2024 and 2025 | Number and rate by kind of crime |
+| [Criminal Victimization](https://bjs.ojp.gov/library/publications/criminal-victimization-2024), 2021 to 2024 | The five years up to each, so 2017 to 2024 | Number and rate by kind of crime; for the last two years, the share reported to police and rates by group of victims |
+| The same, for 2024 | 1993 to 2024 | Rate of violent crime, and of the part reported to police |
+
+- The rates, the standard errors and the tests of each change are the ones BJS publishes. UnitedStats only multiplies the standard error by 1.96, as BJS does, for a margin of error at the 95 percent level. BJS tests each year against the last one of the report, and publishes no test between other years or between groups.
+- The survey was redesigned, and the new questionnaire finds more crime: 28.7 violent victimizations per 1,000 persons in 2024, against 23.3 with the earlier one. BJS says the two are not comparable, so results never join them.
+- The survey leaves out homicide, children under 12 and crimes against businesses, and counts crimes that nobody reported to police. FBI figures count crimes known to police.
+- BJS gives no figure for 2006.
+- BJS also has an API with the answers of each household. It is not used: its `robots.txt` closes it to programs that fetch for the users of AI assistants.
+- A new report is added by hand, because its tables can change. The live check fails when the final report for 2025, due in 2027, comes out.
+- Not covered: crime by state or city, FBI counts, hate crimes, identity theft, police and prisons. Homicides are in the CDC data.
 
 ## NOAA climate
 

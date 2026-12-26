@@ -10,6 +10,7 @@ from unitedstats.answer_check.schemas import (
     ReadSeries,
     Wanted,
 )
+from unitedstats.bjs.checks import read_series as read_bjs
 from unitedstats.bls.checks import read_series as read_bls
 from unitedstats.bts.checks import read_series as read_bts
 from unitedstats.cdc.checks import read_series as read_cdc
@@ -66,6 +67,7 @@ READERS: dict[str, Reader] = {
     "bts": read_bts,
     "hmda": read_hmda,
     "nces": read_nces,
+    "bjs": read_bjs,
     "phillyfed": read_phillyfed,
 }
 
