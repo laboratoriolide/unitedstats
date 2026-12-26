@@ -51,6 +51,8 @@ from unitedstats.server import mcp
             "Green cards and naturalizations",
         ),
         ("How many border encounters were there in 2026?", "Border encounters"),
+        ("How many refugees arrived in 2024?", "Refugees and asylum"),
+        ("How many people were deported?", "Deportations: removals and returns"),
         (
             "Which state has the highest adjusted gross income?",
             "Income and tax on tax returns, by state",
@@ -87,7 +89,15 @@ def test_uncovered_question_names_the_agency():
 
 def test_deportations_are_not_answered_with_encounters():
     plan = plan_query("How many people were deported?")
-    assert not plan.topics and "Homeland Security" in plan.not_covered[0].agency
+    assert [s.tool for t in plan.topics for s in t.steps] == [
+        "dhs_get_removals_and_returns"
+    ]
+    assert "usually means removals" in " ".join(plan.topics[0].caveats)
+
+
+def test_the_unauthorized_population_is_not_a_count():
+    plan = plan_query("How many undocumented immigrants live in the US?")
+    assert plan.not_covered[0].label.startswith("Unauthorized immigrant population")
 
 
 def test_minimum_wage_is_not_answered_with_average_pay():

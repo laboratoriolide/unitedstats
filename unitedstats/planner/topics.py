@@ -32,6 +32,7 @@ from unitedstats.census.questions import Unit
 from unitedstats.census.small_area import FIRST_YEAR as SMALL_AREA_FIRST_YEAR
 from unitedstats.census.small_area import KNOWN_YEAR as SMALL_AREA_KNOWN_YEAR
 from unitedstats.dhs.constants import DEMONYMS, EDITION
+from unitedstats.dhs.flow_tables import PROTECTION_EDITION
 from unitedstats.fdic.constants import FIRST_YEAR as BANKS_FIRST_YEAR
 from unitedstats.hmda.constants import FIRST_YEAR as HOME_LOANS_FIRST_YEAR
 from unitedstats.irs.constants import (
@@ -97,6 +98,10 @@ def _series(purpose: str, *series_ids: str) -> PlanStep:
 TRADE = Source("census_get_trade", 1985)
 IMMIGRATION = Source("dhs_get_immigration", 2015, EDITION)
 ENCOUNTERS = Source("dhs_get_border_encounters", 2021)
+REFUGEES = Source("dhs_get_refugees_and_asylum", 1980, PROTECTION_EDITION)
+ASYLUM = Source("dhs_get_refugees_and_asylum", 1990, PROTECTION_EDITION)
+# The last fiscal year has only October and November 2024 (read 2026-12-25).
+REMOVALS = Source("dhs_get_removals_and_returns", 1892, 2025)
 ACS = Source("census_get_acs", ACS_FIRST_YEAR, REPORT_YEAR)
 INCOME_REPORT = Source("census_get_report_table", 1967, REPORT_YEAR)
 POPULATION = Source(
@@ -272,6 +277,44 @@ def _encounters(question: str) -> tuple[PlanStep, ...]:
     arguments = {"citizenships": ["Total"]} | arguments | {"frequency": "month"}
     purpose = "By month, from the first month of that fiscal year"
     return (PlanStep("dhs_get_border_encounters", purpose, arguments, note),)
+
+
+def _protection(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    chosen = _countries(question)
+    where: dict[str, Any] = {"nationalities": ["Total", *chosen]} if chosen else {}
+    fiscal = questions.in_fiscal_years(question)
+    steps = []
+    for kind, source, purpose in (
+        ("refugees", REFUGEES, "People who arrived as refugees"),
+        ("asylum", ASYLUM, "People granted asylum, affirmatively and defensively"),
+    ):
+        if not re.search(r"refugee|resettle" if kind == "refugees" else "asyl", text):
+            continue
+        # Nationalities start later than the totals.
+        when, note = (source._replace(first=2015) if chosen else source).span(fiscal)
+        arguments = {"kind": kind} | where | when
+        steps.append(PlanStep("dhs_get_refugees_and_asylum", purpose, arguments, note))
+    return tuple(steps)
+
+
+def _removals(question: str) -> tuple[PlanStep, ...]:
+    chosen = _countries(question)
+    arguments: dict[str, Any] = {}
+    if chosen:
+        arguments["nationalities"] = ["Total", *chosen]
+    monthly = _within_a_year(question)
+    first = 2010 if monthly else 2014 if chosen else REMOVALS.first
+    source = REMOVALS._replace(first=first)
+    when, note = source.span(questions.in_fiscal_years(question))
+    if when and monthly:
+        # Every month of the ten largest nationalities is a long answer.
+        arguments = {"nationalities": ["Total"]} | arguments | {"frequency": "month"}
+    elif when and when["start_year"] == REMOVALS.known:
+        # With the last whole year beside it, two months are not taken for a year.
+        when["start_year"] -= 1
+    purpose = "Removals, returns and expulsions, each with its definition"
+    return (PlanStep("dhs_get_removals_and_returns", purpose, arguments | when, note),)
 
 
 # How many places a group can hold: the counties are those of Texas.
@@ -2865,7 +2908,8 @@ TOPICS = (
         ),
         unless=f"{wording.HOW_LONG_WE_LIVE}|{wording.DIED_IN_TRAFFIC}"
         f"|{wording.NEW_CITIZENS}"
-        f"|{wording.STOPPED_AT_THE_BORDER}",
+        f"|{wording.STOPPED_AT_THE_BORDER}|{wording.SENT_OUT}"
+        f"|{wording.GIVEN_REFUGE}",
     ),
     Topic(
         "Moves between states, from tax returns",
@@ -3331,6 +3375,71 @@ TOPICS = (
         ),
         _encounters,
         asks=said(wording.STOPPED_AT_THE_BORDER),
+    ),
+    Topic(
+        "Refugees and asylum",
+        (
+            "refugee",
+            "refugee arrival",
+            "refugee admission",
+            "resettled",
+            "asylum",
+            "asylee",
+            "asylum seeker",
+            "granted asylum",
+        ),
+        (),
+        (
+            (
+                "Refugees apply from outside the US; people granted asylum apply in "
+                "the US or on arriving. Do not mix the two."
+            ),
+            (
+                "The figures count people who arrived as refugees or were granted "
+                "asylum in a fiscal year. They are not applications, pending cases, "
+                "approval rates, or how many live in the US: say so if asked."
+            ),
+            (
+                "The newest figures are for fiscal 2024. Say so if the question asks "
+                "about a later year, and do not estimate it."
+            ),
+        ),
+        _protection,
+        asks=said(wording.GIVEN_REFUGE),
+    ),
+    Topic(
+        "Deportations: removals and returns",
+        (
+            "deportation",
+            "deported",
+            "deport",
+            "deporting",
+            "deportee",
+            "repatriation",
+            "immigration enforcement",
+            "ice removal",
+            "removals and returns",
+            "voluntary departure",
+        ),
+        (),
+        (
+            (
+                "'Deportation' usually means removals, which are based on an order. "
+                "Returns are not, and Title 42 expulsions are neither. Name the kind "
+                "with each figure, and do not add them without saying so."
+            ),
+            (
+                "They count events, not people. ICE and CBP publish other counts, "
+                "which do not match these."
+            ),
+            (
+                "Figures after fiscal 2023 are preliminary and end in November 2024. "
+                "DHS has not published later ones there: say so, and do not take a "
+                "number from memory or the news."
+            ),
+        ),
+        _removals,
+        asks=said(wording.SENT_OUT),
     ),
     Topic(
         "Disasters and federal disaster aid",
@@ -3930,19 +4039,15 @@ NOT_COVERED = (
         asks=said(wording.JOBLESS_CLAIMS),
     ),
     Gap(
-        "Deportations, asylum, refugees and the unauthorized population",
+        "Unauthorized immigrant population (an estimate, not a count)",
         (
-            "deportation",
-            "deported",
-            "deport",
-            "asylum",
-            "asylee",
-            "refugee",
             "undocumented",
+            "unauthorized population",
+            "illegal immigrant",
             "unauthorized immigrant",
         ),
         "Department of Homeland Security",
-        "https://ohss.dhs.gov/topics/immigration",
+        "https://ohss.dhs.gov/topics/immigration/illegal/population-estimates",
     ),
     Gap(
         "Minimum wage (the wage series here are averages, not the legal minimum)",

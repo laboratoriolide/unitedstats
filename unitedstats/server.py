@@ -27,6 +27,7 @@ from unitedstats.core.messages import ClearErrorsMiddleware
 from unitedstats.core.search import ToolSearch, closest
 from unitedstats.core.size import SizeLimitMiddleware
 from unitedstats.core.timeouts import ToolTimeoutMiddleware
+from unitedstats.dhs import flow_tools as dhs_flows
 from unitedstats.dhs import tools as dhs
 from unitedstats.docs import tools as docs
 from unitedstats.epa import tools as epa
@@ -74,7 +75,8 @@ mcp = FastMCP(
         "Treasury yields and other market interest rates), the Treasury "
         "(federal debt and budget), the Federal Housing Finance Agency (house "
         "prices), the CDC (births, deaths and life expectancy), Homeland Security (green cards, "
-        "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
+        "naturalizations, border encounters, refugees, asylum, "
+        "deportations), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), the National Credit Union Administration (credit unions), the FFIEC and CFPB (home loan "
         "applications, loans made and denial rates), USAspending.gov (federal "
@@ -167,6 +169,8 @@ for function in (
     dhs.dhs_get_immigration,
     dhs.dhs_get_green_card_classes,
     dhs.dhs_get_border_encounters,
+    dhs_flows.dhs_get_refugees_and_asylum,
+    dhs_flows.dhs_get_removals_and_returns,
     fema.fema_get_disaster_totals,
     fema.fema_search_disasters,
     irs.irs_get_state_income,

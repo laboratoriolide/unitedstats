@@ -121,6 +121,12 @@ HINTS: dict[str, str] = {
     "Border encounters": (
         "border migrant crossing cross patrol mexico illegal illegally caught agent"
     ),
+    "Refugees and asylum": (
+        "refugee asylum resettled persecution protection humanitarian granted flee"
+    ),
+    "Deportations: removals and returns": (
+        "deported deportation ice removal removed expelled returned sent back home"
+    ),
     "Disasters and federal disaster aid": (
         "disaster hurricane fire wildfire flood storm tornado earthquake fema emergency "
         "relief victim damage"
@@ -173,8 +179,8 @@ HINTS: dict[str, str] = {
     "Weather forecasts, daily or city weather, and snowfall": (
         "forecast tomorrow snow snowy snowiest blizzard"
     ),
-    "Deportations, asylum, refugees and the unauthorized population": (
-        "deported deportation ice removal asylum refugee undocumented unauthorized"
+    "Unauthorized immigrant population (an estimate, not a count)": (
+        "undocumented unauthorized illegal immigrant"
     ),
     "Minimum wage (the wage series here are averages, not the legal minimum)": (
         "minimum wage legal floor"

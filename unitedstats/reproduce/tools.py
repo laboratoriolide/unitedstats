@@ -22,6 +22,7 @@ from unitedstats.census.population_scripts import population_scripts
 from unitedstats.census.small_area_scripts import small_area_scripts
 from unitedstats.core.errors import InvalidInput
 from unitedstats.core.messages import find_name
+from unitedstats.dhs import flow_scripts as dhs_flows
 from unitedstats.dhs import scripts as dhs
 from unitedstats.epa import scripts as epa
 from unitedstats.ers import scripts as ers
@@ -84,6 +85,8 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "dhs_get_immigration": dhs.immigration_scripts,
     "dhs_get_green_card_classes": dhs.class_scripts,
     "dhs_get_border_encounters": dhs.encounter_scripts,
+    "dhs_get_refugees_and_asylum": dhs_flows.protection_scripts,
+    "dhs_get_removals_and_returns": dhs_flows.removals_scripts,
     "fema_get_disaster_totals": fema.totals_scripts,
     "fema_search_disasters": fema.disasters_scripts,
     "irs_get_state_income": irs.income_scripts,
