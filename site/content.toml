@@ -76,6 +76,12 @@ en = "Mortgage applications, loans made and denial rates since 2018, by state, c
 es = "Solicitudes de hipoteca, préstamos otorgados y tasas de rechazo desde 2018, por estado, condado o área metropolitana, y por propósito del préstamo, raza u origen étnico."
 
 [[sources]]
+prefix = "ncua_"
+name = "National Credit Union Administration"
+en = "How many credit unions there are, and their members, assets, deposits, loans and net income, by state and one by one."
+es = "Cuántas cooperativas de crédito hay, y sus socios, activos, depósitos, préstamos e ingresos netos, por estado y una por una."
+
+[[sources]]
 prefix = "fema_"
 name = "Federal Emergency Management Agency"
 en = "Disasters declared since 1953, by state and type, and the aid that followed."

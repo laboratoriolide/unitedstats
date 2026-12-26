@@ -79,6 +79,9 @@ SERIES_IDS = (
     "fdic: 'industry/net_income/United States', 'bank/628/assets' (certificate), "
     "'failures/count/United States', 'deposits/Miami-Dade, Florida'; "
     "'commercial/institutions/United States' for yearly commercial bank totals. "
+    "ncua: 'assets/Texas' (or credit_unions, members, shares_and_deposits, loans, "
+    "net_income_year_to_date, net_income_annual_rate), or 'assets/5536' for the credit "
+    "union with that charter number, by quarter. "
     "irs: 'income/wages/amount/Texas'; 'migration/net_people/Texas', or "
     "'.../Texas/California' for one other state, with periods like 2023-2024. "
     "usaspending: 'contracts/agency/NASA', 'total/country/Ecuador', "
@@ -130,7 +133,7 @@ class CitedFigure(BaseModel):
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
-        "'phillyfed', 'fna', 'bts', 'usdm', 'hmda' or 'epa'.",
+        "'phillyfed', 'fna', 'bts', 'usdm', 'hmda', 'epa' or 'ncua'.",
     )
     unit: str | None = Field(
         default=None,

@@ -41,6 +41,7 @@ from unitedstats.frb import tools as frb
 from unitedstats.hmda import tools as hmda
 from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
+from unitedstats.ncua import tools as ncua
 from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.phillyfed import tools as phillyfed
@@ -159,6 +160,8 @@ for function in (
     fdic.fdic_get_failures,
     fdic.fdic_get_local_deposits,
     hmda.hmda_get_home_loans,
+    ncua.ncua_get_credit_union_totals,
+    ncua.ncua_search_credit_unions,
     frb.frb_search_series,
     frb.frb_get_series,
     dhs.dhs_get_immigration,

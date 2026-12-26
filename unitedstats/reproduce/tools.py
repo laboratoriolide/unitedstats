@@ -32,6 +32,7 @@ from unitedstats.fna import scripts as fna
 from unitedstats.frb import scripts as frb
 from unitedstats.hmda import scripts as hmda
 from unitedstats.irs import scripts as irs
+from unitedstats.ncua import scripts as ncua
 from unitedstats.noaa import scripts as noaa
 from unitedstats.nyfed import scripts as nyfed
 from unitedstats.phillyfed import scripts as phillyfed
@@ -78,6 +79,7 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "fdic_get_failures": fdic.failures_scripts,
     "fdic_get_local_deposits": fdic.deposits_scripts,
     "hmda_get_home_loans": hmda.home_loans_scripts,
+    "ncua_get_credit_union_totals": ncua.totals_scripts,
     "frb_get_series": frb.series_scripts,
     "dhs_get_immigration": dhs.immigration_scripts,
     "dhs_get_green_card_classes": dhs.class_scripts,

@@ -182,7 +182,6 @@ HINTS: dict[str, str] = {
     "GDP and national accounts, as they stand now": "gdp economy economic growth size",
     "Recessions: when they start and end": "recession downturn crash slump",
     "Mortgage rates": "mortgage refinance",
-    "Credit unions": "union credit member",
     "Harvests, acres, yields, animals and numbers of farms": (
         "harvest acre yield bushel cow animal count"
     ),

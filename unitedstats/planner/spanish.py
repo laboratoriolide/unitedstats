@@ -640,6 +640,9 @@ activos? (?:de (?:los )?bancos|bancarios) | bank assets
 depositos? (?:bancarios?|en (?:los )?bancos) | bank deposits
 sucursal(?:es)? (?:bancarias?|de (?:los )?bancos) | bank branches
 cooperativas? de (?:ahorro y )?credito | credit unions
+uniones de credito | credit unions
+union de credito | credit union
+(?:socios|miembros|afiliados) (?:de|en) (?:las )?(?:cooperativas de (?:ahorro y )?credito|uniones de credito) | credit union members
 banco | bank
 deposito | deposits
 

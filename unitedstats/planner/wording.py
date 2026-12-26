@@ -199,6 +199,13 @@ NAMED_BANK = (
     r"|american express|discover|charles schwab|popular|flagstar|valley national"
     r"|first citizens|east west|usaa federal savings|synchrony) bank)\b"
 )
+# The large credit unions whose name a question may give alone.
+NAMED_CREDIT_UNION = (
+    r"\b(?:navy federal|penfed|pentagon federal|becu|schoolsfirst|golden ?1|vystar|rbfcu"
+    r"|randolph-brooks|mountain america|(?:state employees'?|boeing employees'?|alliant"
+    r"|america first|suncoast|first tech|security service|digital federal)"
+    r"(?: federal)? credit union)\b"
+)
 # Who holds the deposits of a place: "Which banks dominate in Dallas County?"
 BANKS_OF_A_PLACE = (
     rf"\bbanks?\b{NEAR}\b(?:dominat\w+|lead\w*|market shares?)\b"
