@@ -70,6 +70,12 @@ en = "The finances of each insured bank, bank failures since 1934, and deposits 
 es = "Las finanzas de cada banco asegurado, las quiebras bancarias desde 1934 y los depósitos por estado y condado."
 
 [[sources]]
+prefix = "ncua_"
+name = "National Credit Union Administration"
+en = "How many credit unions there are, and their members, assets, deposits, loans and net income, by state and one by one."
+es = "Cuántas cooperativas de crédito hay, y sus socios, activos, depósitos, préstamos e ingresos netos, por estado y una por una."
+
+[[sources]]
 prefix = "fema_"
 name = "Federal Emergency Management Agency"
 en = "Disasters declared since 1953, by state and type, and the aid that followed."

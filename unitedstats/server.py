@@ -38,6 +38,7 @@ from unitedstats.fna import tools as fna
 from unitedstats.frb import tools as frb
 from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
+from unitedstats.ncua import tools as ncua
 from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
 from unitedstats.phillyfed import tools as phillyfed
@@ -71,7 +72,8 @@ mcp = FastMCP(
         "prices), the CDC (births, deaths and life expectancy), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
-        "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
+        "returns), the FDIC (banks and bank failures), the National Credit "
+        "Union Administration (credit unions), USAspending.gov (federal "
         "contracts, grants and other awards), NOAA (temperature and "
         "precipitation), the USDA Economic Research Service (food prices, farm "
         "income, food insecurity) and the USDA Food and Nutrition Administration "
@@ -149,6 +151,8 @@ for function in (
     fdic.fdic_get_industry,
     fdic.fdic_get_failures,
     fdic.fdic_get_local_deposits,
+    ncua.ncua_get_credit_union_totals,
+    ncua.ncua_search_credit_unions,
     frb.frb_search_series,
     frb.frb_get_series,
     dhs.dhs_get_immigration,

@@ -45,6 +45,7 @@ AGENCIES = {
     "dhs": "U.S. Department of Homeland Security",
     "fema": "Federal Emergency Management Agency",
     "fdic": "Federal Deposit Insurance Corporation",
+    "ncua": "National Credit Union Administration",
     "irs": "Internal Revenue Service",
     "usaspending": "USAspending.gov",
     "ers": "USDA Economic Research Service",
@@ -105,7 +106,7 @@ def _is_stock(source: str, series_id: str) -> bool:
     """Whether the series is an amount on the last day of its period."""
     if source == "treasury":
         return series_id.lower().startswith("debt/")
-    return source == "fdic" and not re.search(
+    return source in ("fdic", "ncua") and not re.search(
         r"net_income|failures", series_id, re.IGNORECASE
     )
 

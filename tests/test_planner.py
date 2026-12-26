@@ -59,6 +59,10 @@ from unitedstats.server import mcp
         ("How many banks failed in 2009?", "Bank failures"),
         ("What are the largest banks?", "Banks: number, size and profits"),
         ("Who has the most bank deposits?", "Bank deposits and branches by place"),
+        (
+            "How many credit unions are there?",
+            "Credit unions: number, members, size and profits",
+        ),
         ("Will groceries cost more next year?", "Food prices"),
         (
             "What is farm income in Iowa?",
@@ -305,7 +309,10 @@ def test_bank_steps_are_filled_in():
     }
     found = steps("Which banks have the most bank deposits in Texas?")
     assert found == {"fdic_get_local_deposits": {"state": "Texas"}}
-    assert plan_query("How big are credit unions?").not_covered
+    assert steps("How big are credit unions?") == {
+        "ncua_get_credit_union_totals": {},
+        "ncua_search_credit_unions": {},
+    }
 
 
 @pytest.mark.parametrize(

@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), credit unions from the National Credit Union Administration (NCUA), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -67,6 +67,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fdic_get_industry` | Returns the number of banks and their total assets, deposits and profits, for the country or a state |
 | `fdic_get_failures` | Returns bank failures by year, and each bank with its estimated loss |
 | `fdic_get_local_deposits` | Returns deposits, branches and market shares in a state or county |
+| `ncua_get_credit_union_totals` | Returns the number of credit unions and their members, assets, deposits, loans and net income, for the nation or states |
+| `ncua_search_credit_unions` | Finds a credit union by name, or lists the largest of the country or a state, with its figures |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization, consumer credit, Treasury yields or other interest rates |
 | `frb_get_series` | Returns observations for those series, with a citation |
 | `dhs_get_immigration` | Returns new green cards or naturalizations by country of birth and fiscal year |
@@ -355,7 +357,19 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 - Quarterly totals leave out the insured branches of foreign banks, as FDIC's Quarterly Banking Profile does.
 - FDIC corrects past reports and the API has only the newest version. The archive below does not keep them.
-- Credit unions are not covered.
+- Credit unions are not in these data. They have [their own tools](#credit-unions).
+
+## Credit unions
+
+The `ncua_` tools read the [quarterly Call Report files](https://ncua.gov/analysis/credit-union-corporate-call-report-data/quarterly-data) of the National Credit Union Administration (NCUA), which need no key. NCUA lists them as a [U.S. government work](https://ncua.gov/data.json). The tools cover every quarter since 2008. NCUA publishes each one about two and a half months after it ends. Amounts are in dollars.
+
+- The totals are those of federally insured credit unions, as in NCUA's [Quarterly Credit Union Data Summary](https://ncua.gov/files/publications/analysis/quarterly-data-summary-2026-Q3.pdf). The search also finds the others: 85 in the third quarter of 2026, all with a state charter.
+- Net income adds up from January 1. The totals also give it at an annual rate, as NCUA's summaries do.
+- NCUA does not update a file after it comes out, while its later summaries revise past quarters. For example, members in the third quarter of 2025 are 145.0 million in the file and 144.7 million in the summary published a year later.
+- Up to the first quarter of 2022 a credit union counts in the state of its address, and since then in the state NCUA records for its charter. With this rule the files give the same state figures as NCUA's Quarterly U.S. Map Review.
+- Loans to other credit unions are part of loans since the first quarter of 2022.
+- Each quarter is a file of about 8 MB, so a call reads at most 20. Results are cached for a day.
+- Corporate credit unions, branches, failures, delinquency and capital ratios are not covered. `reproduce_code` writes the totals, not the search.
 
 ## Federal Reserve Board releases
 
@@ -388,6 +402,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador` |
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
 | `fdic` | `industry/net_income/United States`, `bank/628/assets`, `commercial/branches/Texas`, `failures/count/United States`, `deposits/Miami-Dade, Florida` |
+| `ncua` | `credit_unions/United States`, `assets/Texas`, `members/5536` for the credit union with that charter number |
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
 | `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them; `gdp-growth/2026-11`, GDP growth as it stood in the middle of that month |
 | `fna` | `snap/persons/Texas`, `snap/benefits/United States`, `snap-costs/total_costs` |

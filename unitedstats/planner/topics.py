@@ -40,6 +40,7 @@ from unitedstats.irs.constants import (
     MIGRATION_KNOWN_YEAR,
     STATES,
 )
+from unitedstats.ncua.constants import FIRST_YEAR as CREDIT_UNIONS_FIRST_YEAR
 from unitedstats.phillyfed.constants import MAX_MONTHS as MAX_REVISED_MONTHS
 from unitedstats.phillyfed.constants import MAX_QUARTERS as MAX_REVISED_QUARTERS
 from unitedstats.planner import wording
@@ -112,6 +113,7 @@ MOVES = Source("The IRS migration tools", MIGRATION_FIRST_YEAR, MIGRATION_KNOWN_
 BANK_FAILURES = Source("fdic_get_failures", BANKS_FIRST_YEAR)
 BANKS = Source("fdic_get_industry", BANKS_FIRST_YEAR)
 LOCAL_DEPOSITS = Source("fdic_get_local_deposits", 1994)
+CREDIT_UNIONS = Source("ncua_get_credit_union_totals", CREDIT_UNIONS_FIRST_YEAR)
 CLIMATE = Source("The NOAA tools", 1895)
 BIRTH_RATES = Source("cdc_get_birth_rates", 2019)
 BIRTH_COUNTS = Source("cdc_get_birth_death_counts", 2023, 2024)
@@ -992,6 +994,52 @@ def _bank_deposits(question: str) -> tuple[PlanStep, ...]:
             note,
         )
         for spot in spots
+    )
+
+
+def _credit_unions(question: str) -> tuple[PlanStep, ...]:
+    if named := re.search(wording.NAMED_CREDIT_UNION, question, re.IGNORECASE):
+        return (
+            PlanStep(
+                "ncua_search_credit_unions",
+                "The credit union, with its members, assets, deposits, loans and net "
+                "income. Add `quarter`, such as 2024-Q4, for another date",
+                {"name": named[0]},
+            ),
+        )
+    states = questions.states(question)
+    each = not states and questions.asks_each_state(question)
+    if each or questions.asks_which(question, "state"):
+        states = ["all states"]
+    when, note = CREDIT_UNIONS.dates(question, "year")
+    # The fourth quarter of this year is not out.
+    this_year = when.get("start") == str(today().year)
+    if _within_a_year(question) or this_year:
+        when, note = CREDIT_UNIONS.dates(question, "quarter")
+    elif when:
+        when["frequency"] = "year"
+    calls = [when]
+    if states == ["all states"] and when.get("start") != when.get("end"):
+        # One call has no room for many quarters of every state, so it takes the ends.
+        last = {name: value for name, value in when.items() if name != "start"}
+        calls = [when | {"end": when["start"]}, last] if "start" in when else [when]
+    places = {"places": states} if states else {}
+    purpose = "How many credit unions there are, with their members, assets, deposits, "
+    return (
+        *(
+            PlanStep(
+                "ncua_get_credit_union_totals",
+                f"{purpose}loans and net income",
+                places | dates,
+                note,
+            )
+            for dates in calls
+        ),
+        PlanStep(
+            "ncua_search_credit_unions",
+            "The largest credit unions. For one of them, add its `name`",
+            _in_state(question),
+        ),
     )
 
 
@@ -3150,6 +3198,31 @@ TOPICS = (
         asks=said(f"{wording.BRANCHES_CLOSED}|{wording.BANKS_OF_A_PLACE}"),
     ),
     Topic(
+        "Credit unions: number, members, size and profits",
+        ("credit union", "ncua"),
+        (),
+        (
+            (
+                "The totals cover federally insured credit unions, as NCUA's summaries "
+                "do. Credit unions are not banks, and the FDIC tools leave them out."
+            ),
+            (
+                "Net income adds up from January 1. Compare the same quarter of two "
+                "years, or give the annual rate."
+            ),
+            (
+                "The number falls as credit unions merge, so do not call the difference "
+                "failures. This server has no list of failed ones."
+            ),
+            (
+                "A state's total has all the members and assets of the credit unions "
+                "counted there, wherever the members live."
+            ),
+        ),
+        _credit_unions,
+        asks=said(wording.NAMED_CREDIT_UNION),
+    ),
+    Topic(
         "Food prices",
         (
             "food price",
@@ -3556,11 +3629,5 @@ NOT_COVERED = (
         ("mortgage",),
         "Freddie Mac",
         "https://www.freddiemac.com/pmms",
-    ),
-    Gap(
-        "Credit unions",
-        ("credit union",),
-        "National Credit Union Administration",
-        "https://ncua.gov/analysis",
     ),
 )

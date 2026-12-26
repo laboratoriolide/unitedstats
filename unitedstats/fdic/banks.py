@@ -88,7 +88,7 @@ async def search_banks(
         raise NotFound(
             "No bank matches."
             + ("" if include_closed else " Set include_closed to look for old ones.")
-            + " Credit unions are not insured by FDIC."
+            + " Credit unions are in ncua_search_credit_unions."
         )
 
     def rank(row: Row) -> tuple[bool, float]:

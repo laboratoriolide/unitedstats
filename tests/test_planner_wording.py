@@ -49,6 +49,20 @@ ASKED = [
     ),
     ("fdic_search_banks", {"name": "Wells Fargo"}, ["How big is Wells Fargo?"]),
     (
+        "ncua_search_credit_unions",
+        {"name": "Navy Federal"},
+        ["How big is Navy Federal?", "¿Qué tan grande es Navy Federal?"],
+    ),
+    (
+        "ncua_get_credit_union_totals",
+        {"places": ["Texas"]},
+        [
+            "How many people belong to a credit union in Texas?",
+            "¿Cuántos socios de cooperativas de ahorro y crédito hay en Texas?",
+            "¿Cuántos miembros tienen las uniones de crédito en Texas?",
+        ],
+    ),
+    (
         "fdic_get_local_deposits",
         {"state": "Texas", "county": "Dallas County"},
         ["Which banks dominate in Dallas County, Texas?"],

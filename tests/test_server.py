@@ -106,6 +106,8 @@ def test_three_entry_tools():
         ("how many banks are there", "fdic_get_industry"),
         ("bank failures", "fdic_get_failures"),
         ("bank branches in a county", "fdic_get_local_deposits"),
+        ("how many credit unions are there", "ncua_get_credit_union_totals"),
+        ("largest credit unions", "ncua_search_credit_unions"),
         ("grocery prices forecast", "ers_get_food_prices"),
         ("was the food price forecast right", "ers_get_food_price_forecasts"),
         ("farm income by state", "ers_get_farm_finances"),
