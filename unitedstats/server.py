@@ -76,7 +76,7 @@ mcp = FastMCP(
         "prices), the CDC (births, deaths and life expectancy), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
-        "returns), the FDIC (banks and bank failures), the FFIEC and CFPB (home loan "
+        "returns), the FDIC (banks and bank failures), the National Credit Union Administration (credit unions), the FFIEC and CFPB (home loan "
         "applications, loans made and denial rates), USAspending.gov (federal "
         "contracts, grants and other awards), NOAA (temperature and "
         "precipitation), the U.S. Drought Monitor (drought levels), "

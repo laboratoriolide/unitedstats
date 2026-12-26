@@ -1059,6 +1059,10 @@ def _home_loans(question: str) -> tuple[PlanStep, ...]:
                 note,
             )
             for by in groups[:3] or [""]
+        ),
+    )
+
+
 def _credit_unions(question: str) -> tuple[PlanStep, ...]:
     if named := re.search(wording.NAMED_CREDIT_UNION, question, re.IGNORECASE):
         return (
