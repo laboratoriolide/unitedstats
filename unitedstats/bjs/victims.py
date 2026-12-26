@@ -156,7 +156,7 @@ def choose(
     if crimes == []:
         raise InvalidInput("Give at least one kind of crime, or leave `crimes` out.")
     year = _report_year(report_year, NEWEST)
-    asked = list(dict.fromkeys(crimes or []))
+    asked: list[str] = list(dict.fromkeys(crimes or []))
     wanted = asked or available(year, measure)
     lacks = not wanted or set(wanted) - set(available(year, measure))
     if lacks and report_year is None:

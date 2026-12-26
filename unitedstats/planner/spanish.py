@@ -1073,7 +1073,9 @@ def _translate(text: str, *, starts: bool, shouting: bool) -> str:
                 continue
             if len(found) > 1 and found.isupper() and not shouting:
                 continue
-        parts += [text[end : match.start()], _ENTRIES[(match.lastindex or 1) - 1][1]]
+        english = _ENTRIES[(match.lastindex or 1) - 1][1]
+        # The same word in both languages keeps its capital: "Navy Federal" is a name.
+        parts += [text[end : match.start()], found if english == match[0] else english]
         end = match.end()
     return "".join([*parts, text[end:]])
 

@@ -228,7 +228,7 @@ async def search(
         total=len(here),
         credit_unions=[
             schemas.CreditUnionRow(
-                **one._asdict() | {"state": STATES.get(one.state, one.state)}
+                **one._replace(state=STATES.get(one.state, one.state))._asdict()
             )
             for one in here[:limit]
         ],
