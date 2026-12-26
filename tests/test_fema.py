@@ -4,6 +4,7 @@ import asyncio
 import csv
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
@@ -108,6 +109,59 @@ def calls(monkeypatch):
 
 def run(tool, **arguments):
     return asyncio.run(getattr(tools, tool)(**arguments))
+
+
+def test_fetch_continues_after_a_short_page(monkeypatch):
+    asked = []
+
+    async def get(url, params):
+        asked.append(params.copy())
+        start = int(params.get("$skip", 0))
+        return {
+            "metadata": {"count": 3},
+            DECLARATIONS.entity: [
+                {"disasterNumber": n} for n in range(start + 1, min(start + 2, 3) + 1)
+            ],
+        }
+
+    monkeypatch.setattr(client, "get_json", get)
+    rows = asyncio.run(client._fetch(DECLARATIONS))
+    assert [r["disasterNumber"] for r in rows] == [1, 2, 3]
+    assert asked[1]["$skip"] == "2"
+    assert all(p["$orderby"] == "disasterNumber" for p in asked)
+
+
+@pytest.mark.parametrize("second_page", [[], [{"disasterNumber": 1}]])
+def test_fetch_refuses_empty_or_repeated_pages(monkeypatch, second_page):
+    async def get(url, params):
+        page = second_page if "$skip" in params else [{"disasterNumber": 1}]
+        return {"metadata": {"count": 2}, DECLARATIONS.entity: page}
+
+    monkeypatch.setattr(client, "get_json", get)
+    with pytest.raises(UpstreamError, match="empty or repeated page"):
+        asyncio.run(client._fetch(DECLARATIONS))
+
+
+def test_python_script_refuses_incomplete_data(monkeypatch, tmp_path):
+    class Reply:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def read(self):
+            return json.dumps(
+                {"metadata": {"count": 2}, DECLARATIONS.entity: [{"disasterNumber": 1}]}
+            ).encode()
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: Reply())
+    script = reproduce_code("fema_get_disaster_totals", {}, "python").scripts[0].code
+    path = tmp_path / "script.py"
+    path.write_text(script)
+    with pytest.raises(ValueError, match="incomplete"):
+        runpy.run_path(str(path))
 
 
 def test_totals_by_year(calls):

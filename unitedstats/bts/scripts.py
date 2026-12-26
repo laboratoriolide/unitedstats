@@ -47,14 +47,14 @@ raw_dir.mkdir(parents=True, exist_ok=True)
 tables = {{}}
 for name, url in URLS.items():
     request = urllib.request.Request(url, headers={{"User-Agent": "unitedstats-script"}})
-    # The site is briefly unavailable (503) at times, so try up to three times.
+    # BTS sometimes returns temporary server errors, so try up to three times.
     for wait in (2, 4, None):
         try:
             with urllib.request.urlopen(request, timeout=120) as response:
                 raw = response.read()
             break
         except urllib.error.HTTPError as error:
-            if error.code != 503 or wait is None:
+            if error.code not in (429, 500, 502, 503, 504) or wait is None:
                 raise
             time.sleep(wait)
     (raw_dir / f"{{name}}.json").write_bytes(raw)
@@ -107,8 +107,10 @@ download <- function(name) {{
   path <- file.path("data/raw", paste0(name, ".json"))
   request(urls[[name]]) |>
     req_user_agent("unitedstats-script") |>
-    # The site is briefly unavailable (503) at times, so try up to three times.
-    req_retry(max_tries = 3) |>
+    # BTS sometimes returns temporary server errors, so try up to three times.
+    req_retry(max_tries = 3, is_transient = function(resp) {{
+      resp_status(resp) %in% c(429, 500, 502, 503, 504)
+    }}) |>
     req_perform(path = path)
   as_tibble(fromJSON(path))
 }}

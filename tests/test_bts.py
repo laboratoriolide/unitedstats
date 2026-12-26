@@ -241,6 +241,7 @@ def test_wrong_figures_are_caught():
     assert cited("car_crashes", "1", "2024-Q1").confirmed == []
 
 
+@pytest.mark.parametrize("status", [500, 503])
 @pytest.mark.parametrize(
     "arguments",
     [
@@ -249,7 +250,7 @@ def test_wrong_figures_are_caught():
         {"series": ["transit_trips", "gasoline_price"], "start": "2025", "end": "2025"},
     ],
 )
-def test_python_script_gives_the_same_rows(arguments, tmp_path, monkeypatch):
+def test_python_script_gives_the_same_rows(arguments, tmp_path, monkeypatch, status):
     """Runs the script on the saved replies, without the network.
 
     Each address is unavailable twice first, as the site is at times.
@@ -261,7 +262,7 @@ def test_python_script_gives_the_same_rows(arguments, tmp_path, monkeypatch):
         def __init__(self, request, timeout):
             asked[request.full_url] += 1
             if asked[request.full_url] < 3:
-                raise HTTPError(request.full_url, 503, "Service Unavailable", {}, None)
+                raise HTTPError(request.full_url, status, "Temporary error", {}, None)
             self.content = bts_api.reply(request.full_url).content
 
         def __enter__(self):
