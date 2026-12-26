@@ -61,7 +61,7 @@ OFF_SCALE = (
 )
 NOT_EPA = (
     "EPA does not rank places by air quality. This order was made here from its "
-    "figures: say so."
+    "figures: say so. A place that monitors few pollutants can look cleaner than it is."
 )
 # A place needs this share of the days of the place that has most.
 ENOUGH_DAYS = 0.75
