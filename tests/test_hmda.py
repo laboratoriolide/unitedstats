@@ -4,11 +4,13 @@ import asyncio
 import csv
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
+import threading
 from datetime import date
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlsplit
 
 import pytest
 from hmda_api import READ_ON, Api, reply
@@ -16,6 +18,7 @@ from hmda_api import READ_ON, Api, reply
 from unitedstats.answer_check.schemas import CitedFigure
 from unitedstats.answer_check.tools import check_answer
 from unitedstats.core.errors import InvalidInput, NotFound, UpstreamError
+from unitedstats.core.http import USER_AGENT
 from unitedstats.hmda import client
 from unitedstats.hmda.client import get_home_loans
 from unitedstats.hmda.constants import GROUPS
@@ -231,8 +234,30 @@ def test_mortgage_rates_are_still_not_covered(question):
     assert [g.label for g in plan_query(question).not_covered] == ["Mortgage rates"]
 
 
+@pytest.fixture
+def site():
+    """Answers as the agency's site does: only to a client that says what it is."""
+    replies = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            known = self.headers["User-Agent"] == USER_AGENT
+            self.send_response(200 if known else 403)
+            self.end_headers()
+            if known:
+                self.wfile.write(json.dumps(replies[self.path]).encode())
+
+        def log_message(self, *args):
+            pass
+
+    http = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=http.serve_forever, args=(0.01,), daemon=True).start()
+    yield f"http://127.0.0.1:{http.server_port}", replies
+    http.shutdown()
+
+
 @pytest.mark.parametrize("language", ["python", "r"])
-def test_scripts_match_the_tool(tmp_path, language):
+def test_scripts_match_the_tool(tmp_path, site, language):
     runner = sys.executable if language == "python" else shutil.which("Rscript")
     if runner is None:
         assert not os.environ.get("REQUIRE_R"), "Rscript is not installed"
@@ -250,37 +275,33 @@ def test_scripts_match_the_tool(tmp_path, language):
         code = (
             reproduce_code("hmda_get_home_loans", arguments, language).scripts[0].code
         )
-        path = tmp_path / "script"
-        path.write_text(code + save[language], encoding="utf-8")
-
-        def execute(path=path):
-            return subprocess.run(
-                [runner, str(path)],
-                cwd=tmp_path,
-                check=False,
-                capture_output=True,
-                encoding="utf-8",
-                errors="replace",
-            )
-
-        shutil.rmtree(tmp_path / "data", ignore_errors=True)
-        first = execute()
-        # Without the replies it says what to save.
-        assert first.returncode != 0 and client.BASE in first.stderr
+        address, replies = site
+        real = urlsplit(client.BASE)
         requests = client.resolve(places, by, year, year)
-        names = re.findall(r'"([\w-]+\.json)"', code)
-        assert len(names) == len(requests)
-        folder = tmp_path / "data/raw/hmda_get_home_loans"
-        folder.mkdir(parents=True, exist_ok=True)
-        for request, name in zip(requests, names, strict=True):
+        for request in requests:
             kind = request.place.kind
             field = GROUPS[by][0] if by else ""
             place = f"{kind}={request.place.code}" if kind else "nationwide"
-            (folder / name).write_text(
-                json.dumps(reply(place, year, field)), encoding="utf-8"
-            )
-        second = execute()
-        assert second.returncode == 0, second.stderr
+            url = urlsplit(request.url)
+            replies[f"{url.path}?{url.query}"] = reply(place, year, field)
+        path = tmp_path / "script"
+        code = code.replace(
+            f"{real.scheme}://{real.netloc}{real.path}", address + real.path
+        )
+        path.write_text(code + save[language], encoding="utf-8")
+        shutil.rmtree(tmp_path / "data", ignore_errors=True)
+        done = subprocess.run(
+            [runner, str(path)],
+            cwd=tmp_path,
+            check=False,
+            env={**os.environ, "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"},
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        assert done.returncode == 0, done.stderr
+        raw = tmp_path / "data/raw/hmda_get_home_loans"
+        assert len(list(raw.iterdir())) == len(requests)
         with open(tmp_path / "out.csv", encoding="utf-8") as file:
             theirs = {(r["place"], r["group"]): r for r in csv.DictReader(file)}
         ours = get(places, by, year, year).rows

@@ -418,7 +418,6 @@ The `ncua_` tools read the [quarterly Call Report files](https://ncua.gov/analys
 - One call splits the figures by one thing: loan purpose, loan type, race, ethnicity or sex. The API cannot cross two of them, such as race and purpose.
 - The API is asked once per place and year, so a call takes up to 52 of them: every state for one year, or a few places over time.
 - A metro area is given by its code, which `fhfa_search_places` finds. The largest are split into divisions. Connecticut has counties up to 2023 only.
-- The API's site refuses requests from the scripts of `reproduce_code`. They read replies that you save from a browser, and list which ones.
 - Not covered: interest rates, reasons for denial, single lenders, census tracts, income, loan amounts of denied applications (some reports have absurd ones) and years before 2018.
 
 ## Federal Reserve Board releases

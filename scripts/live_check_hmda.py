@@ -7,8 +7,6 @@ requests, no more than four at once.
 
 import asyncio
 import csv
-import json
-import re
 import subprocess
 import sys
 import tempfile
@@ -17,8 +15,6 @@ from pathlib import Path
 
 from unitedstats.answer_check.schemas import CitedFigure
 from unitedstats.answer_check.tools import check_answer
-from unitedstats.core.http import get_json
-from unitedstats.hmda import client
 from unitedstats.hmda.client import get_home_loans
 from unitedstats.hmda.constants import GROUPS
 from unitedstats.reproduce.tools import reproduce_code
@@ -98,16 +94,10 @@ async def check_answers() -> None:
     check("caught", [p.check for p in result.problems], ["value"])
 
 
-def script_rows(arguments: dict, replies: list[str], language: str) -> list[dict]:
-    """The site refuses the scripts, so the replies are saved for them, as a person would."""
+def script_rows(arguments: dict, language: str) -> list[dict]:
     script = reproduce_code("hmda_get_home_loans", arguments, language).scripts[0]
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
-        raw = folder / "data/raw/hmda_get_home_loans"
-        raw.mkdir(parents=True)
-        files = re.findall(r'"([\w-]+\.json)"', script.code)
-        for file, reply in zip(files, replies, strict=True):
-            (raw / file).write_text(reply, encoding="utf-8")
         path = folder / "script"
         path.write_text(script.code + SAVE[language], encoding="utf-8")
         subprocess.run([RUNNER[language], str(path)], cwd=folder, check=True)
@@ -119,10 +109,8 @@ async def check_scripts() -> None:
     arguments = {"places": ["TX", "US"], "by": "race", "start_year": 2024}
     arguments |= {"end_year": 2024}
     ours = (await get_home_loans(["TX", "US"], "race", 2024, 2024)).rows
-    requests = client.resolve(["TX", "US"], "race", 2024, 2024)
-    replies = [json.dumps(await get_json(r.endpoint, r.params)) for r in requests]
     for language in RUNNER:
-        rows = script_rows(arguments, replies, language)
+        rows = script_rows(arguments, language)
         theirs = {(r["place"], r["group"], int(r["denied"])) for r in rows}
         check(
             f"{language} agrees", theirs == {(r.place, r.group, r.denied) for r in ours}

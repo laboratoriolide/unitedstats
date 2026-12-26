@@ -1,9 +1,9 @@
 """Python and R scripts for the HMDA tool.
 
-The API's site answers this server's client and refuses the name the scripts of this
-project go by (HTTP 403, tried on 2026-12-25). The scripts do not go by another one: they
-read the replies a person saves from a browser. Places pass the client's checks, so
-nothing a caller types becomes code.
+The API's site refuses the short name that this project's other scripts send (HTTP 403,
+tried on 2026-12-25) and answers the server's own, which says what the project is and
+links to it. These scripts send that one. Places pass the client's checks, so nothing a
+caller types becomes code.
 """
 
 import json
@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 
 from pydantic import ConfigDict, validate_call
 
+from unitedstats.core.http import USER_AGENT
 from unitedstats.hmda import client
 from unitedstats.hmda.constants import ACTIONS, GROUPS, LICENCE, PAGE, Group
 from unitedstats.reproduce.schemas import ReproductionCode, Script
@@ -21,7 +22,7 @@ HEADER = """\
 # Written by UnitedStats (hmda_get_home_loans) on {today}
 # Source: FFIEC and Consumer Financial Protection Bureau, HMDA Data Browser API (no key)
 # {page}
-# Output: `data`, from the replies that you save in data/raw/
+# Output: `data`, and the raw replies in data/raw/
 """
 
 PYTHON = """\
@@ -29,11 +30,11 @@ PYTHON = """\
 # 0. Setup ----
 
 import json
+import urllib.request
 from pathlib import Path
 
 import polars as pl
 
-# Open each address in a browser and save the page in data/raw/ under this name.
 FILES = [
     # place, year, file, address
 {files}
@@ -41,14 +42,14 @@ FILES = [
 # How the API writes each {what}, and its name.
 GROUPS = {groups}
 
+# 1. Fetch, keeping the raw replies ----
+
 raw_dir = Path("data/raw")
 raw_dir.mkdir(parents=True, exist_ok=True)
-missing = [f"{{url}}\\n  as {{raw_dir / file}}" for _, _, file, url in FILES
-           if not (raw_dir / file).exists()]
-if missing:
-    raise SystemExit("Save these pages from a browser first:\\n" + "\\n".join(missing))
-
-# 1. Read the saved replies ----
+for _, _, file, url in FILES:
+    request = urllib.request.Request(url, headers={{"User-Agent": "{agent}"}})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        (raw_dir / file).write_bytes(response.read())
 
 rows = [
     {{
@@ -100,9 +101,9 @@ R = """\
 # 0. Setup ----
 
 library(dplyr)
+library(httr2)
 library(jsonlite)
 
-# Open each address in a browser and save the page in data/raw/ under this name.
 files <- tribble(
   ~place, ~year, ~file, ~url,
 {files}
@@ -110,20 +111,15 @@ files <- tribble(
 # How the API writes each {what}, and its name.
 groups <- c({groups})
 
+# 1. Fetch, keeping the raw replies ----
+
 dir.create("data/raw", recursive = TRUE, showWarnings = FALSE)
-files$path <- file.path("data/raw", files$file)
-missing <- files[!file.exists(files$path), ]
-if (nrow(missing) > 0) {{
-  stop(
-    "Save these pages from a browser first:\\n",
-    paste0(missing$url, "\\n  as ", missing$path, collapse = "\\n")
-  )
-}}
-
-# 1. Read the saved replies ----
-
-read_reply <- function(i) {{
-  reply <- fromJSON(files$path[i])$aggregations
+fetch_reply <- function(i) {{
+  path <- file.path("data/raw", files$file[i])
+  request(files$url[i]) |>
+    req_user_agent("{agent}") |>
+    req_perform(path = path)
+  reply <- fromJSON(path)$aggregations
   tibble(
     place = files$place[i],
     year = files$year[i],
@@ -133,7 +129,7 @@ read_reply <- function(i) {{
     amount = reply$sum
   )
 }}
-rows <- bind_rows(lapply(seq_len(nrow(files)), read_reply))
+rows <- bind_rows(lapply(seq_len(nrow(files)), fetch_reply))
 
 # 2. Prepare ----
 
@@ -182,6 +178,7 @@ def home_loans_scripts(
     r_groups = ", ".join(f"`{k}` = {json.dumps(v)}" for k, v in groups.items())
     python = PYTHON.format(
         header=header,
+        agent=USER_AGENT,
         files="\n".join(f"    ({line})," for line in files),
         what=by.replace("_", " ") if by else "group",
         groups=json.dumps(groups),
@@ -190,6 +187,7 @@ def home_loans_scripts(
     )
     r = R.format(
         header=header,
+        agent=USER_AGENT,
         files=",\n".join(f"  {line}" for line in files),
         what=by.replace("_", " ") if by else "group",
         groups=r_groups if by else '"All"',
@@ -203,15 +201,10 @@ def home_loans_scripts(
         source_url=requests[0].url,
         scripts=[
             Script(language="python", code=python, packages=["polars"]),
-            Script(language="r", code=r, packages=["dplyr", "jsonlite"]),
+            Script(language="r", code=r, packages=["dplyr", "httr2", "jsonlite"]),
         ],
         notes=[
             f"Units: {client.UNITS}.",
-            (
-                "Save the pages first: the agency's site refuses requests from these "
-                "scripts, so they read the files you save from a browser. Run without "
-                "them, a script lists what to save."
-            ),
             *client.notes(requests),
             f"Licence: {LICENCE}",
             "The rows are in alphabetical order. Without `by`, the group is 'All'.",
