@@ -359,6 +359,33 @@ SPENT_ON_FOOD_STAMPS = (
     rf"\b(?:federal|government) spen\w+{NEAR}{FOOD_STAMPS}"
     rf"|{FOOD_STAMPS}{NEAR}\b(?:federal|government) spen\w+"
 )
+_PROGRAM = r"\b(?:medicare|medicaid|medi-cal)\b"
+_PROGRAMS = rf"{_PROGRAM}(?:,? (?:and|or) {_PROGRAM})?"
+_HEALTH_MONEY = (
+    r"\b(?:spen[dt]\w*|costs?|outlays?|budgets?|pays?|paid|payments?|tax\w*|revenues?"
+    r"|premiums?|deductibles?|copay\w*|trust fund|contracts?|contractors?|fraud"
+    r"|money|dollars)\b"
+)
+_COVERED = r"\b(?:cover(?:s|ed|age)?|insur(?:ed|ance)(?! program))\b"
+# "How many are on Medicare, and how much does it cost?" asks for both.
+_SAME_PART = r"(?:(?!\bhow\b)[^.?!]){0,40}?"
+# CMS counts people here. What the programs spend is in the budget, and the survey that
+# asks people what covers them is Census's.
+NOT_ENROLLED = (
+    rf"{_HEALTH_MONEY}{_SAME_PART}{_PROGRAMS}|{_PROGRAMS}{_SAME_PART}{_HEALTH_MONEY}"
+    rf"|{_COVERED}{_SAME_PART}{_PROGRAMS}|{_PROGRAMS} {_COVERED}"
+)
+_JOINED = rf"(?:{_PROGRAM}|\bchip\b|\bhealth insurance program\b)"
+ENROLLED = rf"{_JOINED}{NEAR}\benroll\w*|\benroll\w*{NEAR}{_JOINED}"
+DUALLY_ENROLLED = (
+    r"\bdual(?:ly)?[- ]eligib\w+|\bdually[- ]enrolled"
+    r"|\bboth medicare and medicaid\b|\bboth medicaid and medicare\b"
+)
+# "Chips" are something else.
+CHIP = (
+    r"\b(?:on|in|have|has|had|get|gets|through) chip\b"
+    r"|\bchip (?:enroll\w*|program|beneficiar\w*)|\bmedicaid (?:and|or) chip\b"
+)
 NOT_FOOD_STAMPS = r"\b(?:cold|oh) snaps?\b|\bsnap (?:elections?|decisions?)\b"
 
 # Schools

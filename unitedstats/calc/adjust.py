@@ -44,6 +44,7 @@ AGENCIES = {
     "usdm": "U.S. Drought Monitor",
     "epa": "U.S. Environmental Protection Agency",
     "cdc": "Centers for Disease Control and Prevention",
+    "cms": "Centers for Medicare & Medicaid Services",
     "dhs": "U.S. Department of Homeland Security",
     "fema": "Federal Emergency Management Agency",
     "fdic": "Federal Deposit Insurance Corporation",

@@ -734,6 +734,13 @@ suficientes? (?:comida|alimentos) | enough food
 cupones? (?:de|para) (?:alimentos|comida) | food stamps
 ayudas? para (?:la |comprar )?(?:alimentos|comida) | food stamps
 estampillas? (?:de|para) (?:alimentos|comida) | food stamps
+# Medicare, Medicaid and CHIP
+beneficiari@ | beneficiary
+(?:inscrit|afiliad)@s? (?:en|a) | enrolled in
+inscripcion(?:es)? (?:en|a|de) (?:medicare) | medicare enrollment
+inscripcion(?:es)? (?:en|a|de) (?:medicaid) | medicaid enrollment
+(?:elegible|inscrit@)s? (?:para|en) ambos programas | dually eligible
+programa de seguro (?:medico|de salud) (?:infantil|para ninos) | children's health insurance program
 asistencia (?:alimentaria|nutricional) | food assistance
 agricultura | agriculture
 agricola | farm

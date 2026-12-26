@@ -71,6 +71,8 @@ FIRST_TOPIC = {
     "Home loans": "¿Cuántas solicitudes de hipoteca se rechazaron en Florida?",
     "Air quality": "¿Cómo está la calidad del aire en Ohio?",
     "School test scores": "¿Subieron los puntajes de los exámenes?",
+    "Medicare enrollment": "¿Cuántos beneficiarios de Medicare hay en Texas?",
+    "Medicaid and CHIP": "¿Cuántos niños están inscritos en Medicaid?",
     "Amounts per person": "¿Cuánta deuda pública hay por habitante?",
     "Real values": "¿Los sueldos reales son más altos que en 2019?",
     "Sums and shares": "¿Cuánta gente pobre suman Texas y Ohio?",

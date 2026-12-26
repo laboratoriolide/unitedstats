@@ -14,6 +14,7 @@ from unitedstats.bls.checks import read_series as read_bls
 from unitedstats.bts.checks import read_series as read_bts
 from unitedstats.cdc.checks import read_series as read_cdc
 from unitedstats.census.checks import read_series as read_census
+from unitedstats.cms.checks import read_series as read_cms
 from unitedstats.core.errors import (
     InvalidInput,
     NotFound,
@@ -53,6 +54,7 @@ READERS: dict[str, Reader] = {
     "usdm": read_usdm,
     "epa": read_epa,
     "cdc": read_cdc,
+    "cms": read_cms,
     "dhs": read_dhs,
     "fema": read_fema,
     "fdic": read_fdic,
