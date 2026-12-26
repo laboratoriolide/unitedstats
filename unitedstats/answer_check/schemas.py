@@ -131,8 +131,6 @@ class CitedFigure(BaseModel):
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
         "'phillyfed', 'fna', 'bts', 'usdm', 'hmda' or 'epa'.",
-        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'epa', 'ers', "
-        "'phillyfed' or 'fna'.",
     )
     unit: str | None = Field(
         default=None,

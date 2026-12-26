@@ -92,6 +92,8 @@ prefix = "usdm_"
 name = "U.S. Drought Monitor"
 en = "How much of the country, a state or a county is in drought, by level, every week since 2000."
 es = "Qué parte del país, de un estado o de un condado está en sequía, por nivel, cada semana desde 2000."
+
+[[sources]]
 prefix = "epa_"
 name = "Environmental Protection Agency"
 en = "The air quality index since 1980, by county and metro area: days with good and unhealthy air, and the worst places."
