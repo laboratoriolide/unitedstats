@@ -360,3 +360,92 @@ ACS_FACTS = "|".join(pattern for pattern, _ in ACS_WORDS)
 def acs_words(text: str) -> str:
     """What to search the ACS for, or nothing if the question is about something else."""
     return next((words for pattern, words in ACS_WORDS if re.search(pattern, text)), "")
+
+
+_CHILD = r"(?:child\w*|kids?|teen\w*|adolescents?|youths?|students?|boys|girls)"
+_ILL = r"(?:obes\w+|overweight|vap(?:e|es|ing)|smok(?:e|es|ing)|diabetes|depress(?:ed|ion)|asthma)"
+CHILD_HEALTH = rf"\b{_CHILD}\b{NEAR}\b{_ILL}\b|\b{_ILL}\b{NEAR}\b{_CHILD}\b"
+ECONOMIC_DEPRESSION = (
+    rf"\beconom\w*\b{NEAR}\bdepression\b|\bdepression\b{NEAR}\beconom\w*"
+)
+_HAVE = r"\b(?:have|has|had|having|with|living|suffer\w*|diagnos\w+)\b"
+# How a question names the health of adults, and the measure of the CDC tools.
+HEALTH_WORDS = (
+    (r"\bobes\w+|\boverweight\b|\bfattest\b", "obesity"),
+    (r"\bvap(?:e|es|ing)\b|\be-?cig\w*", "vaping"),
+    (
+        (
+            r"\bsmok(?:ers?|ing)\b(?! guns?\b)|\btobacco use\b"
+            r"|(?<!wildfire )(?<!of )\bsmokes?\b(?! (?:detector|alarm))"
+        ),
+        "smoking",
+    ),
+    (r"\bdiabet\w+", "diabetes"),
+    (r"\bhigh blood pressure\b|\bhypertension\b", "high_blood_pressure"),
+    (r"\bcholesterol\b", "high_cholesterol"),
+    # Not the Depression of the 1930s.
+    (
+        (
+            r"(?<!great )(?<!economic )(?<!the )\bdepression\b(?!-era)|\bdepression rate"
+            r"|\b(?:clinically )?depressed (?:people|adults|americans)\b"
+            r"|\b(?:people|adults|americans|women|men) (?:are |feel )?depressed\b"
+        ),
+        "depression",
+    ),
+    (r"\basthma\w*", "asthma"),
+    (r"\bcopd\b|\bemphysema\b|\bchronic bronchitis\b", "copd"),
+    (r"\barthritis\b", "arthritis"),
+    (
+        rf"{_HAVE}{NEAR}\b(?:coronary )?heart disease\b|\bcoronary\b",
+        "coronary_heart_disease",
+    ),
+    (rf"{_HAVE}{NEAR}\bstrokes?\b", "stroke"),
+    (rf"{_HAVE}{NEAR}\bcancer\b", "cancer"),
+    (
+        (
+            r"\b(?:binge|heavy|excessive) drink\w*|\bdrink(?:s|ing)? (?:too much|alcohol"
+            r"|heavily|the most)\b|\balcohol (?:use|consumption)\b"
+        ),
+        "binge_drinking",
+    ),
+    (
+        (
+            r"\bphysical(?:ly)? (?:in)?activ\w+|\bsedentary\b"
+            r"|\bexercises? (?:the )?(?:least|less|most|more|enough|regularly)\b"
+            r"|\b(?:n't|not|no|never|without|get|enough) exercise\b"
+        ),
+        "no_exercise",
+    ),
+    (
+        r"\b(?:enough|short) sleep\b|\bsleep[- ]deprived\b|\bsleeps? (?:the )?(?:less|least)\b",
+        "short_sleep",
+    ),
+    (
+        r"\bmental distress\b|\b(?:poor|bad|worst|worse) mental health\b",
+        "frequent_mental_distress",
+    ),
+    (
+        (
+            r"\b(?:poor|bad|ill|fair) health\b"
+            r"|\b(?:un)?health(?:ier|iest)\b(?! (?:econom|bank|job|labor|business|finance))"
+            r"|\b(?:most|least) (?:un)?healthy\b"
+        ),
+        "poor_health",
+    ),
+)
+_DEATHS = r"\b(?:die|dies|died|dying|deaths?|dead\w*|mortality|kill\w*|fatal\w*)\b"
+
+
+def adult_health(text: str) -> str:
+    """The health of living adults a question asks about, in its own words."""
+    if re.search(_DEATHS, text):
+        return ""
+    for pattern, _ in HEALTH_WORDS:
+        if match := re.search(pattern, text):
+            return match[0].strip()
+    return ""
+
+
+def health_measures(text: str) -> list[str]:
+    """As the CDC tools name them, in the order of HEALTH_WORDS."""
+    return [name for pattern, name in HEALTH_WORDS if re.search(pattern, text)]

@@ -42,8 +42,8 @@ es = "Índices de precios de vivienda del país, los estados y unas 400 áreas m
 [[sources]]
 prefix = "cdc_"
 name = "Centers for Disease Control and Prevention"
-en = "Births, deaths and their causes, life expectancy, and infant and maternal mortality. Most recent figures are provisional."
-es = "Nacimientos, muertes y sus causas, esperanza de vida, y mortalidad infantil y materna. La mayoría de las cifras recientes son provisionales."
+en = "Births, deaths and their causes, life expectancy, and infant and maternal mortality. Most recent figures are provisional. Also obesity, smoking, diabetes, depression and other conditions of adults, by state and county."
+es = "Nacimientos, muertes y sus causas, esperanza de vida, y mortalidad infantil y materna. La mayoría de las cifras recientes son provisionales. También obesidad, tabaquismo, diabetes, depresión y otros problemas de salud de los adultos, por estado y condado."
 
 [[sources]]
 prefix = "dhs_"

@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths, life expectancy and the health of adults from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -34,6 +34,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `cdc_get_leading_causes` | Returns final yearly deaths for the ten leading causes, by state |
 | `cdc_get_life_expectancy` | Returns national life expectancy at birth, by sex and year |
 | `cdc_get_state_life_expectancy` | Returns life expectancy at birth by state, sex and year |
+| `cdc_get_state_health` | Returns the percent of adults with obesity, diabetes, depression or another condition or habit, by state and year |
+| `cdc_get_county_health` | Returns the same by county, estimated by a model, and ranks counties |
 | `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
 | `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
@@ -212,7 +214,7 @@ BLS.gov cannot vouch for the data or analyses derived from these data after the 
 
 ## CDC data
 
-The CDC tools read [data.cdc.gov](https://data.cdc.gov/), the open data site of the Centers for Disease Control and Prevention, which needs no key. The figures come from its National Center for Health Statistics. Results are cached for six hours.
+The CDC tools read [data.cdc.gov](https://data.cdc.gov/), the open data site of the Centers for Disease Control and Prevention, which needs no key. The figures come from its National Center for Health Statistics, except those on the [health of adults](#health-of-adults). Results are cached for six hours.
 
 | Data | Places | Period (checked 2026-12-24) | Status |
 |---|---|---|---|
@@ -229,6 +231,24 @@ In the number of births by state, New York leaves out New York City, which CDC d
 Life expectancy after 2017 for the nation, and after 2021 for the states, is copied into [`life_tables.py`](unitedstats/cdc/life_tables.py) from CDC's reports. The open data site does not have those years, the site with the reports refuses programs, and the [robots.txt](https://ftp.cdc.gov/robots.txt) of the one with the Excel files closes it to them. Add each new year by hand: the nation's comes out in December or January, and the states' some months later.
 
 The data are in the public domain. They are available free of charge at data.cdc.gov, and their use here does not imply endorsement by CDC, HHS or the United States Government.
+
+### Health of adults
+
+Two CDC projects give the percent of adults with a health condition or habit, always with a 95 percent confidence interval. Both come from its National Center for Chronic Disease Prevention and Health Promotion.
+
+| Data | Places | Period (checked 2026-12-25) |
+|---|---|---|
+| Behavioral Risk Factor Surveillance System (BRFSS): [crude](https://data.cdc.gov/d/dttw-5yxu) and [adjusted for age](https://data.cdc.gov/d/d2rk-yvas) | States, DC, Guam, Puerto Rico and the Virgin Islands | Yearly, 2011 to 2025. Vaping since 2016, frequent mental distress since 2019, and high blood pressure and cholesterol in odd years |
+| [PLACES](https://data.cdc.gov/d/swc5-untb), 2025 release | Nation and counties | 2023, and 2022 for short sleep |
+
+- BRFSS is a telephone survey of people aged 18 and over. It records what they say of themselves, so its obesity rate is lower than the one CDC finds when it measures people.
+- CDC changed the method of BRFSS in 2011. Earlier years are not here, because they cannot be compared.
+- A state can be missing in a year. In 2025 California, Mississippi and Nevada are. The tool names them.
+- BRFSS has no national rate. For the United States the tool gives CDC's median of the 50 states and DC, which has no interval.
+- PLACES estimates come from a model. CDC says not to use them to judge the effect of local programs or to follow a county over time, so only one release is here.
+- Kentucky and Pennsylvania counties have no figures for 2023.
+- A figure CDC withholds, because too few people answered or live there, is null with the reason. It is not zero.
+- Children, health measured by examination (NHANES), cities, census tracts and ZIP codes are not covered, nor are the other questions of the two projects.
 
 ## Census files
 
@@ -384,7 +404,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
 | `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
 | `frb` | The series name: `IP.B50001.S`, `RIFLGFCY10_N.B` |
-| `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas`, `life-expectancy/Texas/Female` |
+| `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas`, `life-expectancy/Texas/Female`, `health/obesity/Texas`, `county-health/obesity/Harris County, Texas` (`health-age-adjusted` and `county-health-age-adjusted` for those rates) |
 | `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador` |
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
 | `fdic` | `industry/net_income/United States`, `bank/628/assets`, `commercial/branches/Texas`, `failures/count/United States`, `deposits/Miami-Dade, Florida` |

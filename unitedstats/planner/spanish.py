@@ -521,7 +521,24 @@ crimen | crime
 calidad del aire | air quality
 contaminacion (?:del aire|atmosferica) | air pollution
 obesidad | obesity
+obes[oa]s? | obese
+sobrepeso | overweight
+adult[oa]s? | adults
 fumador | smoker
+fumador(?:es|as?) | smokers
+fuman? | smoke
+tabaquismo | smoking
+vapean? | vape
+diabetes | diabetes
+diabetic[oa]s? | people with diabetes
+(?:presion|tension) (?:arterial )?alta | high blood pressure
+hipertension(?: arterial)? | hypertension
+colesterol(?: alto)? | high cholesterol
+depresion | depression
+asma | asthma
+artritis | arthritis
+mala salud | poor health
+salud mental | mental health
 puntajes? de (?:los )?examenes | test scores
 matricula escolar | school enrollment
 crimenes | crimes

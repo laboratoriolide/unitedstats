@@ -18,6 +18,7 @@ from unitedstats.calc.adjust import calc_per_person, calc_real_values
 from unitedstats.calc.survey import calc_acs_total
 from unitedstats.calc.tools import calc_difference_test
 from unitedstats.calendar import tools as calendar
+from unitedstats.cdc import health_tools as cdc_health
 from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
 from unitedstats.core import cache
@@ -68,7 +69,8 @@ mcp = FastMCP(
         "Federal Reserve Board (industrial production, consumer credit, "
         "Treasury yields and other market interest rates), the Treasury "
         "(federal debt and budget), the Federal Housing Finance Agency (house "
-        "prices), the CDC (births, deaths and life expectancy), Homeland Security (green cards, "
+        "prices), the CDC (births, deaths, life expectancy, "
+        "and the health of adults by state and county), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
@@ -117,6 +119,8 @@ for function in (
     cdc.cdc_get_leading_causes,
     cdc.cdc_get_life_expectancy,
     cdc.cdc_get_state_life_expectancy,
+    cdc_health.cdc_get_state_health,
+    cdc_health.cdc_get_county_health,
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,

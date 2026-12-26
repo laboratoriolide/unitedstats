@@ -16,6 +16,7 @@ from unitedstats.planner.topics import NOT_COVERED, TOPICS
 
 # The start of the label of the topic that must come first -> a question. One is enough.
 FIRST_TOPIC = {
+    "Health of adults": "¿Qué estado tiene más obesidad?",
     "Dates of the next releases": "¿Cuándo sale el próximo dato de inflación?",
     "Consumer prices": "¿Cuánto subieron los precios al consumidor?",
     "Retail sales": "¿Cuánto crecieron las ventas el mes pasado?",
@@ -86,7 +87,7 @@ GAPS = {
     "Drought": "¿Dónde hay sequía?",
     "Harvests": "¿De qué tamaño fue la cosecha de maíz?",
     "Air quality": "¿Cómo está la calidad del aire en Ohio?",
-    "Health of the living": "¿Qué estado tiene más obesidad?",
+    "Health of children": "¿Cuántos niños tienen obesidad?",
     "Crime": "¿Cuántos crímenes hubo en Chicago?",
     "Schools": "¿Subieron los puntajes de los exámenes?",
 }

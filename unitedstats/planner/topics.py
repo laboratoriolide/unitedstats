@@ -21,6 +21,7 @@ from unitedstats.bls.catalogue import (
 from unitedstats.bls.constants import V1
 from unitedstats.bls.series import BY_ID
 from unitedstats.calc.adjust import LATEST, MAX_PERIODS
+from unitedstats.cdc import health_measures
 from unitedstats.cdc.life import FIRST_NATION, FIRST_STATES, LAST_NATION, LAST_STATES
 from unitedstats.census import county_business, questions
 from unitedstats.census.acs import MAX_OBSERVATIONS
@@ -122,6 +123,9 @@ FARM_FINANCES = Source("ers_get_farm_finances", 1910)
 FOOD_SECURITY = Source("ers_get_food_security", 2001, 2024)
 LIFE = Source("cdc_get_life_expectancy", FIRST_NATION, LAST_NATION)
 STATE_LIFE = Source("cdc_get_state_life_expectancy", FIRST_STATES, LAST_STATES)
+STATE_HEALTH = Source(
+    "cdc_get_state_health", health_measures.FIRST_YEAR, health_measures.KNOWN_YEAR
+)
 LEADING_CAUSES = Source("cdc_get_leading_causes", 1999, 2017)
 INFANT_RATES = Source("cdc_get_infant_maternal_mortality", 2019)
 FOOD_PRICES = Source("ers_get_food_prices", 1974)
@@ -367,6 +371,7 @@ def _acs_share(
 LOW = re.compile(r"\b(?:lowest|least|smallest|fewest)\b")
 POOR = re.compile(r"\b(?:poor|poorest)\b")
 RICH = re.compile(r"\b(?:rich|richest|wealthiest)\b")
+ADJUSTED = re.compile(r"\bage[- ]adjusted\b|\badjusted for age\b")
 SUPERLATIVE = re.compile(
     r"\b(?:(?:high|low|poor|rich|wealthi|larg|bigg|small|few)est|most|least)\b"
 )
@@ -1583,6 +1588,87 @@ def _life_expectancy(question: str) -> tuple[PlanStep, ...]:
     if states or _asks_for_a_state(question):
         return (by_state, nation)
     return (nation, by_state)
+
+
+# How a question names a split of the adults of a state.
+ADULTS_BY = (
+    (r"wom[ae]n|m[ae]n|males?|females?|sex|sexes|gender", "sex"),
+    (
+        r"race|races|racial|ethnic\w*|black|white|hispanics?|latin[aox]s?|asians?",
+        "race",
+    ),
+    (r"age|ages|older|younger|young|elderly|seniors?", "age"),
+    (r"education|educated|college|graduates?", "education"),
+    (r"income|incomes|rich|richer|poorer|low-income", "income"),
+)
+
+
+def _adult_health(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    asked = wording.health_measures(text) or ["poor_health"]
+    by_state = [m for m in asked if m in health_measures.QUESTIONS]
+    by_county = [m for m in asked if m in health_measures.COUNTY_CODES]
+    counties, states = questions.counties(question), questions.states_alone(question)
+    county_level = bool(counties) or questions.names_level(question, "county")
+    when, note = STATE_HEALTH.dates(question, "year")
+    if {"high_blood_pressure", "high_cholesterol"} & set(by_state) and when:
+        note = f"{note} CDC asks about it in odd years only.".strip()
+    adjusted = {"rate_type": "Age-adjusted"} if ADJUSTED.search(text) else {}
+    text = ADJUSTED.sub(" ", text)
+    group = next((g for p, g in ADULTS_BY if re.search(rf"\b(?:{p})\b", text)), None)
+
+    if not states:
+        # "Harris County, Texas" has the name of its state.
+        named = [county.rpartition(", ")[2] for county in counties if ", " in county]
+        states = list(dict.fromkeys(named))
+    each = not states and questions.names_level(question, "state")
+    each = each or _asks_for_a_state(question)
+    where: dict[str, Any] = {"states": states} if states and not each else {}
+    split: dict[str, Any] = {"by": group} if group else {}
+    if not where and not each and not split and not adjusted:
+        where = {"states": ["United States"]}
+    state_steps = tuple(
+        PlanStep(
+            "cdc_get_state_health",
+            "Percent of adults, from a telephone survey, with 95 percent intervals. "
+            "Without `states` it lists every state from high to low. Its figure for "
+            "the United States is the median state, not a national rate",
+            {"measure": measure} | where | (split or adjusted) | when,
+            note,
+        )
+        for measure in by_state
+    )
+    if not by_county:
+        return state_steps
+    places: dict[str, Any] = {"measures": by_county}
+    if counties:
+        places["geographies"] = counties
+    elif county_level or states and not by_state:
+        groups = [f"all counties in {state}" for state in states]
+        # One group at a time.
+        places["geographies"] = groups[:1] or ["all counties"]
+        leads = questions.asks_which(question, "county") or SUPERLATIVE.search(text)
+        if leads or not groups:
+            places["rank_by"] = by_county[0]
+            if LOW.search(text):
+                places["lowest"] = True
+    county_step = PlanStep(
+        "cdc_get_county_health",
+        "Percent of adults by county, or for the United States without `geographies`: "
+        "estimates from a model, with 95 percent intervals",
+        places | adjusted,
+        "cdc_get_county_health has one year only, which its rows name, so it cannot show "
+        "a change over time."
+        if when or note
+        else "",
+    )
+    if county_level and not (when or split) or not by_state:
+        return (county_step,)
+    if county_level:
+        return (county_step, *state_steps)
+    if states or each or when or split:
+        return state_steps
+    return (county_step, *state_steps)
 
 
 def _asks_for_a_state(question: str) -> bool:
@@ -2973,6 +3059,35 @@ TOPICS = (
         asks=said(wording.HOW_LONG_WE_LIVE),
     ),
     Topic(
+        "Health of adults: obesity, smoking and chronic conditions",
+        (
+            "obesity",
+            "obese",
+            "smoker",
+            "smoking rate",
+            "vaping",
+            "hypertension",
+            "high blood pressure",
+            "poor health",
+        ),
+        (),
+        (
+            (
+                "They are what adults say of themselves in a survey, by phone. Name the "
+                "source, say whether the figure is crude or adjusted for age, and give "
+                "its interval."
+            ),
+            (
+                "Do not use the county figures, which come from a model, to judge a "
+                "local program or to follow a county over time."
+            ),
+            health_measures.MEASURED_OBESITY,
+        ),
+        _adult_health,
+        asks=wording.adult_health,
+        unless=f"{wording.CHILD_HEALTH}|{wording.ECONOMIC_DEPRESSION}",
+    ),
+    Topic(
         "Green cards and naturalizations",
         (
             "green card",
@@ -3423,10 +3538,11 @@ NOT_COVERED = (
         "https://www.epa.gov/outdoor-air-quality-data",
     ),
     Gap(
-        "Health of the living: obesity, smoking and chronic conditions",
-        ("poor health", "obesity", "obese", "smoker", "smoking rate"),
+        "Health of children, and health measured by examination",
+        ("childhood obesity", "severe obesity", "nhanes"),
         "National Center for Health Statistics",
-        "https://www.cdc.gov/nchs/nhis/",
+        "https://www.cdc.gov/nchs/nhanes/",
+        asks=said(wording.CHILD_HEALTH),
     ),
     Gap(
         "Crime, police and prisons",
