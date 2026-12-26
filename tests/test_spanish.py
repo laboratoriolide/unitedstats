@@ -70,6 +70,7 @@ FIRST_TOPIC = {
     "Gasoline": "¿A cuánto está el precio de la gasolina?",
     "Home loans": "¿Cuántas solicitudes de hipoteca se rechazaron en Florida?",
     "Air quality": "¿Cómo está la calidad del aire en Ohio?",
+    "School test scores": "¿Subieron los puntajes de los exámenes?",
     "Amounts per person": "¿Cuánta deuda pública hay por habitante?",
     "Real values": "¿Los sueldos reales son más altos que en 2019?",
     "Sums and shares": "¿Cuánta gente pobre suman Texas y Ohio?",
@@ -94,7 +95,7 @@ GAPS = {
     "Greenhouse gas": "¿Cuántos gases de efecto invernadero emite el país?",
     "Health of the living": "¿Qué estado tiene más obesidad?",
     "Crime": "¿Cuántos crímenes hubo en Chicago?",
-    "Schools": "¿Subieron los puntajes de los exámenes?",
+    "Schools": "¿Cuál es la tasa de graduación?",
 }
 
 

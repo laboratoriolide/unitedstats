@@ -127,6 +127,8 @@ def test_three_entry_tools():
         ("gas prices", "bts_get_transport"),
         ("mortgage applications denied by race", "hmda_get_home_loans"),
         ("home loans in my county", "hmda_get_home_loans"),
+        ("math test scores of students", "nces_get_test_scores"),
+        ("states with the best schools", "nces_compare_states"),
     ],
 )
 def test_search_finds_tools(query, expected):

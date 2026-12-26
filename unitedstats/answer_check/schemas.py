@@ -99,10 +99,14 @@ SERIES_IDS = (
     "benefit_per_household), by month or fiscal year; 'snap-costs/total_costs' (or "
     "benefits, other_costs). "
     "bts: the series of bts_get_transport, such as 'traffic_deaths' (by quarter) or "
-    "'gasoline_price'; 'air_passengers-adjusted' if seasonally adjusted."
+    "'gasoline_price'; 'air_passengers-adjusted' if seasonally adjusted. "
     "hmda: 'denial_rate/Texas' (or applications, originated, originated_amount, denied, "
     "withdrawn, incomplete), by year; 'denial_rate/race/Asian/Texas' for one group of "
-    "loan_purpose, loan_type, race, ethnicity or sex."
+    "loan_purpose, loan_type, race, ethnicity or sex. "
+    "nces: 'scores/reading/4/average_score/Texas' (or below_basic, at_or_above_basic, "
+    "at_or_above_proficient, advanced); for a change, "
+    "'change/reading/4/average_score/2019/Texas' has the first year, and `period` the "
+    "last."
 )
 
 
@@ -136,7 +140,7 @@ class CitedFigure(BaseModel):
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
-        "'phillyfed', 'fna', 'bts', 'usdm', 'hmda', 'epa' or 'ncua'.",
+        "'phillyfed', 'fna', 'bts', 'usdm', 'hmda', 'epa', 'ncua' or 'nces'.",
     )
     unit: str | None = Field(
         default=None,

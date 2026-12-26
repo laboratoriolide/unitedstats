@@ -263,6 +263,9 @@ NEWEST = [
     ("bts", "gasoline_price"),
     ("hmda", "originated/Texas"),
     ("hmda", "denial_rate/race/Asian/United States"),
+    ("nces", "scores/reading/4/average_score/Texas"),
+    ("nces", "scores/mathematics/8/at_or_above_proficient/United States"),
+    ("nces", "change/reading/4/average_score/2019/Texas"),
 ]
 
 

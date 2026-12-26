@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, SNAP (food stamps) from its Food and Nutrition Administration (FNA), and traffic deaths, air travel, driving, transit and fuel prices from the Bureau of Transportation Statistics (BTS). [[ADD drought levels from the U.S. Drought Monitor]] [[ADD home loan applications and denials from the Consumer Financial Protection Bureau (CFPB)]] [[ADD air quality from the Environmental Protection Agency (EPA)]] [[ADD credit unions from the National Credit Union Administration (NCUA)]] For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, SNAP (food stamps) from its Food and Nutrition Administration (FNA), and traffic deaths, air travel, driving, transit and fuel prices from the Bureau of Transportation Statistics (BTS). [[ADD drought levels from the U.S. Drought Monitor]] [[ADD home loan applications and denials from the Consumer Financial Protection Bureau (CFPB)]] [[ADD air quality from the Environmental Protection Agency (EPA)]] [[ADD credit unions from the National Credit Union Administration (NCUA)]] [[ADD school test scores from the National Center for Education Statistics (NCES)]] For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -90,6 +90,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fna_get_snap` | Returns the people and households in SNAP (food stamps) and their benefits, for the nation or states, by month or fiscal year |
 | `fna_get_snap_costs` | Returns what SNAP costs the federal government by fiscal year: benefits, other costs and the total |
 | `bts_get_transport` | Returns national traffic deaths, airline passengers, flights on time, vehicle miles, transit trips, fuel prices or the Transportation Services Index, by month, quarter or year |
+| `nces_get_test_scores` | Returns scores or achievement levels in reading or mathematics over the years, for the nation or states, and whether the change is significant |
+| `nces_compare_states` | Compares the scores of all states in one year, and says which differ significantly from the nation or from one state |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `usdm_get_drought` | Returns how much of the US, a state or a county is in drought, by level, week by week or in the worst week of each year |
@@ -433,6 +435,7 @@ The `ncua_` tools read the [quarterly Call Report files](https://ncua.gov/analys
 | `usdm` | `area_percent/D1/Texas` for D1 or worse, `area_percent/D1-only/Texas` for D1 alone, `people/D1/US`, by the date of the map |
 | `hmda` | `originated/Texas`, `denial_rate/United States`, `denial_rate/race/Asian/Texas` |
 | `epa` | `aqi/days_over_100/Houston, TX`, `aqi/median_aqi/Harris County, Texas` |
+| `nces` | `scores/reading/4/average_score/Texas`; `change/reading/4/average_score/2019/Texas`, the change from 2019 to the year in `period` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -570,6 +573,25 @@ The `fna_` tools read the [SNAP data tables](https://www.fna.usda.gov/pd/supplem
 - Transit trips are 0.2 to 0.4 percent below the Federal Transit Administration's own file, which is revised first.
 - If BTS stops updating a series, results say that its newest figure is not current.
 - Not covered: traffic deaths by state or cause, single airports, airlines or transit systems, and other columns of the first dataset. Truck tonnage and rail carloads belong to private associations, some columns have no stated source, and others have missing months.
+
+## School test scores
+
+The `nces_` tools read the [NAEP Data Service](https://www.nationsreportcard.gov/api_documentation.aspx) of the National Center for Education Statistics (NCES). NAEP, the National Assessment of Educational Progress, is also called the Nation's Report Card. The service needs no key. The data are in the public domain, and NCES asks to be [cited](https://www.nationsreportcard.gov/faq.aspx) with the year and name of the assessment. NCES also asks not to keep results in databases, because they can change, so they are cached for six hours only.
+
+| Data | Grades | From |
+|---|---|---|
+| Average score, and percent of students below Basic, at or above Basic, at or above Proficient, and at Advanced, for the nation | 4, 8 and 12 | 1990 for mathematics and 1992 for reading; 2005 for mathematics in grade 12 |
+| The same for the states, the District of Columbia and the schools of the Department of Defense (DoDEA) | 4 and 8 | The 1990s, for those that took part; all since 2003 |
+| The same for Puerto Rico, mathematics only | 4 and 8 | 2003 |
+
+- NAEP tests samples of students, usually every two years. Each result has its standard error, and each change or difference has NCES's own test at the 5 percent level.
+- NCES tests a change, or a state against the nation, on its own. When it sets one state against all the others it corrects for the number of pairs, which is stricter. `nces_compare_states` does the same.
+- Each subject and grade has its own scale: 0 to 500, or 0 to 300 for mathematics in grade 12. Scores are not comparable between them.
+- States are public schools only. `National public` is the figure to set them against. `United States` includes private schools.
+- Until 1996 the tests gave no accommodations to students with disabilities or learning English. From 1996 to 2000 some years have both versions. Rows say which one they are.
+- NCES prints whole numbers, rounded from more decimals than it shows. `published_as` has that number.
+- A place that did not take part, a figure below NCES's reporting standards and one that rounds to zero are each marked as such, never given as zero.
+- Not covered: other subjects, student groups such as sex, race or income, school districts, percentiles, the long-term trend tests, and states in grade 12. School enrollment and graduation rates are not covered either.
 
 ## NOAA climate
 

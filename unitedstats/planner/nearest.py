@@ -162,6 +162,10 @@ HINTS: dict[str, str] = {
         "road highway traffic subway bus train metro transit rider freight"
     ),
     "Gasoline and diesel prices": "gasoline gas diesel fuel pump gallon fill tank",
+    "School test scores in reading and mathematics": (
+        "test score exam student pupil kid child school learn learning reading math "
+        "mathematics grader grade proficient literacy"
+    ),
     "Temperature and precipitation": (
         "temperature hot heat hotter warm warmer cold colder cool rain rainy dry wet "
         "weather climate summer winter spring normal degree record heatwave"

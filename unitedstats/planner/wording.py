@@ -360,6 +360,32 @@ SPENT_ON_FOOD_STAMPS = (
     rf"|{FOOD_STAMPS}{NEAR}\b(?:federal|government) spen\w+"
 )
 NOT_FOOD_STAMPS = r"\b(?:cold|oh) snaps?\b|\bsnap (?:elections?|decisions?)\b"
+
+# Schools
+_PUPILS = r"\b(?:students?|pupils?|kids?|children|(?:\w+[- ])?graders?|schools?)\b"
+_SCHOOLWORK = (
+    r"\b(?:math|mathematics|reading|test scores?|proficien\w+|academic\w*"
+    r"|(?:can|cannot|can't|to) read|read (?:well|better|worse))\b"
+)
+# "How well do kids read?", "Are students doing worse?" and "the best schools".
+HOW_STUDENTS_DO = (
+    rf"{_PUPILS}{NEAR}{_SCHOOLWORK}|{_SCHOOLWORK}{NEAR}{_PUPILS}"
+    r"|\b(?:students?|schools?|graders?)\b (?:are )?(?:doing|do|perform\w*|learning)\b"
+    r"|\b(?:best|worst|better|worse) (?:public )?schools?\b"
+)
+# Other tests, and scores that are no test at all.
+OTHER_SCORES = r"\b(?:sat|act|pisa) (?:math |reading |test )*scores?\b"
+HOW_MANY_STUDENTS = (
+    r"\bhow many (?:\w+ ){0,2}(?:students|pupils)\b"
+    r"(?!.*\b(?:proficien\w+|basic|read|reading|math|scores?)\b)"
+)
+FOURTH_GRADE = r"\b(?:fourth|4th)[- ]grade\w*|\bgrade 4\b|\belementary school"
+EIGHTH_GRADE = r"\b(?:eighth|8th)[- ]grade\w*|\bgrade 8\b|\bmiddle school"
+TWELFTH_GRADE = r"\b(?:twelfth|12th)[- ]grade\w*|\bgrade 12\b|\bhigh school"
+PANDEMIC = r"\b(?:pandemic|covid\w*|learning loss)\b"
+SETS_AGAINST = (
+    r"\b(?:compar\w+|than|versus|vs|above|below|average|better|worse|higher|lower)\b"
+)
 CANNOT_AFFORD_FOOD = (
     rf"\bafford\w*\b{NEAR}\b(?:food|eat|meals?|groceries)\b"
     r"|\benough (?:food|to eat)\b|\bskip\w* meals?\b|\bfood on the table\b"

@@ -42,6 +42,7 @@ from unitedstats.frb import tools as frb
 from unitedstats.hmda import tools as hmda
 from unitedstats.hosting import settings
 from unitedstats.irs import tools as irs
+from unitedstats.nces import tools as nces
 from unitedstats.ncua import tools as ncua
 from unitedstats.noaa import tools as noaa
 from unitedstats.nyfed import tools as nyfed
@@ -84,9 +85,10 @@ mcp = FastMCP(
         "precipitation), the U.S. Drought Monitor (drought levels), "
         "the Environmental Protection Agency (air quality by county "
         "and metro area), the USDA Economic Research Service (food prices, farm "
-        "income, food insecurity) and the USDA Food and Nutrition Administration "
-        "(SNAP, or food stamps), and the Bureau of Transportation Statistics (traffic "
-        "deaths, air travel, driving, transit and fuel prices). Start with "
+        "income, food insecurity), the USDA Food and Nutrition Administration "
+        "(SNAP, or food stamps), the Bureau of Transportation Statistics (traffic "
+        "deaths, air travel, driving, transit and fuel prices) and the National "
+        "Center for Education Statistics (school test scores). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -183,6 +185,8 @@ for function in (
     ers.ers_get_food_security,
     fna.fna_get_snap,
     fna.fna_get_snap_costs,
+    nces.nces_get_test_scores,
+    nces.nces_compare_states,
     noaa.noaa_get_climate,
     noaa.noaa_rank_places,
     usdm.usdm_get_drought,

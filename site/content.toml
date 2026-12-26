@@ -124,6 +124,12 @@ en = "Traffic deaths, airline passengers, miles driven, transit trips, and gasol
 es = "Muertes en accidentes de tránsito, pasajeros aéreos, millas recorridas, viajes en transporte público y precios de la gasolina y el diésel."
 
 [[sources]]
+prefix = "nces_"
+name = "National Center for Education Statistics"
+en = "Average scores and achievement levels in reading and mathematics (NAEP, the Nation's Report Card), for the nation and the states."
+es = "Puntajes promedio y niveles de logro en lectura y matemáticas (NAEP, el Boletín de Calificaciones de la Nación), para el país y los estados."
+
+[[sources]]
 prefix = "phillyfed_"
 name = "Federal Reserve Bank of Philadelphia"
 en = "Payroll jobs and GDP growth as first published, and every revision since the 1960s."

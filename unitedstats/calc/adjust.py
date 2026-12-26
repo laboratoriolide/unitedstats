@@ -54,6 +54,7 @@ AGENCIES = {
     "fna": "USDA Food and Nutrition Administration",
     "bts": "Bureau of Transportation Statistics",
     "hmda": "FFIEC and Consumer Financial Protection Bureau",
+    "nces": "National Center for Education Statistics",
     "phillyfed": "Federal Reserve Bank of Philadelphia",
 }
 LATEST = "latest"

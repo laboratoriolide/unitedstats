@@ -550,6 +550,17 @@ emision(?:es)? de carbono | carbon emissions
 obesidad | obesity
 fumador | smoker
 puntajes? de (?:los )?examenes | test scores
+(?:puntajes?|notas|calificaciones|resultados) (?:de|en) (?:las )?matematicas | math scores
+(?:puntajes?|notas|calificaciones|resultados) (?:de|en) (?:la )?lectura | reading scores
+resultados de (?:los )?examenes | test scores
+rendimiento escolar | student achievement
+matematicas | math
+lectura | reading
+estudiantes | students
+alumnos | students
+cuarto grado | fourth grade
+octavo grado | eighth grade
+tasas? de graduacion | graduation rate
 matricula escolar | school enrollment
 crimenes | crimes
 (?:obtuvieron|obtienen|consiguieron) (?:la )?ciudadania | became citizens
