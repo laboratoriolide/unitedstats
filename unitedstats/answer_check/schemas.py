@@ -66,6 +66,8 @@ SERIES_IDS = (
     "noaa_get_climate); add -departure or -percent_of_normal to the measure. "
     "usdm: 'area_percent/D1/Texas' for D1 or worse, 'area_percent/D1-only/Texas' for "
     "D1 alone (or people, people_percent), by the date of the map. "
+    "epa: 'aqi/days_over_100/Houston, TX' or 'aqi/median_aqi/Harris County, Texas', by "
+    "year, with a measure of epa_get_air_quality. "
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
     "years'; 'infant-mortality/Infant mortality'; 'state-death-rate/Suicide/Texas'; "
     "'births/Texas'; 'final-deaths/Cancer/Texas'; 'life-expectancy/Texas' (add /Male or /Female). "
@@ -128,7 +130,9 @@ class CitedFigure(BaseModel):
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
-        "'phillyfed', 'fna', 'bts', 'usdm' or 'hmda'.",
+        "'phillyfed', 'fna', 'bts', 'usdm', 'hmda' or 'epa'.",
+        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'epa', 'ers', "
+        "'phillyfed' or 'fna'.",
     )
     unit: str | None = Field(
         default=None,

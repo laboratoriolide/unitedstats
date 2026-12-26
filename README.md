@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, SNAP (food stamps) from its Food and Nutrition Administration (FNA), and traffic deaths, air travel, driving, transit and fuel prices from the Bureau of Transportation Statistics (BTS). [[ADD drought levels from the U.S. Drought Monitor]] [[ADD home loan applications and denials from the Consumer Financial Protection Bureau (CFPB)]] For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, SNAP (food stamps) from its Food and Nutrition Administration (FNA), and traffic deaths, air travel, driving, transit and fuel prices from the Bureau of Transportation Statistics (BTS). [[ADD drought levels from the U.S. Drought Monitor]] [[ADD home loan applications and denials from the Consumer Financial Protection Bureau (CFPB)]] [[ADD air quality from the Environmental Protection Agency (EPA)]] For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -90,6 +90,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
 | `usdm_get_drought` | Returns how much of the US, a state or a county is in drought, by level, week by week or in the worst week of each year |
 | `usdm_rank_places` | Ranks states or counties by the share of their area in drought in one week, and counts those with any |
+| `epa_get_air_quality` | Returns the air quality index of counties or metro areas by year: days with good and unhealthy air, the median and the worst day |
+| `epa_rank_air_quality` | Ranks counties or metro areas by air quality in one year, for the nation or a state |
 | `phillyfed_get_payroll_revisions` | Returns the jobs added in a month as BLS first published them, and as revised, since 1964 |
 | `phillyfed_get_gdp_revisions` | Returns real GDP growth of a quarter as BEA first estimated it, and as revised, since 1965 |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
@@ -413,6 +415,7 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `bts` | `traffic_deaths`, `gasoline_price` and the other series of the tool; `air_passengers-adjusted` if seasonally adjusted |
 | `usdm` | `area_percent/D1/Texas` for D1 or worse, `area_percent/D1-only/Texas` for D1 alone, `people/D1/US`, by the date of the map |
 | `hmda` | `originated/Texas`, `denial_rate/United States`, `denial_rate/race/Asian/Texas` |
+| `epa` | `aqi/days_over_100/Houston, TX`, `aqi/median_aqi/Harris County, Texas` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -568,6 +571,21 @@ The tools read the [web service](https://droughtmonitor.unl.edu/DmData/DataDownl
 - Numbers of people are the authors' rough estimates. They spread people evenly over each county and use the 2010 census.
 - The authors do not recommend the map for local conditions, so results for counties say so.
 - The severity index (DSCI), square miles, river basins, climate divisions, tribal areas, the map images and drought forecasts are not covered. Of the territories, only Puerto Rico has figures here.
+
+## EPA air quality
+
+The `epa_` tools read the [yearly files of the air quality index](https://aqs.epa.gov/aqsweb/airdata/download_files.html) (AQI) of the Environmental Protection Agency, which need no key and are in the public domain. They start in 1980 and have some 1,000 counties and 500 metro areas. EPA replaces them twice a year. Results are cached for a day.
+
+- Each day's index is that of the highest monitor and pollutant of the place. It is not an average of what residents breathe.
+- Places without monitors are absent. That does not mean that their air is clean.
+- The days with data differ between places. The ranking leaves out those with less than three quarters of the days of the fullest one.
+- The newest year is incomplete until the file made after May 1 of the next. The tools give it only if asked, and say so.
+- EPA applies today's index to every year, so past figures differ from those published at the time. The network of PM2.5 monitors was set up from 1999 to 2001, and earlier years rest on other pollutants. Since 2021 the index leaves out sulfur dioxide.
+- EPA's [AirData](https://rconnect-public.epa.gov/AirData/) web tool leaves out days with incomplete readings, so some of its counts of days differ from the files by a few days.
+- Not covered: concentrations of each pollutant, daily figures, forecasts, emissions, and figures for a state or the nation.
+- The archive below does not keep these files.
+
+UnitedStats is not affiliated with or endorsed by EPA.
 
 ## Past versions of figures
 

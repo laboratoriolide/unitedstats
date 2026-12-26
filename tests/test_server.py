@@ -103,6 +103,8 @@ def test_three_entry_tools():
         ("hottest states", "noaa_rank_places"),
         ("drought in Texas", "usdm_get_drought"),
         ("states with the worst drought", "usdm_rank_places"),
+        ("air quality in Los Angeles", "epa_get_air_quality"),
+        ("most polluted cities", "epa_rank_air_quality"),
         ("biggest banks", "fdic_search_banks"),
         ("uninsured deposits of a bank", "fdic_get_bank_financials"),
         ("how many banks are there", "fdic_get_industry"),

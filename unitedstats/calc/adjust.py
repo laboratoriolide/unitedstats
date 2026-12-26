@@ -42,6 +42,7 @@ AGENCIES = {
     "frb": "Board of Governors of the Federal Reserve System",
     "noaa": "National Oceanic and Atmospheric Administration",
     "usdm": "U.S. Drought Monitor",
+    "epa": "U.S. Environmental Protection Agency",
     "cdc": "Centers for Disease Control and Prevention",
     "dhs": "U.S. Department of Homeland Security",
     "fema": "Federal Emergency Management Agency",

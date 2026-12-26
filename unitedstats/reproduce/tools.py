@@ -23,6 +23,7 @@ from unitedstats.census.small_area_scripts import small_area_scripts
 from unitedstats.core.errors import InvalidInput
 from unitedstats.core.messages import find_name
 from unitedstats.dhs import scripts as dhs
+from unitedstats.epa import scripts as epa
 from unitedstats.ers import scripts as ers
 from unitedstats.fdic import scripts as fdic
 from unitedstats.fema import scripts as fema
@@ -97,6 +98,8 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "noaa_rank_places": noaa.ranking_scripts,
     "usdm_get_drought": usdm.drought_scripts,
     "usdm_rank_places": usdm.ranking_scripts,
+    "epa_get_air_quality": epa.air_quality_scripts,
+    "epa_rank_air_quality": epa.ranking_scripts,
     "phillyfed_get_payroll_revisions": phillyfed.revisions_scripts,
     "phillyfed_get_gdp_revisions": growth_scripts,
 }
