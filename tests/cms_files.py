@@ -1,0 +1,187 @@
+"""Rows cut from CMS's real answers of 2026-12-25, for the tests of CMS."""
+
+import csv
+import io
+from urllib.parse import parse_qs, urlsplit
+
+from unitedstats.cms.client import COLUMNS, MEDICAID
+
+# In the order of COLUMNS. 14 months and 7 years of the nation, a few states, and the
+# counties that need care: hidden counts, a city and a county of one name, an accent,
+# and Connecticut before and after its counties changed.
+MEDICARE_ROWS = """
+2019|Year|National|National|Total||61513836|38576339|22937498|52990852|8522984|45827091|10959770
+2020|Year|National|National|Total||62839280|37775358|25063922|54531005|8308276|47413121|11217980
+2021|Year|National|National|Total||63891683|36355437|27536246|55850449|8041234|48818849|11751753
+2022|Year|National|National|Total||65100546|35270914|29829632|57355997|7744549|50305097|12297774
+2023|Year|National|National|Total||66509869|34367703|32142166|59034938|7474931|51903545|12719344
+2024|Year|National|National|Total||67995116|33913847|34081269|60780044|7215073|54375198|12167130
+2025|Year|National|National|Total||69476456|34133868|35342588|62505278|6971178|56002011|12047264
+2025|July|National|National|Total||69502431|34073820|35428611|62521087|6981344|56032811|12060495
+2025|August|National|National|Total||69653974|34170743|35483231|62651261|7002713|56135107|12061278
+2025|September|National|National|Total||69812344|34259155|35553189|62783300|7029044|56258063|12068436
+2025|October|National|National|Total||69959365|34355916|35603449|62911597|7047768|56351608|12072342
+2025|November|National|National|Total||70065032|34443779|35621253|62995574|7069458|56405157|12050416
+2025|December|National|National|Total||70175851|34561950|35613901|63072722|7103129|56440145|12040368
+2026|January|National|National|Total||70337653|34631888|35705765|63748630|6589023|56737277|12001471
+2026|February|National|National|Total||70392491|34523715|35868776|63785336|6607155|56939005|11986081
+2026|March|National|National|Total||70490864|34566642|35924222|63861313|6629551|57014521|11979061
+2026|April|National|National|Total||70574664|34569892|36004772|63927079|6647585|57094782|11965008
+2026|May|National|National|Total||70650905|34589496|36061409|63986232|6664673|57166940|11927465
+2026|June|National|National|Total||70726790|34617861|36108929|64036221|6690569|57253916|12047377
+2026|July|National|National|Total||70816939|34638029|36178910|64109260|6707679|57395023|12148365
+2026|August|National|National|Total||70900943|34690423|36210520|64176646|6724297|57513937|12129039
+2026|August|State|Connecticut|Total|09|787350|340910|446440|722587|64763|668398|208584
+2026|August|State|Texas|Total|48|5044340|2285677|2758663|4588139|456201|4037221|671909
+2026|August|State|Guam|Total|66|21137|20953|184|19595|1542|3083|121
+2026|August|State|Unknown|Unknown|99|*|*|*|*|*|*|*
+2026|August|County|California|Los Angeles County|06037|1721998|736801|985197|1615287|106711|1491775|539992
+2026|August|County|Connecticut|Capitol Planning Region|09110|216280|79327|136953|197017|19263|188151|61883
+2026|August|County|Connecticut|Unknown|09999|*|*|*|*|*|*|*
+2026|August|County|Maryland|Baltimore City|24510|104787|66450|38337|88594|16193|80893|31397
+2026|August|County|Maryland|Baltimore County|24005|175244|129893|45351|159906|15338|133129|22484
+2026|August|County|New Mexico|Doña Ana County|35013|49415|22490|26925|44336|5079|41476|16614
+2026|August|County|Texas|Harris County|48201|666919|261453|405466|610744|56175|554629|95638
+2026|August|County|Texas|Loving County|48301|16|*|*|16|0|*|*
+2026|August|County|Texas|Terrell County|48443|237|126|111|219|18|181|25
+2026|August|County|Texas|Unknown|48999|*|*|*|*|*|*|*
+2019|Year|County|Connecticut|Fairfield|09001|157383|107149|50234|143532|13851|122715|35467
+2020|Year|County|Connecticut|Fairfield|09001|159624|103723|55901|146030|13594|125982|36199
+2021|Year|County|Connecticut|Fairfield|09001|161641|99705|61936|148559|13083|129152|37390
+2022|Year|County|Connecticut|Capitol Planning Region|09110|187437|78194|109243|167599|19838|158030|55611
+2023|Year|County|Connecticut|Capitol Planning Region|09110|196614|76983|119630|176828|19786|167155|58562
+2024|Year|County|Connecticut|Capitol Planning Region|09110|201086|74828|126258|181799|19286|173049|58476
+2025|Year|County|Connecticut|Capitol Planning Region|09110|210510|76912|133597|190893|19617|182386|60063
+2025|Year|County|Maryland|Baltimore City|24510|103123|64633|38490|86123|17000|79652|30822
+2025|Year|County|Maryland|Baltimore County|24005|172921|127631|45290|156716|16206|131257|22614
+2025|Year|County|New Mexico|Doña Ana County|35013|48469|22617|25852|43213|5255|40227|13836
+2025|Year|County|Texas|Harris County|48201|650590|259368|391222|592493|58098|532229|99671
+2025|Year|County|Texas|Loving County|48301|16|*|*|16|0|*|*
+"""
+
+# Medicaid, CHIP and children: August 2026 (preliminary), then July 2026 (preliminary
+# and updated). In CMS's file the total is the first two, and adults are the rest of it.
+# The notes of these rows are left out.
+NEWEST = """
+AK|Alaska|185436 12055 80732|186875 12076 81250|188995 12254 81969
+AL|Alabama|730958 200968 669747|729878 199780 668183|738959 201498 674362
+AR|Arkansas|703632 80748 399772|696573 79921 399336|701413 80221 401077
+AZ|Arizona|1497624 111034 703136|1501534 111089 705098|1501534 111089 705098
+CA|California|10355853 1275293 4428614|10351559 1268516 4427748|10461107 1274641 4467217
+CO|Colorado|1057729 133263 525979|1055616 135370 525759|1061132 136069 527892
+CT|Connecticut|866107 24954 361085|867713 25165 361655|868689 25192 360557
+DC|District of Columbia|220464 15618 91790|221437 15746 92208|223947 15897 93165
+DE|Delaware|219510 13429 103409|220592 13485 103794|220592 13485 103794
+FL|Florida|3388950 169200 2277772|3390643 168337 2277992|3390643 168337 2277992
+GA|Georgia|1634945 171673 1259029|1640951 172323 1266646|1666514 175333 1284079
+HI|Hawaii|362734 27051 156144|364140 26888 155898|364725 26912 156141
+IA|Iowa|595025 81287 332190|594018 82012 332458|598104 82330 334705
+ID|Idaho|287103 18776 147570|287472 18862 147941|290615 19163 149641
+IL|Illinois|2539862 394244 1317805|2549592 382650 1317680|2567829 387183 1326411
+IN|Indiana|1205936 113631 624353|1242865 114245 643251|1246509 117301 648141
+KS|Kansas|324371 70741 275000|322422 70713 273380|322422 70713 273380
+KY|Kentucky|1153327 120385 554674|1148973 118557 552182|1148973 118557 552182
+LA|Louisiana|1124251 125422 626284|1127328 126481 629435|1142950 127598 635853
+MA|Massachusetts|1352269 172729 655639|1349698 172535 655206|1358958 173041 656665
+MD|Maryland|1180833 204149 664180|1187405 199538 664782|1193523 200585 668262
+ME|Maine|299379 26293 136730|300325 26126 136984|302095 26154 137678
+MI|Michigan|1959083 159863 861233|1960240 160307 862943|1981416 162115 870567
+MN|Minnesota|1128759 3619 594992|1129280 3723 594482|1141528 3817 599359
+MO|Missouri|1107408 137546 566854|1110390 136561 566980|1125990 135546 574147
+MS|Mississippi|499631 84044 387580|500312 83676 388093|505807 83981 390011
+MT|Montana|187495 14868 88874|184509 20714 89120|184509 20714 89120
+NC|North Carolina|2451332 351098 1351198|2455136 350800 1352618|2470207 352288 1354338
+ND|North Dakota|98260 5223 50300|98949 5296 50691|100493 5368 51394
+NE|Nebraska|290409 37197 168392|292943 36977 169484|297117 37383 171669
+NH|New Hampshire|148167 18694 83801|148631 18657 84043|150619 18748 84690
+NJ|New Jersey|1465187 261637 799548|1469633 261782 801059|1492898 263834 812794
+NM|New Mexico|628994 42224 302848|629816 42059 303228|632460 42578 304545
+NV|Nevada|664243 44208 307470|667315 45080 310354|667315 45080 310354
+NY|New York|5657017 650476 2373079|5678460 649920 2375097|5718326 650701 2386918
+OH|Ohio|2337993 219668 1081044|2353829 222783 1092892|2353829 222783 1092892
+OK|Oklahoma|920063 79743 505103|917843 78836 502921|917843 78836 502921
+OR|Oregon|1088497 179596 463421|1087021 179126 463381|1091199 179579 464524
+PA|Pennsylvania|2666356 274052 1381615|2665215 272473 1380465|2683837 275226 1389107
+RI|Rhode Island|246628 33787 109562|251192 33432 110242|251564 33441 114767
+SC|South Carolina|840269 110570 590841|843626 111018 593450|843626 111018 593450
+SD|South Dakota|123843 14522 75620|123938 14404 75699|125496 14636 76465
+TN|Tennessee|1195040 187323 821048|1195639 185874 820096|1200018 187255 823920
+TX|Texas|3552569 318711 2918254|3569046 322811 2937530|3612012 325506 2967564
+UT|Utah|287534 33134 158621|288146 33302 159337|292420 33573 161222
+VA|Virginia|1420540 182237 764613|1421427 183060 766128|1435325 185412 774728
+VT|Vermont|138731 5349 56072|139076 5608 56222|139664 5674 56434
+WA|Washington|1709646 63871 807819|1714832 63197 809677|1714832 63197 809677
+WI|Wisconsin|1010321 96884 525996|1010318 97006 527478|1017241 97687 530484
+WV|West Virginia|443907 39517 191261|444652 39463 191514|444652 39463 191514
+WY|Wyoming|52774 6151 39746|53034 6093 39925|53687 6126 40350
+"""
+
+# State, name, month, report, total, Medicaid, CHIP, children, adults, and the notes on
+# the total and on the children.
+OLDER = """
+AZ|Arizona|202401|P|2031553|1908284|123269|0|||Unable to provide data due to system limitations
+AZ|Arizona|202401|U|2031553|1908284|123269|0|||Unable to provide data due to system limitations
+RI|Rhode Island|202412|U|0|0|0|0|0|Unable to Provide Data due to System Limitations|Unable to provide data due to system limitations
+RI|Rhode Island|202502|U|317094|283813|33281|125262|191832||
+CA|California|202602|P|12447923|11206969|1240954|4558107|7889816||
+CA|California|202602|U|12584241|11335605|1248636|4600424|7983817||
+CA|California|202603|P|11961393|10715787|1245606|4522491|7438902||
+CA|California|202603|U|12015771|10767055|1248716|4539757|7476014||
+TX|Texas|201309|U|4203449||||||
+CT|Connecticut|201309|U|||||||
+TX|Texas|201706|P|4412128|3863358|548770|3490483|||
+TX|Texas|201706|U|4431050|3882210|548840|3504916|||
+"""
+
+
+def _lines(text: str) -> list[list[str]]:
+    return [line.split("|") for line in text.strip().splitlines()]
+
+
+ROWS = [dict(zip(COLUMNS, line, strict=True)) for line in _lines(MEDICARE_ROWS)]
+
+
+def _keeps(row: dict[str, str], asked: dict[str, list[str]], n: int) -> bool:
+    name = f"filter[f{n}][condition]"
+    value = row[asked[f"{name}[path]"][0]]
+    values = [v[0] for key, v in asked.items() if key.startswith(f"{name}[value]")]
+    match asked[f"{name}[operator]"][0]:
+        case "=":
+            return value == values[0]
+        case "<>":
+            return value != values[0]
+        case "IN":
+            return value in values
+        case "BETWEEN":
+            return values[0] <= value <= values[1]
+    raise AssertionError("CMS has no such operator")
+
+
+def medicare_answer(url: str) -> list[dict[str, str]]:
+    """What CMS's API would send for this address, out of the rows above."""
+    asked = parse_qs(urlsplit(url).query, keep_blank_values=True)
+    count = sum(key.endswith("[path]") for key in asked)
+    return [row for row in ROWS if all(_keeps(row, asked, n) for n in range(count))]
+
+
+def medicaid_csv() -> bytes:
+    rows = []
+    for code, name, *reports in _lines(NEWEST):
+        for (month, kind), report in zip(
+            (("202608", "P"), ("202607", "P"), ("202607", "U")), reports, strict=True
+        ):
+            medicaid, chip, children = map(int, report.split())
+            total = medicaid + chip
+            figures = [total, medicaid, chip, children, total - children]
+            rows.append([code, name, month, kind, *figures, "", ""])
+    rows += _lines(OLDER)
+    total, medicaid, chip, children, adults = MEDICAID.values()
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(
+        ["State Abbreviation", "State Name", "Reporting Period"]
+        + ["Preliminary or Updated", *MEDICAID.values()]
+        + [f"{name} - footnotes" for name in (total, children, medicaid, chip, adults)]
+    )
+    writer.writerows([*row, "", "", ""] for row in rows)
+    return out.getvalue().encode("utf-8")

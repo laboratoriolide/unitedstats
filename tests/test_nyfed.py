@@ -136,6 +136,18 @@ def test_gaps_in_old_rows(fake):
     assert "The API holds SOFR from 2018-04-02 only." in result.warnings
 
 
+def test_the_change_of_method_of_2016_is_said(fake):
+    fake({"unsecured/effr": [EFFR], "unsecured/obfr": [EFFR | {"type": "OBFR"}]})
+
+    def said(name, start, end):
+        return any("weighted median" in w for w in get([name], start, end).warnings)
+
+    assert said("EFFR", date(2016, 2, 1), date(2016, 4, 1))
+    assert not said("EFFR", date(2016, 3, 1), date(2016, 4, 1))
+    assert not said("EFFR", date(2016, 1, 4), date(2016, 2, 29))
+    assert not said("OBFR", date(2016, 2, 1), date(2016, 4, 1))
+
+
 def test_rate_with_no_data_is_a_warning(fake):
     fake({"unsecured/effr": [EFFR]})
     assert get(["EFFR", "OBFR"]).warnings == ["No OBFR for those dates."]

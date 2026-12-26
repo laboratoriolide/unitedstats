@@ -11,6 +11,7 @@ from unitedstats.answer_check.tools import check_answer
 from unitedstats.census import constants, files, report
 from unitedstats.census.checks import _report_units
 from unitedstats.census.questions import counties
+from unitedstats.census.schemas import ReportRow
 from unitedstats.core import cache
 from unitedstats.core.errors import InvalidInput, UpstreamError
 from unitedstats.core.http import Download
@@ -117,6 +118,36 @@ def test_rows_with_the_same_name_say_what_they_are_under():
         "health-insurance/7/Percent/Below 100 percent of poverty", "10.3", "2024"
     )
     assert "Name one row" in vague.problems[0].problem
+
+
+def test_indented_rows_say_what_they_are_part_of():
+    rows = get(1, "income", rows="householder").rows
+    family, alone = "Family households", "Nonfamily households"
+    assert [(r.section, r.values[0]) for r in rows] == [
+        (f"Type of Household > {family}", 63530),
+        (f"Type of Household > {alone}", 45430),
+    ]
+    # A new heading ends the part before it.
+    assert get(1, "income", rows="Northeast").rows[0].section == "Region"
+    name = f"report/1/Median income (dollars)/Type of Household > {alone}"
+    assert check(f"{name} > Female householder", "45,430").confirmed == [0]
+
+
+def test_rows_are_under_every_row_they_are_part_of():
+    def row(label):
+        return ReportRow(
+            section="PEOPLE", label=label, values=[], significant=[], footnotes=[]
+        )
+
+    labels = ["In primary families", "In couples", "Under 18", "Under 6", "Alone"]
+    rows = report._with_parents([row(name) for name in labels], [0, 3, 6, 9, 0])
+    assert [r.section for r in rows] == [
+        "PEOPLE",
+        "PEOPLE > In primary families",
+        "PEOPLE > In primary families > In couples",
+        "PEOPLE > In primary families > In couples > Under 18",
+        "PEOPLE",
+    ]
 
 
 def test_two_kinds_of_income_in_one_table():

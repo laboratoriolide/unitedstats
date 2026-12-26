@@ -8,7 +8,7 @@ UnitedStats is a project by Laboratorio LIDE, an Ecuadorian development research
 
 ## Status
 
-Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths and life expectancy from the CDC, green cards, naturalizations and border encounters from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, and SNAP (food stamps) from its Food and Nutrition Administration (FNA). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
+Early development. The server covers the Bureau of Labor Statistics (BLS), seven Census Bureau sources, the reference rates of the New York Fed, industrial production (G.17), consumer credit (G.19) and market interest rates (H.15) from the Federal Reserve Board, the federal debt and budget from the Treasury, the house price index of the Federal Housing Finance Agency (FHFA), births, deaths, life expectancy and the health of adults from the CDC, Medicare and Medicaid enrollment from the Centers for Medicare & Medicaid Services (CMS), green cards, naturalizations, border encounters, refugees, asylum and deportations from the Department of Homeland Security (DHS), disasters and disaster aid from the Federal Emergency Management Agency (FEMA), tax return statistics by state from the Internal Revenue Service (IRS), banks and bank failures from the Federal Deposit Insurance Corporation (FDIC), credit unions from the National Credit Union Administration (NCUA), home loan applications and denials from the FFIEC and the Consumer Financial Protection Bureau (CFPB), federal contracts, grants and other awards from USAspending.gov, temperature and precipitation from NOAA, drought levels from the U.S. Drought Monitor, air quality from the Environmental Protection Agency (EPA), food prices, farm finances and food security from the Economic Research Service (ERS) of the USDA, SNAP (food stamps) from its Food and Nutrition Administration (FNA), traffic deaths, air travel, driving, transit and fuel prices from the Bureau of Transportation Statistics (BTS), school test scores from the National Center for Education Statistics (NCES), and crime victimization from the Bureau of Justice Statistics (BJS). For payroll jobs and GDP growth it also has the past estimates, kept by the Philadelphia Fed. It runs locally, on a [public server](#public-server), or on a web server of your own. The release on PyPI is still a placeholder.
 
 ## Tools
 
@@ -34,6 +34,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `cdc_get_leading_causes` | Returns final yearly deaths for the ten leading causes, by state |
 | `cdc_get_life_expectancy` | Returns national life expectancy at birth, by sex and year |
 | `cdc_get_state_life_expectancy` | Returns life expectancy at birth by state, sex and year |
+| `cdc_get_state_health` | Returns the percent of adults with obesity, diabetes, depression or another condition or habit, by state and year |
+| `cdc_get_county_health` | Returns the same by county, estimated by a model, and ranks counties |
 | `census_get_trade` | Returns U.S. exports, imports and balance in goods with any country, by year or month |
 | `census_search_acs` | Finds the American Community Survey (ACS) variable for a topic |
 | `census_get_acs` | Returns ACS estimates with their margins of error, for the nation, states, counties and more |
@@ -45,6 +47,8 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `census_get_county_business` | Returns the jobs, payroll, pay per job and workplaces of any county, for all industries or one, by year (CBP), and ranks all the counties |
 | `census_search_indicators` | Finds a Census indicator on retail sales, construction or homeownership |
 | `census_get_indicators` | Returns monthly or quarterly retail sales, housing starts, building permits, construction spending, homeownership or vacancy rates |
+| `cms_get_medicare_enrollment` | Returns people enrolled in Medicare, in Original Medicare and in Medicare Advantage, for the nation, states and counties, by month or year |
+| `cms_get_medicaid_enrollment` | Returns people enrolled in Medicaid and CHIP, and the children among them, for the nation and each state, by month |
 | `calc_difference_test` | Says whether two survey estimates really differ, given their margins of error |
 | `calc_acs_total` | Adds up ACS estimates over places or lines, or divides them, with the margin of error of the result |
 | `calc_real_values` | Puts dollar figures of any agency in the prices of one period, and gives the change before and after inflation |
@@ -67,11 +71,16 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `fdic_get_industry` | Returns the number of banks and their total assets, deposits and profits, for the country or a state |
 | `fdic_get_failures` | Returns bank failures by year, and each bank with its estimated loss |
 | `fdic_get_local_deposits` | Returns deposits, branches and market shares in a state or county |
+| `hmda_get_home_loans` | Returns mortgage applications, loans made and denial rates since 2018, for the nation, states, counties or metro areas, also by loan purpose or type, race, ethnicity or sex |
+| `ncua_get_credit_union_totals` | Returns the number of credit unions and their members, assets, deposits, loans and net income, for the nation or states |
+| `ncua_search_credit_unions` | Finds a credit union by name, or lists the largest of the country or a state, with its figures |
 | `frb_search_series` | Finds a Federal Reserve Board series on industrial production, capacity utilization, consumer credit, Treasury yields or other interest rates |
 | `frb_get_series` | Returns observations for those series, with a citation |
 | `dhs_get_immigration` | Returns new green cards or naturalizations by country of birth and fiscal year |
 | `dhs_get_green_card_classes` | Returns how people got their green cards, by country of birth |
 | `dhs_get_border_encounters` | Returns border encounters by citizenship, by month or fiscal year |
+| `dhs_get_refugees_and_asylum` | Returns refugee arrivals, or people granted asylum, by nationality and fiscal year |
+| `dhs_get_removals_and_returns` | Returns deportations by nationality, by month or fiscal year, with removals, returns and Title 42 expulsions apart |
 | `fema_get_disaster_totals` | Counts the disasters FEMA declared and adds up its aid, by year, state or type |
 | `fema_search_disasters` | Lists disasters with their date, state and aid, by name or by size |
 | `irs_get_state_income` | Returns income, federal income tax and other lines of tax returns by state and size of income |
@@ -84,8 +93,18 @@ A client sees three tools. The rest are found with `search_tools` and run with `
 | `ers_get_food_security` | Returns the share of households that are food insecure, by group or state |
 | `fna_get_snap` | Returns the people and households in SNAP (food stamps) and their benefits, for the nation or states, by month or fiscal year |
 | `fna_get_snap_costs` | Returns what SNAP costs the federal government by fiscal year: benefits, other costs and the total |
+| `bts_get_transport` | Returns national traffic deaths, airline passengers, flights on time, vehicle miles, transit trips, fuel prices or the Transportation Services Index, by month, quarter or year |
+| `nces_get_test_scores` | Returns scores or achievement levels in reading or mathematics over the years, for the nation or states, and whether the change is significant |
+| `nces_compare_states` | Compares the scores of all states in one year, and says which differ significantly from the nation or from one state |
+| `bjs_get_victimization` | Returns how common each kind of crime is, violent and property, with margins of error, or the share reported to police |
+| `bjs_get_violent_crime_trend` | Returns the rate of violent crime each year from 1993 to 2024 |
+| `bjs_get_victimization_by_group` | Returns rates of violent crime by sex, race, age, income, marital status or type of area of the victim |
 | `noaa_get_climate` | Returns temperature or precipitation for the US, states or counties, with the normal, the departure and the rank |
 | `noaa_rank_places` | Ranks states or counties by temperature or precipitation, and counts records |
+| `usdm_get_drought` | Returns how much of the US, a state or a county is in drought, by level, week by week or in the worst week of each year |
+| `usdm_rank_places` | Ranks states or counties by the share of their area in drought in one week, and counts those with any |
+| `epa_get_air_quality` | Returns the air quality index of counties or metro areas by year: days with good and unhealthy air, the median and the worst day |
+| `epa_rank_air_quality` | Ranks counties or metro areas by air quality in one year, for the nation or a state |
 | `phillyfed_get_payroll_revisions` | Returns the jobs added in a month as BLS first published them, and as revised, since 1964 |
 | `phillyfed_get_gdp_revisions` | Returns real GDP growth of a quarter as BEA first estimated it, and as revised, since 1965 |
 | `us_list_archive` | Lists the files kept with their past versions, and since when |
@@ -212,7 +231,7 @@ BLS.gov cannot vouch for the data or analyses derived from these data after the 
 
 ## CDC data
 
-The CDC tools read [data.cdc.gov](https://data.cdc.gov/), the open data site of the Centers for Disease Control and Prevention, which needs no key. The figures come from its National Center for Health Statistics. Results are cached for six hours.
+The CDC tools read [data.cdc.gov](https://data.cdc.gov/), the open data site of the Centers for Disease Control and Prevention, which needs no key. The figures come from its National Center for Health Statistics, except those on the [health of adults](#health-of-adults). Results are cached for six hours.
 
 | Data | Places | Period (checked 2026-12-24) | Status |
 |---|---|---|---|
@@ -229,6 +248,24 @@ In the number of births by state, New York leaves out New York City, which CDC d
 Life expectancy after 2017 for the nation, and after 2021 for the states, is copied into [`life_tables.py`](unitedstats/cdc/life_tables.py) from CDC's reports. The open data site does not have those years, the site with the reports refuses programs, and the [robots.txt](https://ftp.cdc.gov/robots.txt) of the one with the Excel files closes it to them. Add each new year by hand: the nation's comes out in December or January, and the states' some months later.
 
 The data are in the public domain. They are available free of charge at data.cdc.gov, and their use here does not imply endorsement by CDC, HHS or the United States Government.
+
+### Health of adults
+
+Two CDC projects give the percent of adults with a health condition or habit, always with a 95 percent confidence interval. Both come from its National Center for Chronic Disease Prevention and Health Promotion.
+
+| Data | Places | Period (checked 2026-12-25) |
+|---|---|---|
+| Behavioral Risk Factor Surveillance System (BRFSS): [crude](https://data.cdc.gov/d/dttw-5yxu) and [adjusted for age](https://data.cdc.gov/d/d2rk-yvas) | States, DC, Guam, Puerto Rico and the Virgin Islands | Yearly, 2011 to 2025. Vaping since 2016, frequent mental distress since 2019, and high blood pressure and cholesterol in odd years |
+| [PLACES](https://data.cdc.gov/d/swc5-untb), 2025 release | Nation and counties | 2023, and 2022 for short sleep |
+
+- BRFSS is a telephone survey of people aged 18 and over. It records what they say of themselves, so its obesity rate is lower than the one CDC finds when it measures people.
+- CDC changed the method of BRFSS in 2011. Earlier years are not here, because they cannot be compared.
+- A state can be missing in a year. In 2025 California, Mississippi and Nevada are. The tool names them.
+- BRFSS has no national rate. For the United States the tool gives CDC's median of the 50 states and DC, which has no interval.
+- PLACES estimates come from a model. CDC says not to use them to judge the effect of local programs or to follow a county over time, so only one release is here.
+- Kentucky and Pennsylvania counties have no figures for 2023.
+- A figure CDC withholds, because too few people answered or live there, is null with the reason. It is not zero.
+- Children, health measured by examination (NHANES), cities, census tracts and ZIP codes are not covered, nor are the other questions of the two projects.
 
 ## Census files
 
@@ -355,7 +392,33 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 
 - Quarterly totals leave out the insured branches of foreign banks, as FDIC's Quarterly Banking Profile does.
 - FDIC corrects past reports and the API has only the newest version. The archive below does not keep them.
-- Credit unions are not covered.
+- Credit unions are not in these data. They have [their own tools](#credit-unions).
+
+## Credit unions
+
+The `ncua_` tools read the [quarterly Call Report files](https://ncua.gov/analysis/credit-union-corporate-call-report-data/quarterly-data) of the National Credit Union Administration (NCUA), which need no key. NCUA lists them as a [U.S. government work](https://ncua.gov/data.json). The tools cover every quarter since 2008. NCUA publishes each one about two and a half months after it ends. Amounts are in dollars.
+
+- The totals are those of federally insured credit unions, as in NCUA's [Quarterly Credit Union Data Summary](https://ncua.gov/files/publications/analysis/quarterly-data-summary-2026-Q3.pdf). The search also finds the others: 85 in the third quarter of 2026, all with a state charter.
+- Net income adds up from January 1. The totals also give it at an annual rate, as NCUA's summaries do.
+- NCUA does not update a file after it comes out, while its later summaries revise past quarters. For example, members in the third quarter of 2025 are 145.0 million in the file and 144.7 million in the summary published a year later.
+- Up to the first quarter of 2022 a credit union counts in the state of its address, and since then in the state NCUA records for its charter. With this rule the files give the same state figures as NCUA's Quarterly U.S. Map Review.
+- Loans to other credit unions are part of loans since the first quarter of 2022.
+- Each quarter is a file of about 8 MB, so a call reads at most 20. Results are cached for a day.
+- Corporate credit unions, branches, failures, delinquency and capital ratios are not covered. `reproduce_code` writes the totals, not the search.
+
+## Home loans (HMDA)
+
+`hmda_get_home_loans` reads the [HMDA Data Browser API](https://ffiec.cfpb.gov/documentation/api/data-browser/) of the Federal Financial Institutions Examination Council and the Consumer Financial Protection Bureau (CFPB). Lenders file these reports under the Home Mortgage Disclosure Act. The API needs no key. The data are in the [public domain](https://www.consumerfinance.gov/privacy/website-privacy-policy/), and the CFPB asks to be cited. Results are cached for six hours.
+
+- Years start in 2018. Each comes out in June of the next one. Lenders can correct a year for three years, so the newest three are not final, and results say so.
+- The denial rate is denied / (originated + approved but not accepted + denied), the definition in the [CFPB's reports](https://files.consumerfinance.gov/f/documents/cfpb_2023-mortgage-market-activity-and-trends_2024-12.pdf). It leaves out withdrawn and incomplete applications.
+- Counts cover all home loans: second mortgages, home equity lines, rentals and apartment buildings too. The CFPB's reports often use a narrower group, so their denial rates differ: 9.4 percent for home purchases in 2023, and 15.0 here.
+- The smallest lenders do not report. The number of loans that makes a lender report rose in 2020 and fell for 2023, which is part of the change between years.
+- A gap between groups does not account for income, debt or credit score.
+- One call splits the figures by one thing: loan purpose, loan type, race, ethnicity or sex. The API cannot cross two of them, such as race and purpose.
+- The API is asked once per place and year, so a call takes up to 52 of them: every state for one year, or a few places over time.
+- A metro area is given by its code, which `fhfa_search_places` finds. The largest are split into divisions. Connecticut has counties up to 2023 only.
+- Not covered: interest rates, reasons for denial, single lenders, census tracts, income, loan amounts of denied applications (some reports have absurd ones) and years before 2018.
 
 ## Federal Reserve Board releases
 
@@ -384,13 +447,21 @@ The tools read the [BankFind Suite API](https://api.fdic.gov/banks/docs/), which
 | `treasury` | `debt/total`, `budget/deficit`, `breakdown/outlays/Net Interest`, `rates/Treasury Bills`, `interest/total` |
 | `fhfa` | `purchase-only/TX`, or `purchase-only-nsa/TX` if not seasonally adjusted |
 | `frb` | The series name: `IP.B50001.S`, `RIFLGFCY10_N.B` |
-| `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas`, `life-expectancy/Texas/Female` |
-| `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador` |
+| `dhs` | `permanent_residents/Ecuador`, `naturalizations/Ecuador`, `green-card-class/Refugees and asylees/Ecuador`, `encounters/southwest/Ecuador`, `refugee_arrivals/Syria`, `asylum_grants/Venezuela`, `removals/Mexico` |
+| `cms` | `medicare/beneficiaries/Texas`, `medicare/medicare_advantage/Harris County, Texas`, `medicaid-updated/total/Texas`, `medicaid-preliminary/children/Texas` |
+| `cdc` | `deaths/Texas`, `births/Texas`, `death-rate/Suicide`, `birth-rate/Teen Birth Rates/15-19 years`, `infant-mortality/Infant mortality`, `state-death-rate/Suicide/Texas`, `final-deaths/Cancer/Texas`, `life-expectancy/Texas/Female`, `health/obesity/Texas`, `county-health/obesity/Harris County, Texas` (`health-age-adjusted` and `county-health-age-adjusted` for those rates) |
 | `fema` | `total_assistance/Texas` and `declarations/Texas/Hurricane`, by the year of the declaration; `disaster/4827/public_assistance` |
 | `fdic` | `industry/net_income/United States`, `bank/628/assets`, `commercial/branches/Texas`, `failures/count/United States`, `deposits/Miami-Dade, Florida` |
+| `ncua` | `credit_unions/United States`, `assets/Texas`, `members/5536` for the credit union with that charter number |
 | `irs` | `income/wages/amount/Texas`, `migration/net_people/Texas`, `migration/net_people/Texas/California` |
 | `phillyfed` | `payrolls/2026-11`, payroll jobs as the report published in that month gave them; `gdp-growth/2026-11`, GDP growth as it stood in the middle of that month |
 | `fna` | `snap/persons/Texas`, `snap/benefits/United States`, `snap-costs/total_costs` |
+| `bts` | `traffic_deaths`, `gasoline_price` and the other series of the tool; `air_passengers-adjusted` if seasonally adjusted |
+| `usdm` | `area_percent/D1/Texas` for D1 or worse, `area_percent/D1-only/Texas` for D1 alone, `people/D1/US`, by the date of the map |
+| `hmda` | `originated/Texas`, `denial_rate/United States`, `denial_rate/race/Asian/Texas` |
+| `epa` | `aqi/days_over_100/Houston, TX`, `aqi/median_aqi/Harris County, Texas` |
+| `nces` | `scores/reading/4/average_score/Texas`; `change/reading/4/average_score/2019/Texas`, the change from 2019 to the year in `period` |
+| `bjs` | `redesigned/rate/Robbery` for the report for 2025, `victimization/rate/Robbery` for those up to 2024, `violent-crime/all`, `victimization-by/age/Total violent crime/18-24` |
 | `usaspending` | `total/all`, `contracts/agency/NASA`, `total/country/Ecuador`, `grants/recipient-state/Texas` |
 
 It also checks the change in a figure from the period before or from a year earlier. It does not check rankings, or shares and sums that no tool gives.
@@ -422,12 +493,21 @@ The DHS tools read published pages and files and need no key.
 | Green cards and naturalizations by country of birth | [Yearbook of Immigration Statistics](https://ohss.dhs.gov/topics/immigration/yearbook/2024) | Fiscal 2015 to 2024 |
 | Green cards by class of admission | Same | Fiscal 2024 |
 | Border encounters by citizenship | [CBP Nationwide Encounters](https://www.cbp.gov/document/stats/nationwide-encounters) | From fiscal 2021, by month. CBP names 21 citizenships and groups the rest |
+| Refugee arrivals | Yearbook, 2024 edition | Totals from fiscal 1980, nationalities 2015 to 2024 |
+| People granted asylum, affirmatively and defensively | Yearbook, 2024 edition | Totals from fiscal 1990, nationalities 2015 to 2024 |
+| Removals, returns and Title 42 expulsions | [Yearbook, 2023 edition](https://ohss.dhs.gov/topics/immigration/yearbook/2023), the last with these tables | Totals from fiscal 1892, nationalities 2014 to 2023 |
+| The same by month, and for years after 2023, preliminary | [Key metrics on repatriations](https://ohss.dhs.gov/khsm/dhs-repatriations) | October 2009 to November 2024, with every nationality |
 
 - DHS rounds the yearbook figures to the nearest 10.
 - CBP's file for fiscal 2020 is in a folder that its [robots.txt](https://www.cbp.gov/robots.txt) closes to programs, so UnitedStats does not read it.
-- Deportations, asylum, refugees and visas are not covered.
+- Each figure of refugees, asylum, removals and returns comes with DHS's definition. "Deportation" is not a category there: it usually means removals, which are based on an order. Returns are not.
+- Removals and returns count events, not people. Counts that ICE and CBP publish differ from them.
+- Administrative returns include withdrawals at ports of entry only in fiscal 2018 to 2023, so those years do not compare with the others.
+- The key metrics and the yearbook were counted at different dates. For fiscal 2023 the first have 177,540 removals and the second 183,360. The tools use the yearbook for the years it has.
+- The newest key metrics, read in December 2026, end in November 2024. DHS says that its [monthly tables](https://ohss.dhs.gov/topics/immigration/immigration-enforcement/monthly-tables), which have the same totals, are delayed while under review.
+- Not covered: asylum applications and pending cases, removals by criminal record, ICE arrests and detention, visas, and the unauthorized population, which DHS estimates in reports without a table to read.
 
-When DHS publishes a new yearbook, update `EDITION` and the table numbers in `unitedstats/dhs/constants.py`. DHS renumbers its tables, so check each one.
+When DHS publishes a new yearbook, update `EDITION` and the table numbers in `unitedstats/dhs/constants.py`. DHS renumbers its tables, so check each one. Those of refugees, asylum, removals and returns are in `unitedstats/dhs/flow_tables.py`, with `PROTECTION_EDITION` and `REMOVALS_EDITION`.
 
 UnitedStats is not affiliated with or endorsed by DHS or CBP.
 
@@ -498,6 +578,85 @@ The `fna_` tools read the [SNAP data tables](https://www.fna.usda.gov/pd/supplem
 - Puerto Rico, American Samoa and the Northern Mariana Islands have a separate grant and are not in the file.
 - USDA revises the newest months. The archive below does not keep these files, so an earlier version of a figure is not available.
 
+## Transport
+
+`bts_get_transport` reads two datasets of the Bureau of Transportation Statistics: [Monthly Transportation Statistics](https://data.bts.gov/d/crem-w557) and the one of its [Transportation Services Index](https://data.bts.gov/d/bw6n-ddqk). They need no key and are marked as public domain. Results are cached for six hours. BTS collects many of these figures from other agencies, and results name them.
+
+| Data | Made by | From | Seasonally adjusted |
+|---|---|---|---|
+| Airline passengers: all, domestic, international | BTS | 2000 | Both |
+| Vehicle miles on all roads | Federal Highway Administration | 2000 | Both |
+| Transportation Services Index for freight and passengers | BTS | 2000 | Only adjusted |
+| Flights on time | BTS | 2018 | No |
+| Transit trips: all, rail, bus | Federal Transit Administration | 2002 | No |
+| Traffic deaths by quarter | National Highway Traffic Safety Administration (NHTSA) | 2008 | No |
+| Traffic deaths per 100 million vehicle miles by quarter | NHTSA | 2013 | No |
+| Regular gasoline and on-highway diesel prices | Energy Information Administration | 1990 and 1994 | No |
+
+- All figures are national.
+- NHTSA's figures for the two newest years are projections, and BTS adds them late. In December 2026 it had no deaths for the second quarter of 2025, so there is no total for 2025. Results say so and link to [NHTSA's report](https://rosap.ntl.bts.gov/view/dot/94374), which has it.
+- BTS listed April 2023 twice, with two numbers of deaths. The tool gives the one in NHTSA's report. For any other month listed twice with different values it gives none, and says so.
+- Transit trips are 0.2 to 0.4 percent below the Federal Transit Administration's own file, which is revised first.
+- If BTS stops updating a series, results say that its newest figure is not current.
+- Not covered: traffic deaths by state or cause, single airports, airlines or transit systems, and other columns of the first dataset. Truck tonnage and rail carloads belong to private associations, some columns have no stated source, and others have missing months.
+
+## School test scores
+
+The `nces_` tools read the [NAEP Data Service](https://www.nationsreportcard.gov/api_documentation.aspx) of the National Center for Education Statistics (NCES). NAEP, the National Assessment of Educational Progress, is also called the Nation's Report Card. The service needs no key. The data are in the public domain, and NCES asks to be [cited](https://www.nationsreportcard.gov/faq.aspx) with the year and name of the assessment. NCES also asks not to keep results in databases, because they can change, so they are cached for six hours only.
+
+| Data | Grades | From |
+|---|---|---|
+| Average score, and percent of students below Basic, at or above Basic, at or above Proficient, and at Advanced, for the nation | 4, 8 and 12 | 1990 for mathematics and 1992 for reading; 2005 for mathematics in grade 12 |
+| The same for the states, the District of Columbia and the schools of the Department of Defense (DoDEA) | 4 and 8 | The 1990s, for those that took part; all since 2003 |
+| The same for Puerto Rico, mathematics only | 4 and 8 | 2003 |
+
+- NAEP tests samples of students, usually every two years. Each result has its standard error, and each change or difference has NCES's own test at the 5 percent level.
+- NCES tests a change, or a state against the nation, on its own. When it sets one state against all the others it corrects for the number of pairs, which is stricter. `nces_compare_states` does the same.
+- Each subject and grade has its own scale: 0 to 500, or 0 to 300 for mathematics in grade 12. Scores are not comparable between them.
+- States are public schools only. `National public` is the figure to set them against. `United States` includes private schools.
+- Until 1996 the tests gave no accommodations to students with disabilities or learning English. From 1996 to 2000 some years have both versions. Rows say which one they are.
+- NCES prints whole numbers, rounded from more decimals than it shows. `published_as` has that number.
+- A place that did not take part, a figure below NCES's reporting standards and one that rounds to zero are each marked as such, never given as zero.
+- Not covered: other subjects, student groups such as sex, race or income, school districts, percentiles, the long-term trend tests, and states in grade 12. School enrollment and graduation rates are not covered either.
+
+## Medicare, Medicaid and CHIP enrollment
+
+The `cms_` tools read two datasets of the [Centers for Medicare & Medicaid Services](https://www.cms.gov/), with no key. They are [works of the U.S. government](https://www.usa.gov/government-works), in the public domain. Results are cached for six hours.
+
+| Data | From | Updated |
+|---|---|---|
+| [Medicare Monthly Enrollment](https://data.cms.gov/summary-statistics-on-beneficiary-enrollment/medicare-and-medicaid-reports/medicare-monthly-enrollment), for the nation, states and counties | 2013, by month and by year | Monthly |
+| [State Medicaid and CHIP enrollment](https://data.medicaid.gov/dataset/6165f45b-ca93-5bb5-9d06-db29c692a360), for the 50 states and DC | June 2017 by month, and the average of July to September 2013 | Monthly |
+
+- Never add Medicare to Medicaid. Over 12 million people are in both, and are counted in each. `dual_eligible` gives them.
+- A year of Medicare is the average of its months. CMS hides counts of 1 to 10 people, and the tools give those as null.
+- CMS publishes no national total of Medicaid in the file, so the tool adds up the 50 states and DC. When a state gave no figure, a warning names it.
+- Each Medicaid month has a preliminary report and, a month later, an updated one, usually higher. The two are not comparable, so the tool marks each row and warns where they meet.
+- Some states changed what they count, such as California in March 2026. Results that include the change say so.
+- Census's survey, in `census_get_report_table` and `census_get_acs`, asks people about their coverage. Its figures differ from these counts.
+- Not covered: spending, applications, eligibility decisions, renewals, enrollment by plan, the Marketplaces, Medicaid by county or in the territories, and enrollment by race, sex or age group.
+- Both datasets keep one address as they are updated, and the archive below does not keep them.
+
+UnitedStats is not affiliated with or endorsed by CMS.
+
+## Crime
+
+The `bjs_` tools read the tables of the [Bureau of Justice Statistics](https://bjs.ojp.gov/) (BJS) on the National Crime Victimization Survey, which asks households about the crimes they suffered. They need no key, are in the public domain, and the Department of Justice asks to be cited. Results are cached for six hours.
+
+| Report | Years | Data |
+|---|---|---|
+| [Preliminary estimates for 2025](https://bjs.ojp.gov/library/publications/preliminary-victimization-estimates-ncvs-2025) | 2024 and 2025 | Number and rate by kind of crime |
+| [Criminal Victimization](https://bjs.ojp.gov/library/publications/criminal-victimization-2024), 2021 to 2024 | The five years up to each, so 2017 to 2024 | Number and rate by kind of crime; for the last two years, the share reported to police and rates by group of victims |
+| The same, for 2024 | 1993 to 2024 | Rate of violent crime, and of the part reported to police |
+
+- The rates, the standard errors and the tests of each change are the ones BJS publishes. UnitedStats only multiplies the standard error by 1.96, as BJS does, for a margin of error at the 95 percent level. BJS tests each year against the last one of the report, and publishes no test between other years or between groups.
+- The survey was redesigned, and the new questionnaire finds more crime: 28.7 violent victimizations per 1,000 persons in 2024, against 23.3 with the earlier one. BJS says the two are not comparable, so results never join them.
+- The survey leaves out homicide, children under 12 and crimes against businesses, and counts crimes that nobody reported to police. FBI figures count crimes known to police.
+- BJS gives no figure for 2006.
+- BJS also has an API with the answers of each household. It is not used: its `robots.txt` closes it to programs that fetch for the users of AI assistants.
+- A new report is added by hand, because its tables can change. The live check fails when the final report for 2025, due in 2027, comes out.
+- Not covered: crime by state or city, FBI counts, hate crimes, identity theft, police and prisons. Homicides are in the CDC data.
+
 ## NOAA climate
 
 The tools read the monthly files of the [U.S. Climate Divisional Database](https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc:C00005/html) (NClimDiv), which are in the public domain and need no key. NOAA replaces them once a month and revises the two newest years.
@@ -511,7 +670,34 @@ The tools read the monthly files of the [U.S. Climate Divisional Database](https
 - NOAA publishes the months. UnitedStats adds them up into seasons and years, and computes normals, departures and ranks. The live check compares them with NOAA's own report.
 - A county file has 40 MB, so the first question about counties takes some seconds. Results are cached for six hours.
 - County names come from Census's list for 2020, with the eight former counties of Connecticut, because NOAA uses those.
-- Cities, stations, daily weather, snowfall and drought are not covered.
+- Cities, stations, daily weather and snowfall are not covered. Drought has [its own tools](#us-drought-monitor).
+
+## U.S. Drought Monitor
+
+The tools read the [web service](https://droughtmonitor.unl.edu/DmData/DataDownload/WebServiceInfo.aspx) of the Drought Monitor, which needs no key. The map is made by a university center, the USDA, NOAA and NASA together. Its [terms](https://droughtmonitor.unl.edu/About/Permission.aspx) allow any use if the authors are credited in their own words, and every result carries those words. Keep them if you publish the data.
+
+- There is one map a week since 4 January 2000. It is dated on a Tuesday, comes out that Thursday, and is not revised later.
+- "In drought" means D1 or worse. D0 is abnormally dry, not in drought. The names of the values say which it is: `d1_or_worse` is D1 to D4 together, and `d1_only` is moderate drought alone.
+- `US` is the 50 states, D.C. and Puerto Rico. `lower 48` is the contiguous states with D.C., which the news often reports. On 22 December 2026 they had 27.15% and 32.44% in drought.
+- The worst week of each year is chosen by UnitedStats: the week with the largest share at D1 or worse.
+- Numbers of people are the authors' rough estimates. They spread people evenly over each county and use the 2010 census.
+- The authors do not recommend the map for local conditions, so results for counties say so.
+- The severity index (DSCI), square miles, river basins, climate divisions, tribal areas, the map images and drought forecasts are not covered. Of the territories, only Puerto Rico has figures here.
+
+## EPA air quality
+
+The `epa_` tools read the [yearly files of the air quality index](https://aqs.epa.gov/aqsweb/airdata/download_files.html) (AQI) of the Environmental Protection Agency, which need no key and are in the public domain. They start in 1980 and have some 1,000 counties and 500 metro areas. EPA replaces them twice a year. Results are cached for a day.
+
+- Each day's index is that of the highest monitor and pollutant of the place. It is not an average of what residents breathe.
+- Places without monitors are absent. That does not mean that their air is clean.
+- The days with data differ between places. The ranking leaves out those with less than three quarters of the days of the fullest one.
+- The newest year is incomplete until the file made after May 1 of the next. The tools give it only if asked, and say so.
+- EPA applies today's index to every year, so past figures differ from those published at the time. The network of PM2.5 monitors was set up from 1999 to 2001, and earlier years rest on other pollutants. Since 2021 the index leaves out sulfur dioxide.
+- EPA's [AirData](https://rconnect-public.epa.gov/AirData/) web tool leaves out days with incomplete readings, so some of its counts of days differ from the files by a few days.
+- Not covered: concentrations of each pollutant, daily figures, forecasts, emissions, and figures for a state or the nation.
+- The archive below does not keep these files.
+
+UnitedStats is not affiliated with or endorsed by EPA.
 
 ## Past versions of figures
 

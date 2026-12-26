@@ -5,6 +5,7 @@ Names go through json.dumps, whose strings are valid in Python and R.
 """
 
 import json
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from pydantic import ConfigDict, validate_call
@@ -21,6 +22,7 @@ from unitedstats.fema.client import (
     storm_pattern,
 )
 from unitedstats.fema.constants import (
+    COVID,
     DECLARATIONS,
     SUMMARIES,
     Dataset,
@@ -55,7 +57,11 @@ def fetch(url, name):
     with urllib.request.urlopen(request, timeout=120) as response:
         raw = response.read()
     (raw_dir / f"{{name}}.json").write_bytes(raw)
-    return pl.DataFrame(json.loads(raw)[name], infer_schema_length=None)
+    payload = json.loads(raw)
+    rows = payload[name]
+    if len(rows) != int(payload["metadata"]["count"]):
+        raise ValueError(f"FEMA returned an incomplete {{name}} dataset")
+    return pl.DataFrame(rows, infer_schema_length=None)
 
 
 declarations = fetch(DECLARATIONS, "FemaWebDisasterDeclarations")
@@ -121,7 +127,11 @@ fetch <- function(url, name) {{
   request(url) |>
     req_user_agent("unitedstats-script") |>
     req_perform(path = path)
-  as_tibble(fromJSON(path)[[name]])
+  payload <- fromJSON(path)
+  if (nrow(payload[[name]]) != as.integer(payload$metadata$count)) {{
+    stop(paste("FEMA returned an incomplete", name, "dataset"))
+  }}
+  as_tibble(payload[[name]])
 }}
 
 declarations <- fetch(declarations_url, "FemaWebDisasterDeclarations")
@@ -192,7 +202,12 @@ def _address(dataset: Dataset) -> str:
 
 
 def _code(
-    tool: str, title: str, python: str, r: str, start_year: int | None
+    tool: str,
+    title: str,
+    python: str,
+    r: str,
+    start_year: int | None,
+    extra: Sequence[str] = (),
 ) -> ReproductionCode:
     header = (
         f"# {title}\n"
@@ -229,6 +244,7 @@ def _code(
         notes=[
             f"Units: {UNITS}.",
             *static_warnings(start_year),
+            *extra,
             NEWER,
             "FEMA requires the notice in the header with its data.",
         ],
@@ -310,8 +326,17 @@ def totals_scripts(
             else ""
         )
     )
+    covid = (
+        f"Declarations for COVID-19 have the incident type '{COVID}' and are large. Say "
+        "so if they are in a total."
+    )
     return _code(
-        "fema_get_disaster_totals", "Disasters and FEMA aid", python, r, start_year
+        "fema_get_disaster_totals",
+        "Disasters and FEMA aid",
+        python,
+        r,
+        start_year,
+        [] if incident_types or "incident_type" in groups else [covid],
     )
 
 

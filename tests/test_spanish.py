@@ -16,6 +16,7 @@ from unitedstats.planner.topics import NOT_COVERED, TOPICS
 
 # The start of the label of the topic that must come first -> a question. One is enough.
 FIRST_TOPIC = {
+    "Health of adults": "¿Qué estado tiene más obesidad?",
     "Dates of the next releases": "¿Cuándo sale el próximo dato de inflación?",
     "Consumer prices": "¿Cuánto subieron los precios al consumidor?",
     "Retail sales": "¿Cuánto crecieron las ventas el mes pasado?",
@@ -52,15 +53,28 @@ FIRST_TOPIC = {
     "Life expectancy": "¿Cuál es la esperanza de vida?",
     "Green cards": "¿Cuántos ecuatorianos recibieron la tarjeta verde?",
     "Border encounters": "¿Cuántos encuentros hubo en la frontera sur en 2026?",
+    "Refugees and asylum": "¿Cuántas personas recibieron asilo en 2024?",
+    "Deportations": "¿Cuántos ecuatorianos fueron deportados en 2023?",
     "Disasters": "¿Cuánto pagó FEMA en Florida por huracanes en 2022?",
     "Bank failures": "¿Cuántos bancos quebraron en 2009?",
     "Banks: number": "¿Cuáles son los bancos más grandes?",
     "Bank deposits": "¿Quién tiene más depósitos bancarios en Texas?",
+    "Credit unions": "¿Cuántas cooperativas de crédito hay?",
     "Temperature": "¿Cuál fue el año más caluroso?",
+    "Drought": "¿Dónde hay sequía?",
     "Food prices": "¿Cuánto subieron los precios de los alimentos?",
     "Farm income": "¿Cuál fue el ingreso agrícola en Iowa?",
     "Food insecurity": "¿Cuántos hogares sufren inseguridad alimentaria?",
     "SNAP": "¿Cuánta gente recibe cupones de alimentos?",
+    "Deaths in traffic crashes": "¿Cuántas muertes por accidentes de tránsito hubo?",
+    "Travel": "¿Cuántos pasajeros aéreos hubo en agosto?",
+    "Gasoline": "¿A cuánto está el precio de la gasolina?",
+    "Home loans": "¿Cuántas solicitudes de hipoteca se rechazaron en Florida?",
+    "Air quality": "¿Cómo está la calidad del aire en Ohio?",
+    "School test scores": "¿Subieron los puntajes de los exámenes?",
+    "Medicare enrollment": "¿Cuántos beneficiarios de Medicare hay en Texas?",
+    "Medicaid and CHIP": "¿Cuántos niños están inscritos en Medicaid?",
+    "Crime, from a survey": "¿Cuántos robos de autos hubo en 2025?",
     "Amounts per person": "¿Cuánta deuda pública hay por habitante?",
     "Real values": "¿Los sueldos reales son más altos que en 2019?",
     "Sums and shares": "¿Cuánta gente pobre suman Texas y Ohio?",
@@ -69,26 +83,23 @@ FIRST_TOPIC = {
     "Education, rent and age": "¿Cuántas personas tienen título universitario en Texas?",
 }
 GAPS = {
-    "Deaths in traffic crashes": "¿Cuántas muertes por accidentes de tránsito hubo?",
     "Weekly claims": "¿Cuántas personas solicitaron el seguro de desempleo?",
     "Recessions": "¿Está la economía en recesión?",
     "Home sales": "¿Cuántas ventas de casas hubo el mes pasado?",
-    "Deportations": "¿Cuántas personas fueron deportadas?",
+    "Unauthorized immigrant": "¿Cuántos inmigrantes indocumentados hay?",
     "Minimum wage": "¿Cuál es el salario mínimo?",
     "GDP": "¿Cuánto creció el PIB?",
     "Personal income": "¿Cuál es el ingreso personal en Iowa?",
     "Trade in services": "¿Cuánto suman las exportaciones de servicios?",
     "Tariff rates": "¿Qué arancel paga el acero?",
     "Mortgage rates": "¿Cuánto subió la tasa hipotecaria?",
-    "Credit unions": "¿Cuántas cooperativas de crédito hay?",
     "Corporate bond yields": "¿Cuánto rinden los bonos corporativos?",
     "Weather forecasts": "¿Cuál es el pronóstico de nieve?",
-    "Drought": "¿Dónde hay sequía?",
     "Harvests": "¿De qué tamaño fue la cosecha de maíz?",
-    "Air quality": "¿Cómo está la calidad del aire en Ohio?",
-    "Health of the living": "¿Qué estado tiene más obesidad?",
-    "Crime": "¿Cuántos crímenes hubo en Chicago?",
-    "Schools": "¿Subieron los puntajes de los exámenes?",
+    "Greenhouse gas": "¿Cuántos gases de efecto invernadero emite el país?",
+    "Schools": "¿Cuál es la tasa de graduación?",
+    "Crime by state": "¿Cuántos crímenes hubo en Chicago?",
+    "Health of children": "¿Cuántos niños tienen obesidad?",
 }
 
 
@@ -154,6 +165,14 @@ def steps(question):
         (
             "¿Cuántas personas cruzaron la frontera con México?",
             "How many people crossed the southwest border?",
+        ),
+        (
+            "¿Cuántas millas manejaron los estadounidenses en 2024?",
+            "How many miles did Americans drive in 2024?",
+        ),
+        (
+            "¿Cuántos vuelos se retrasaron en 2025?",
+            "How many flights were delayed in 2025?",
         ),
         (
             "¿Qué estados recibieron más ayuda por desastres?",

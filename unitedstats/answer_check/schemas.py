@@ -64,17 +64,35 @@ SERIES_IDS = (
     "frb: the series name, such as IP.B50001.S or RIFLGFCY10_N.B. "
     "noaa: 'average_temperature/month/Texas' (measure, span and place of "
     "noaa_get_climate); add -departure or -percent_of_normal to the measure. "
+    "usdm: 'area_percent/D1/Texas' for D1 or worse, 'area_percent/D1-only/Texas' for "
+    "D1 alone (or people, people_percent), by the date of the map. "
+    "epa: 'aqi/days_over_100/Houston, TX' or 'aqi/median_aqi/Harris County, Texas', by "
+    "year, with a measure of epa_get_air_quality. "
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
     "years'; 'infant-mortality/Infant mortality'; 'state-death-rate/Suicide/Texas'; "
-    "'births/Texas'; 'final-deaths/Cancer/Texas'; 'life-expectancy/Texas' (add /Male or /Female). "
+    "'births/Texas'; 'final-deaths/Cancer/Texas'; 'life-expectancy/Texas' (add /Male "
+    "or /Female); "
+    "'health/obesity/Texas' and 'county-health/obesity/Harris County, Texas' (or another "
+    "measure of cdc_get_state_health or cdc_get_county_health; health-age-adjusted and "
+    "county-health-age-adjusted for those rates). "
+    "cms: 'medicare/beneficiaries/Texas' (or another measure of "
+    "cms_get_medicare_enrollment, and a county as 'Harris County, Texas'), by month or "
+    "year; 'medicaid-updated/total/Texas' or 'medicaid-preliminary/total/Texas', by the "
+    "`report` of the row (or medicaid, chip, children, adults). "
     "dhs: 'permanent_residents/Ecuador', 'naturalizations/Ecuador', "
     "'green-card-class/Refugees and asylees/Ecuador', 'encounters/southwest/Ecuador' "
-    "(border all, southwest, northern or other). "
+    "(border all, southwest, northern or other), 'refugee_arrivals/Syria', "
+    "'asylum_grants/Venezuela' (or affirmative_asylum, defensive_asylum), "
+    "'removals/Mexico' (or enforcement_returns, administrative_returns, "
+    "title_42_expulsions, all_repatriations; Total for everyone). "
     "fema: 'total_assistance/Texas', 'declarations/Texas/Hurricane', by year declared; "
     "'disaster/4827/public_assistance'. "
     "fdic: 'industry/net_income/United States', 'bank/628/assets' (certificate), "
     "'failures/count/United States', 'deposits/Miami-Dade, Florida'; "
     "'commercial/institutions/United States' for yearly commercial bank totals. "
+    "ncua: 'assets/Texas' (or credit_unions, members, shares_and_deposits, loans, "
+    "net_income_year_to_date, net_income_annual_rate), or 'assets/5536' for the credit "
+    "union with that charter number, by quarter. "
     "irs: 'income/wages/amount/Texas'; 'migration/net_people/Texas', or "
     "'.../Texas/California' for one other state, with periods like 2023-2024. "
     "usaspending: 'contracts/agency/NASA', 'total/country/Ecuador', "
@@ -87,7 +105,20 @@ SERIES_IDS = (
     "rate as it stood in the middle of that month, as a level. "
     "fna: 'snap/persons/Texas' (or households, benefits, benefit_per_person, "
     "benefit_per_household), by month or fiscal year; 'snap-costs/total_costs' (or "
-    "benefits, other_costs)."
+    "benefits, other_costs). "
+    "bts: the series of bts_get_transport, such as 'traffic_deaths' (by quarter) or "
+    "'gasoline_price'; 'air_passengers-adjusted' if seasonally adjusted. "
+    "hmda: 'denial_rate/Texas' (or applications, originated, originated_amount, denied, "
+    "withdrawn, incomplete), by year; 'denial_rate/race/Asian/Texas' for one group of "
+    "loan_purpose, loan_type, race, ethnicity or sex. "
+    "nces: 'scores/reading/4/average_score/Texas' (or below_basic, at_or_above_basic, "
+    "at_or_above_proficient, advanced); for a change, "
+    "'change/reading/4/average_score/2019/Texas' has the first year, and `period` the "
+    "last. "
+    "bjs: 'redesigned/rate/Robbery' (or number) for 2024 and 2025 in the report for "
+    "2025; 'victimization/rate/Robbery' (or number, percent_reported) for the reports up "
+    "to 2024; 'violent-crime/all' (or reported) since 1993; 'victimization-by/age/Total "
+    "violent crime/18-24'. "
 )
 
 
@@ -121,7 +152,8 @@ class CitedFigure(BaseModel):
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
-        "'phillyfed' or 'fna'.",
+        "'phillyfed', 'fna', 'bts', 'usdm', 'hmda', 'epa', 'ncua', 'nces', 'cms' or "
+        "'bjs'.",
     )
     unit: str | None = Field(
         default=None,
@@ -205,6 +237,9 @@ class ReadObservation(NamedTuple):
     forecast: bool = False  # the agency's forecast, not a figure for the past
     # What it covers when the period is not over, such as "January to October".
     partial: str | None = None
+    # The agency's own figure can be this one, when ours is computed from rounded data
+    # and falls next to a rounding boundary.
+    or_rounded: float | None = None
 
 
 class ReadSeries(NamedTuple):
@@ -226,6 +261,8 @@ class ReadSeries(NamedTuple):
     yearly: Literal["average", "sum", "unknown"] | None = None
     # Whether each period has its own sample, so a change can be tested.
     separate_samples: bool = False
+    # The confidence level of its margins of error, in percent.
+    margin_level: int = 90
     # What the answer must say about the measure, when others have a similar name.
     note: str | None = None
     # Only for past versions: the report the figures are from, such as "2026-11", and the

@@ -118,6 +118,7 @@ async def get_income(
         rows = _rank(rows, rank_by, lowest)[:keep]
     if by_income_class:
         warnings.append(CLASS_WARNING)
+    warnings += constants.item_warnings(items, asked)
     return IncomeResult(
         rows=rows,
         total_states=total,

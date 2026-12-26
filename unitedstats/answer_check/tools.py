@@ -10,9 +10,12 @@ from unitedstats.answer_check.schemas import (
     ReadSeries,
     Wanted,
 )
+from unitedstats.bjs.checks import read_series as read_bjs
 from unitedstats.bls.checks import read_series as read_bls
+from unitedstats.bts.checks import read_series as read_bts
 from unitedstats.cdc.checks import read_series as read_cdc
 from unitedstats.census.checks import read_series as read_census
+from unitedstats.cms.checks import read_series as read_cms
 from unitedstats.core.errors import (
     InvalidInput,
     NotFound,
@@ -20,18 +23,23 @@ from unitedstats.core.errors import (
     UpstreamUnavailable,
 )
 from unitedstats.dhs.checks import read_series as read_dhs
+from unitedstats.epa.checks import read_series as read_epa
 from unitedstats.ers.checks import read_series as read_ers
 from unitedstats.fdic.checks import read_series as read_fdic
 from unitedstats.fema.checks import read_series as read_fema
 from unitedstats.fhfa.checks import read_series as read_fhfa
 from unitedstats.fna.checks import read_series as read_fna
 from unitedstats.frb.checks import read_series as read_frb
+from unitedstats.hmda.checks import read_series as read_hmda
 from unitedstats.irs.checks import read_series as read_irs
+from unitedstats.nces.checks import read_series as read_nces
+from unitedstats.ncua.checks import read_series as read_ncua
 from unitedstats.noaa.checks import read_series as read_noaa
 from unitedstats.nyfed.checks import read_series as read_nyfed
 from unitedstats.phillyfed.checks import read_series as read_phillyfed
 from unitedstats.treasury.checks import read_series as read_treasury
 from unitedstats.usaspending.checks import read_series as read_usaspending
+from unitedstats.usdm.checks import read_series as read_usdm
 
 MAX_FIGURES = 20
 
@@ -44,14 +52,22 @@ READERS: dict[str, Reader] = {
     "fhfa": read_fhfa,
     "frb": read_frb,
     "noaa": read_noaa,
+    "usdm": read_usdm,
+    "epa": read_epa,
     "cdc": read_cdc,
+    "cms": read_cms,
     "dhs": read_dhs,
     "fema": read_fema,
     "fdic": read_fdic,
+    "ncua": read_ncua,
     "irs": read_irs,
     "usaspending": read_usaspending,
     "ers": read_ers,
     "fna": read_fna,
+    "bts": read_bts,
+    "hmda": read_hmda,
+    "nces": read_nces,
+    "bjs": read_bjs,
     "phillyfed": read_phillyfed,
 }
 

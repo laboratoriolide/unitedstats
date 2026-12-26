@@ -37,7 +37,17 @@ FINANCIALS_WARNINGS = [
         "different."
     ),
     "Banks can correct past reports, so a figure can differ from an older source.",
+    (
+        "Most banks with less than $1 billion in assets do not report uninsured "
+        "deposits. FDIC writes 0 for them, and here they are null: it does not mean "
+        "that every deposit is insured."
+    ),
 ]
+
+
+def _uninsured(row: Row) -> float | None:
+    """Uninsured deposits, or None for the 0 that FDIC writes when a bank reports none."""
+    return number(row, "DEPUNA") or None
 
 
 def _words(name: str) -> list[str]:
@@ -88,7 +98,7 @@ async def search_banks(
         raise NotFound(
             "No bank matches."
             + ("" if include_closed else " Set include_closed to look for old ones.")
-            + " Credit unions are not insured by FDIC."
+            + " Credit unions are in ncua_search_credit_unions."
         )
 
     def rank(row: Row) -> tuple[bool, float]:
@@ -160,7 +170,7 @@ async def get_financials(
             assets=number(row, "ASSET"),
             deposits=number(row, "DEP"),
             domestic_deposits=number(row, "DEPDOM"),
-            uninsured_deposits=number(row, "DEPUNA"),
+            uninsured_deposits=_uninsured(row),
             net_loans=number(row, "LNLSNET"),
             equity=number(row, "EQ"),
             net_income=number(row, "NETINCQ"),

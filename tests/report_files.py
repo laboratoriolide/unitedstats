@@ -239,6 +239,27 @@ def distribution() -> bytes:
     return _book(rows, "A2:E2 A3:E3 A4:A5 B4:C4 D4:E4")
 
 
+def households() -> bytes:
+    """Income table 1: a woman alone and a family she heads have almost one name."""
+    rows = [
+        (HIDDEN,),
+        ("Table 1.\nIncome Summary Measures",),
+        ("(Income in 2025 dollars.)",),
+        ("Characteristic", "Median income (dollars)"),
+        ("HOUSEHOLDS",),
+        ("All households", 87460),
+        ("Type of Household",),
+        ("Family households", 112800),  # made up
+        ("...Female householder, no spouse present", 63530),
+        ("Nonfamily households", 52000),  # made up
+        ("...Female householder", 45430),
+        ("Region",),
+        ("Northeast", 95000),  # made up
+        (SOURCE,),
+    ]
+    return _book(rows, "A2:B2 A3:B3")
+
+
 def earnings() -> bytes:
     """Income table 11: two groups of workers, with a figure right under each."""
     rows = [
@@ -281,6 +302,7 @@ def by_year() -> bytes:
 
 def files() -> dict[str, bytes]:
     return {
+        "/income/table1.xlsx": households(),
         "/income/table5.xlsx": distribution(),
         "/income/table11.xlsx": earnings(),
         "/poverty/table_1_opm_person.xlsx": official(),

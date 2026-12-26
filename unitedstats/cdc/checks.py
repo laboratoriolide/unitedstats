@@ -22,6 +22,7 @@ from unitedstats.cdc.constants import (
     FinalCause,
     Race,
 )
+from unitedstats.cdc.health_checks import read_county, read_state
 from unitedstats.cdc.schemas import DeathsRow, RateResult
 from unitedstats.core.errors import InvalidInput, NotFound
 from unitedstats.core.models import Provenance
@@ -220,6 +221,10 @@ KINDS: dict[str, Callable[[str, Wanted], Awaitable[Read]]] = {
         "age_adjusted_rate", "Deaths per 100,000 people, age-adjusted", rest, w
     ),
     "life-expectancy": _life,
+    "health": read_state,
+    "health-age-adjusted": lambda rest, w: read_state(rest, w, adjusted=True),
+    "county-health": read_county,
+    "county-health-age-adjusted": lambda rest, w: read_county(rest, w, adjusted=True),
 }
 
 

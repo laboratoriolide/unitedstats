@@ -1,5 +1,6 @@
 """Addresses and codes, read in the IRS files and their guides on 2026-12-24."""
 
+from collections.abc import Sequence
 from typing import Literal, NamedTuple
 
 from unitedstats.census.constants import STATE_FIPS
@@ -85,6 +86,20 @@ def _item(code: str, description: str) -> Item:
     return Item(description, f"N{code}", f"A{code}")
 
 
+# The guide of the 2022 file calls the item "refundable child tax credit or additional
+# child tax credit" (irs.gov/pub/irs-soi/22incmdocguide.doc, read 2026-12-25).
+CHILD_CREDIT_WARNING = (
+    "For 2021 additional_child_tax_credit also counts the refundable child tax credit. "
+    "That year the law made the credit larger and all of it refundable, so the amount is "
+    "several times that of other years. Do not read the jump as a trend."
+)
+
+
+def item_warnings(items: Sequence[ItemName], years: Sequence[int]) -> list[str]:
+    child = "additional_child_tax_credit" in items and 2021 in years
+    return [CHILD_CREDIT_WARNING] if child else []
+
+
 ITEMS: dict[ItemName, Item] = {
     "agi": Item("Adjusted gross income (AGI), less deficit", "N1", "A00100"),
     "total_income": _item("02650", "Total income"),
@@ -113,7 +128,9 @@ ITEMS: dict[ItemName, Item] = {
         "10300", "Total tax liability: income tax plus self-employment and other taxes"
     ),
     "earned_income_credit": _item("59660", "Earned income tax credit"),
-    "additional_child_tax_credit": _item("11070", "Additional child tax credit"),
+    "additional_child_tax_credit": _item(
+        "11070", "Additional child tax credit, the part paid out as a refund"
+    ),
     "refunds": _item("11902", "Overpayments refunded"),
 }
 

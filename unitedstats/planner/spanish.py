@@ -209,6 +209,12 @@ credito | credit
 prestamo | loan
 hipoteca | mortgage
 hipotecari@ | mortgage
+(?:prestamos?|creditos?) hipotecari[oa]s? | mortgages
+prestamos? (?:para|de) (?:la |una )?(?:vivienda|casa)s? | home loans
+(?:tasas? de )?(?:rechazo|denegacion) | denial rate
+(?:rechazad|negad|denegad)[oa]s? | denied
+(?:rechazan|rechazaron|niegan|negaron|deniegan|denegaron) | denied
+solicitud(?:es)? de (?:hipotecas?|prestamos? hipotecarios?) | mortgage applications
 
 # Jobs and pay
 desempleo | unemployment
@@ -507,6 +513,22 @@ bebe | babies
 muerte | deaths
 mat(?:a|an|o|aron) | killed
 accidentes? (?:de|en) (?:transito|trafico|carretera|auto|carro|coche)s? | traffic accidents
+(?:precio|costo)s? (?:de la |del? )?(?:gasolina|nafta) | gasoline prices
+(?:precio|costo)s? (?:del? )?diesel | diesel prices
+(?:precio|costo)s? (?:de los |del? )?combustibles? | fuel prices
+gasolina | gasoline
+galon | gallon
+(?:pasajer[oa]s|viajer[oa]s) (?:aere[oa]s|de (?:avion|aerolineas?|vuelos?)) | air passengers
+(?:viajes|trafico|transporte) aereos? | air travel
+vol(?:o|aron|aba|aban) | flew
+vuela[n]? | fly
+vuelos? | flights
+(?:se )?retras(?:o|os|ado|ados|an|aron) | delayed
+a tiempo | on time
+transporte publico | public transit
+millas (?:que )?(?:recorridas|recorren|manejadas|manejan|manejaron|conducidas|conducen) | miles driven
+(?:manej|conduc)(?:a|e|an|en|o|io|aron|ieron) | drove
+transporte de carga | freight transportation
 muertes? (?:de|en) (?:bebes?|infantes?) | infant deaths
 defuncion | deaths
 fallecimiento | deaths
@@ -520,11 +542,63 @@ naciendo | born
 crimen | crime
 calidad del aire | air quality
 contaminacion (?:del aire|atmosferica) | air pollution
+aire (?:mas )?contaminado | polluted air
+aire (?:mas )?limpio | clean air
+esmog | smog
+(?:emision(?:es)? de )?gases de efecto invernadero | greenhouse gas emissions
+emision(?:es)? de carbono | carbon emissions
 obesidad | obesity
+obes[oa]s? | obese
+sobrepeso | overweight
+adult[oa]s? | adults
 fumador | smoker
+fumador(?:es|as?) | smokers
+fuman? | smoke
+tabaquismo | smoking
+vapean? | vape
+diabetes | diabetes
+diabetic[oa]s? | people with diabetes
+(?:presion|tension) (?:arterial )?alta | high blood pressure
+hipertension(?: arterial)? | hypertension
+colesterol(?: alto)? | high cholesterol
+depresion | depression
+asma | asthma
+artritis | arthritis
+mala salud | poor health
+salud mental | mental health
 puntajes? de (?:los )?examenes | test scores
+(?:puntajes?|notas|calificaciones|resultados) (?:de|en) (?:las )?matematicas | math scores
+(?:puntajes?|notas|calificaciones|resultados) (?:de|en) (?:la )?lectura | reading scores
+resultados de (?:los )?examenes | test scores
+rendimiento escolar | student achievement
+matematicas | math
+lectura | reading
+estudiantes | students
+alumnos | students
+cuarto grado | fourth grade
+octavo grado | eighth grade
+tasas? de graduacion | graduation rate
 matricula escolar | school enrollment
 crimenes | crimes
+delito | crime
+delincuencia | crime
+(?:delitos?|crimen(?:es)?) violentos? | violent crime
+delitos? contra la propiedad | property crime
+victimas? (?:de|del) (?:un )?(?:delito|crimen|crimenes)s? | victims of crime
+violencia domestica | domestic violence
+violencia | violence
+asalto | robbery
+robo | robbery
+robos? (?:de|en) (?:casas?|viviendas?|domicilios?) | burglary
+robos? de (?:autos?|carros?|coches?|vehiculos?) | car theft
+hurto | theft
+violaciones? sexual(?:es)? | rape
+agresion sexual | sexual assault
+agresiones sexuales | sexual assaults
+vandalismo | vandalism
+(?:denunciad@s?|reportad@s?|denuncian|denuncia) a la policia | reported to police
+carcel(?:es)? | prison
+prision(?:es)? | prison
 (?:obtuvieron|obtienen|consiguieron) (?:la )?ciudadania | became citizens
 mur(?:io|ieron) | died
 fallec(?:en|io|ieron) | died
@@ -578,7 +652,11 @@ deport(?:a|an|o|aron) | deported
 deportad@ | deported
 asilo | asylum
 refugiad@ | refugees
+asilad@ | asylees
+solicitantes? de asilo | asylum seekers
+repatriacion | repatriations
 indocumentad@ | undocumented
+inmigrantes? (?:ilegal|ilegales|irregulares|sin papeles) | undocumented immigrants
 
 # Disasters
 desastre | disasters
@@ -613,6 +691,9 @@ activos? (?:de (?:los )?bancos|bancarios) | bank assets
 depositos? (?:bancarios?|en (?:los )?bancos) | bank deposits
 sucursal(?:es)? (?:bancarias?|de (?:los )?bancos) | bank branches
 cooperativas? de (?:ahorro y )?credito | credit unions
+uniones de credito | credit unions
+union de credito | credit union
+(?:socios|miembros|afiliados) (?:de|en) (?:las )?(?:cooperativas de (?:ahorro y )?credito|uniones de credito) | credit union members
 banco | bank
 deposito | deposits
 
@@ -666,6 +747,11 @@ mas fri@ | coldest
 mas sec@ | driest
 mas lluvios@ | rainiest
 sequia | drought
+sequia severa | severe drought
+sequia extrema | extreme drought
+sequia excepcional | exceptional drought
+peor sequia | worst drought
+anormalmente sec@ | abnormally dry
 nieve | snow
 pronostico | forecast
 precios? de (?:los )?(?:alimentos|comida)s? | food prices
@@ -684,6 +770,13 @@ suficientes? (?:comida|alimentos) | enough food
 cupones? (?:de|para) (?:alimentos|comida) | food stamps
 ayudas? para (?:la |comprar )?(?:alimentos|comida) | food stamps
 estampillas? (?:de|para) (?:alimentos|comida) | food stamps
+# Medicare, Medicaid and CHIP
+beneficiari@ | beneficiary
+(?:inscrit|afiliad)@s? (?:en|a) | enrolled in
+inscripcion(?:es)? (?:en|a|de) (?:medicare) | medicare enrollment
+inscripcion(?:es)? (?:en|a|de) (?:medicaid) | medicaid enrollment
+(?:elegible|inscrit@)s? (?:para|en) ambos programas | dually eligible
+programa de seguro (?:medico|de salud) (?:infantil|para ninos) | children's health insurance program
 asistencia (?:alimentaria|nutricional) | food assistance
 agricultura | agriculture
 agricola | farm
@@ -980,7 +1073,9 @@ def _translate(text: str, *, starts: bool, shouting: bool) -> str:
                 continue
             if len(found) > 1 and found.isupper() and not shouting:
                 continue
-        parts += [text[end : match.start()], _ENTRIES[(match.lastindex or 1) - 1][1]]
+        english = _ENTRIES[(match.lastindex or 1) - 1][1]
+        # The same word in both languages keeps its capital: "Navy Federal" is a name.
+        parts += [text[end : match.start()], found if english == match[0] else english]
         end = match.end()
     return "".join([*parts, text[end:]])
 

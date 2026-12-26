@@ -41,14 +41,22 @@ AGENCIES = {
     "fhfa": "Federal Housing Finance Agency",
     "frb": "Board of Governors of the Federal Reserve System",
     "noaa": "National Oceanic and Atmospheric Administration",
+    "usdm": "U.S. Drought Monitor",
+    "epa": "U.S. Environmental Protection Agency",
     "cdc": "Centers for Disease Control and Prevention",
+    "cms": "Centers for Medicare & Medicaid Services",
     "dhs": "U.S. Department of Homeland Security",
     "fema": "Federal Emergency Management Agency",
     "fdic": "Federal Deposit Insurance Corporation",
+    "ncua": "National Credit Union Administration",
     "irs": "Internal Revenue Service",
     "usaspending": "USAspending.gov",
     "ers": "USDA Economic Research Service",
     "fna": "USDA Food and Nutrition Administration",
+    "bts": "Bureau of Transportation Statistics",
+    "hmda": "FFIEC and Consumer Financial Protection Bureau",
+    "nces": "National Center for Education Statistics",
+    "bjs": "Bureau of Justice Statistics",
     "phillyfed": "Federal Reserve Bank of Philadelphia",
 }
 LATEST = "latest"
@@ -105,7 +113,7 @@ def _is_stock(source: str, series_id: str) -> bool:
     """Whether the series is an amount on the last day of its period."""
     if source == "treasury":
         return series_id.lower().startswith("debt/")
-    return source == "fdic" and not re.search(
+    return source in ("fdic", "ncua") and not re.search(
         r"net_income|failures", series_id, re.IGNORECASE
     )
 

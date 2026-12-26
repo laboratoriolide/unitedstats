@@ -75,7 +75,7 @@ async def cdc_get_infant_maternal_mortality(
     """
     return await rates.get_rates(
         rates.resolve_infant_maternal(kind, start, end),
-        rates.INFANT_MATERNAL_WARNINGS,
+        rates.infant_maternal_warnings(kind),
     )
 
 

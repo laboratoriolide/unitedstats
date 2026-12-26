@@ -18,6 +18,7 @@ from unitedstats.census.indicators import (
     newest_warning,
     read_names,
     read_years,
+    survey_warnings,
 )
 from unitedstats.reproduce.schemas import ReproductionCode, Script
 
@@ -288,6 +289,7 @@ def indicator_scripts(
                 for program in programs
                 if PROGRAMS[program].newest
             ),
+            *survey_warnings(programs, start, end),
             *([] if pins else [OVERWRITTEN]),
             LICENCE,
         ],

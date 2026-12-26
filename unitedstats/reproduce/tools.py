@@ -10,25 +10,33 @@ from pydantic import ValidationError
 
 from unitedstats.archive import store
 from unitedstats.archive.pins import Pins
+from unitedstats.bjs import scripts as bjs
 from unitedstats.bls import scripts as bls
+from unitedstats.bts import scripts as bts
 from unitedstats.calc import scripts as calc
-from unitedstats.cdc import life_scripts
+from unitedstats.cdc import health_scripts, life_scripts
 from unitedstats.cdc import scripts as cdc
 from unitedstats.census import scripts as census
 from unitedstats.census.county_business_scripts import county_business_scripts
 from unitedstats.census.indicator_scripts import indicator_scripts
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.census.small_area_scripts import small_area_scripts
+from unitedstats.cms import scripts as cms
 from unitedstats.core.errors import InvalidInput
 from unitedstats.core.messages import find_name
+from unitedstats.dhs import flow_scripts as dhs_flows
 from unitedstats.dhs import scripts as dhs
+from unitedstats.epa import scripts as epa
 from unitedstats.ers import scripts as ers
 from unitedstats.fdic import scripts as fdic
 from unitedstats.fema import scripts as fema
 from unitedstats.fhfa import scripts as fhfa
 from unitedstats.fna import scripts as fna
 from unitedstats.frb import scripts as frb
+from unitedstats.hmda import scripts as hmda
 from unitedstats.irs import scripts as irs
+from unitedstats.nces import scripts as nces
+from unitedstats.ncua import scripts as ncua
 from unitedstats.noaa import scripts as noaa
 from unitedstats.nyfed import scripts as nyfed
 from unitedstats.phillyfed import scripts as phillyfed
@@ -36,6 +44,7 @@ from unitedstats.phillyfed.gdp_scripts import growth_scripts
 from unitedstats.reproduce.schemas import Language, ReproductionCode, Script
 from unitedstats.treasury import scripts as treasury
 from unitedstats.usaspending import scripts as usaspending
+from unitedstats.usdm import scripts as usdm
 
 # Data tool -> function that takes the tool's own arguments and writes its scripts.
 BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
@@ -53,12 +62,16 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "cdc_get_leading_causes": cdc.leading_scripts,
     "cdc_get_life_expectancy": life_scripts.nation_scripts,
     "cdc_get_state_life_expectancy": life_scripts.state_scripts,
+    "cdc_get_state_health": health_scripts.state_health_scripts,
+    "cdc_get_county_health": health_scripts.county_health_scripts,
     "census_get_trade": census.trade_scripts,
     "census_get_acs": census.acs_scripts,
     "census_get_population": population_scripts,
     "census_get_small_areas": small_area_scripts,
     "census_get_county_business": county_business_scripts,
     "census_get_indicators": indicator_scripts,
+    "cms_get_medicare_enrollment": cms.medicare_scripts,
+    "cms_get_medicaid_enrollment": cms.medicaid_scripts,
     "nyfed_get_rates": nyfed.rates_scripts,
     "treasury_get_debt": treasury.debt_scripts,
     "treasury_get_budget": treasury.budget_scripts,
@@ -73,10 +86,14 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "fdic_get_industry": fdic.industry_scripts,
     "fdic_get_failures": fdic.failures_scripts,
     "fdic_get_local_deposits": fdic.deposits_scripts,
+    "hmda_get_home_loans": hmda.home_loans_scripts,
+    "ncua_get_credit_union_totals": ncua.totals_scripts,
     "frb_get_series": frb.series_scripts,
     "dhs_get_immigration": dhs.immigration_scripts,
     "dhs_get_green_card_classes": dhs.class_scripts,
     "dhs_get_border_encounters": dhs.encounter_scripts,
+    "dhs_get_refugees_and_asylum": dhs_flows.protection_scripts,
+    "dhs_get_removals_and_returns": dhs_flows.removals_scripts,
     "fema_get_disaster_totals": fema.totals_scripts,
     "fema_search_disasters": fema.disasters_scripts,
     "irs_get_state_income": irs.income_scripts,
@@ -88,8 +105,18 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "ers_get_food_security": ers.security_scripts,
     "fna_get_snap": fna.snap_scripts,
     "fna_get_snap_costs": fna.cost_scripts,
+    "bts_get_transport": bts.transport_scripts,
+    "nces_get_test_scores": nces.scores_scripts,
+    "nces_compare_states": nces.states_scripts,
+    "bjs_get_victimization": bjs.victimization_scripts,
+    "bjs_get_violent_crime_trend": bjs.trend_scripts,
+    "bjs_get_victimization_by_group": bjs.group_scripts,
     "noaa_get_climate": noaa.climate_scripts,
     "noaa_rank_places": noaa.ranking_scripts,
+    "usdm_get_drought": usdm.drought_scripts,
+    "usdm_rank_places": usdm.ranking_scripts,
+    "epa_get_air_quality": epa.air_quality_scripts,
+    "epa_rank_air_quality": epa.ranking_scripts,
     "phillyfed_get_payroll_revisions": phillyfed.revisions_scripts,
     "phillyfed_get_gdp_revisions": growth_scripts,
 }

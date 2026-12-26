@@ -94,21 +94,46 @@ def params(dataset: Dataset) -> dict[str, str]:
         "$select": ",".join(dataset.fields),
         "$top": str(PAGE_SIZE),
         "$count": "true",
+        "$orderby": "disasterNumber",
     }
 
 
 async def _fetch(dataset: Dataset) -> list[dict[str, Any]]:
-    payload = await get_json(dataset.url, params(dataset))
-    try:
-        rows: list[dict[str, Any]] = payload[dataset.entity]
-        total = int(payload["metadata"]["count"])
-    except (KeyError, TypeError, ValueError) as exc:
-        raise UpstreamError("FEMA answered in an unexpected shape.") from exc
-    if not rows or len(rows) != total:
-        raise UpstreamError(
-            f"FEMA has {total} rows in {dataset.title} but sent {len(rows)}."
-        )
-    return rows
+    rows: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    total = None
+    while True:
+        query = params(dataset)
+        if rows:
+            query["$skip"] = str(len(rows))
+        payload = await get_json(dataset.url, query)
+        try:
+            page = payload[dataset.entity]
+            count = int(payload["metadata"]["count"])
+            numbers = [row["disasterNumber"] for row in page]
+            if not isinstance(page, list) or any(
+                not isinstance(n, int) for n in numbers
+            ):
+                raise TypeError
+        except (KeyError, TypeError, ValueError) as exc:
+            raise UpstreamError("FEMA answered in an unexpected shape.") from exc
+        if total is None:
+            total = count
+        if count != total or count > 100_000:
+            raise UpstreamError(
+                f"FEMA's count changed or is too large for {dataset.title}."
+            )
+        if not page or len(set(numbers)) != len(numbers) or seen.intersection(numbers):
+            raise UpstreamError(
+                f"FEMA has {total} rows in {dataset.title} but sent {len(rows)} "
+                "distinct rows before an empty or repeated page."
+            )
+        rows.extend(page)
+        seen.update(numbers)
+        if len(rows) == total:
+            return rows
+        if len(rows) > total:
+            raise UpstreamError(f"FEMA sent more than {total} rows in {dataset.title}.")
 
 
 def _sum(values: Iterable[float | None]) -> float | None:

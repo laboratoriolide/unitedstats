@@ -42,14 +42,20 @@ es = "Índices de precios de vivienda del país, los estados y unas 400 áreas m
 [[sources]]
 prefix = "cdc_"
 name = "Centers for Disease Control and Prevention"
-en = "Births, deaths and their causes, life expectancy, and infant and maternal mortality. Most recent figures are provisional."
-es = "Nacimientos, muertes y sus causas, esperanza de vida, y mortalidad infantil y materna. La mayoría de las cifras recientes son provisionales."
+en = "Births, deaths and their causes, life expectancy, and infant and maternal mortality. Most recent figures are provisional. Also obesity, smoking, diabetes, depression and other conditions of adults, by state and county."
+es = "Nacimientos, muertes y sus causas, esperanza de vida, y mortalidad infantil y materna. La mayoría de las cifras recientes son provisionales. También obesidad, tabaquismo, diabetes, depresión y otros problemas de salud de los adultos, por estado y condado."
+
+[[sources]]
+prefix = "cms_"
+name = "Centers for Medicare & Medicaid Services"
+en = "People enrolled in Medicare, down to counties, and in Medicaid and CHIP, by state and month."
+es = "Personas inscritas en Medicare, hasta el nivel de condado, y en Medicaid y CHIP, por estado y mes."
 
 [[sources]]
 prefix = "dhs_"
 name = "Department of Homeland Security"
-en = "Green cards and naturalizations by country of birth, and border encounters by citizenship."
-es = "Tarjetas de residencia y naturalizaciones por país de nacimiento, y encuentros en la frontera por nacionalidad."
+en = "Green cards and naturalizations by country of birth, border encounters by citizenship, and refugees, asylum, removals and returns by nationality."
+es = "Tarjetas de residencia y naturalizaciones por país de nacimiento, encuentros en la frontera por nacionalidad, y refugiados, asilo, deportaciones y retornos por nacionalidad."
 
 [[sources]]
 prefix = "irs_"
@@ -70,6 +76,18 @@ en = "The finances of each insured bank, bank failures since 1934, and deposits 
 es = "Las finanzas de cada banco asegurado, las quiebras bancarias desde 1934 y los depósitos por estado y condado."
 
 [[sources]]
+prefix = "hmda_"
+name = "Federal Financial Institutions Examination Council and Consumer Financial Protection Bureau"
+en = "Mortgage applications, loans made and denial rates since 2018, by state, county or metro area, and by loan purpose, race or ethnicity."
+es = "Solicitudes de hipoteca, préstamos otorgados y tasas de rechazo desde 2018, por estado, condado o área metropolitana, y por propósito del préstamo, raza u origen étnico."
+
+[[sources]]
+prefix = "ncua_"
+name = "National Credit Union Administration"
+en = "How many credit unions there are, and their members, assets, deposits, loans and net income, by state and one by one."
+es = "Cuántas cooperativas de crédito hay, y sus socios, activos, depósitos, préstamos e ingresos netos, por estado y una por una."
+
+[[sources]]
 prefix = "fema_"
 name = "Federal Emergency Management Agency"
 en = "Disasters declared since 1953, by state and type, and the aid that followed."
@@ -82,6 +100,18 @@ en = "Temperature and precipitation since 1895, by month, state and county, comp
 es = "Temperatura y precipitación desde 1895, por mes, estado y condado, comparadas con lo normal."
 
 [[sources]]
+prefix = "usdm_"
+name = "U.S. Drought Monitor"
+en = "How much of the country, a state or a county is in drought, by level, every week since 2000."
+es = "Qué parte del país, de un estado o de un condado está en sequía, por nivel, cada semana desde 2000."
+
+[[sources]]
+prefix = "epa_"
+name = "Environmental Protection Agency"
+en = "The air quality index since 1980, by county and metro area: days with good and unhealthy air, and the worst places."
+es = "El índice de calidad del aire desde 1980, por condado y área metropolitana: días de aire bueno y dañino, y los lugares peores."
+
+[[sources]]
 prefix = "ers_"
 name = "USDA Economic Research Service"
 en = "Food prices and their forecast, farm income and finances, and food security."
@@ -92,6 +122,24 @@ prefix = "fna_"
 name = "USDA Food and Nutrition Administration"
 en = "People and households that get SNAP (food stamps), their benefits, and what the program costs."
 es = "Personas y hogares que reciben SNAP (cupones de alimentos), sus beneficios y el costo del programa."
+
+[[sources]]
+prefix = "bts_"
+name = "Bureau of Transportation Statistics"
+en = "Traffic deaths, airline passengers, miles driven, transit trips, and gasoline and diesel prices."
+es = "Muertes en accidentes de tránsito, pasajeros aéreos, millas recorridas, viajes en transporte público y precios de la gasolina y el diésel."
+
+[[sources]]
+prefix = "nces_"
+name = "National Center for Education Statistics"
+en = "Average scores and achievement levels in reading and mathematics (NAEP, the Nation's Report Card), for the nation and the states."
+es = "Puntajes promedio y niveles de logro en lectura y matemáticas (NAEP, el Boletín de Calificaciones de la Nación), para el país y los estados."
+
+[[sources]]
+prefix = "bjs_"
+name = "Bureau of Justice Statistics"
+en = "Violent and property crime from the national survey of victims, by kind of crime and group of victims, with margins of error."
+es = "Delitos violentos y contra la propiedad según la encuesta nacional a víctimas, por tipo de delito y grupo de víctimas, con márgenes de error."
 
 [[sources]]
 prefix = "phillyfed_"

@@ -493,6 +493,18 @@ CONTROLLED_PYTHON = '0.0 if margin == "-555555555" else number(margin)'
 CONTROLLED_R = 'if_else(margin == "-555555555", 0, number(margin))'
 
 
+def _in_connecticut(selection: acs.Selection) -> bool:
+    """Whether the places can include counties of Connecticut."""
+    areas = ("county, connecticut", "planning region, connecticut")
+    return (
+        any(place.startswith("0500000US09") for place in selection.geo_ids)
+        or any(name.lower().endswith(areas) for name in selection.names)
+        or any(
+            level == "050" and state in ("", "09") for level, state in selection.groups
+        )
+    )
+
+
 @validate_call(config=STRICT)
 def acs_scripts(
     variables: list[str],
@@ -562,6 +574,7 @@ def acs_code(
             ),
             "Margins of error are at the 90 percent confidence level.",
             *acs.comparisons(ordered[::-1], [], dataset),
+            *acs.connecticut(ordered, _in_connecticut(selection)),
             (
                 "A missing margin of error is empty in the script. The tool's `note` "
                 "says why it is missing."

@@ -276,7 +276,27 @@ def _section(levels: list[str | None]) -> str | None:
 
 
 def _with_parents(rows: list[ReportRow], indents: list[int]) -> list[ReportRow]:
-    """Tell apart rows that share a name, by the row each one is printed under.
+    """Put each indented row under the rows it is part of.
+
+    "Female householder" of the income report is a woman living without family, because
+    it is printed under "Nonfamily households".
+    """
+    result: list[ReportRow] = []
+    above: list[tuple[int, str]] = []  # indent and label of the rows it can be part of
+    for i, (row, indent) in enumerate(zip(rows, indents, strict=True)):
+        if i and row.section != rows[i - 1].section:
+            above = []
+        if not YEAR.fullmatch(row.label):
+            above = [(at, label) for at, label in above if at < indent]
+            parents = [label for _, label in above]
+            above.append((indent, row.label))
+            row = row.model_copy(update={"section": _section([row.section, *parents])})
+        result.append(row)
+    return _told_apart(result, indents)
+
+
+def _told_apart(rows: list[ReportRow], indents: list[int]) -> list[ReportRow]:
+    """Tell apart rows that still share a name, by the row each one is printed under.
 
     "Below 100 percent of poverty" comes once under children and once under adults.
     """

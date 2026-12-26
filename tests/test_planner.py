@@ -51,6 +51,8 @@ from unitedstats.server import mcp
             "Green cards and naturalizations",
         ),
         ("How many border encounters were there in 2026?", "Border encounters"),
+        ("How many refugees arrived in 2024?", "Refugees and asylum"),
+        ("How many people were deported?", "Deportations: removals and returns"),
         (
             "Which state has the highest adjusted gross income?",
             "Income and tax on tax returns, by state",
@@ -59,6 +61,10 @@ from unitedstats.server import mcp
         ("How many banks failed in 2009?", "Bank failures"),
         ("What are the largest banks?", "Banks: number, size and profits"),
         ("Who has the most bank deposits?", "Bank deposits and branches by place"),
+        (
+            "How many credit unions are there?",
+            "Credit unions: number, members, size and profits",
+        ),
         ("Will groceries cost more next year?", "Food prices"),
         (
             "What is farm income in Iowa?",
@@ -83,7 +89,15 @@ def test_uncovered_question_names_the_agency():
 
 def test_deportations_are_not_answered_with_encounters():
     plan = plan_query("How many people were deported?")
-    assert not plan.topics and "Homeland Security" in plan.not_covered[0].agency
+    assert [s.tool for t in plan.topics for s in t.steps] == [
+        "dhs_get_removals_and_returns"
+    ]
+    assert "usually means removals" in " ".join(plan.topics[0].caveats)
+
+
+def test_the_unauthorized_population_is_not_a_count():
+    plan = plan_query("How many undocumented immigrants live in the US?")
+    assert plan.not_covered[0].label.startswith("Unauthorized immigrant population")
 
 
 def test_minimum_wage_is_not_answered_with_average_pay():
@@ -305,7 +319,10 @@ def test_bank_steps_are_filled_in():
     }
     found = steps("Which banks have the most bank deposits in Texas?")
     assert found == {"fdic_get_local_deposits": {"state": "Texas"}}
-    assert plan_query("How big are credit unions?").not_covered
+    assert steps("How big are credit unions?") == {
+        "ncua_get_credit_union_totals": {},
+        "ncua_search_credit_unions": {},
+    }
 
 
 @pytest.mark.parametrize(

@@ -11,13 +11,17 @@ from unitedstats.answer_check.schemas import (
     Wanted,
 )
 from unitedstats.census.questions import states
+from unitedstats.core.errors import NotFound
 from unitedstats.core.models import Provenance
-from unitedstats.dhs import encounters, yearbook
+from unitedstats.dhs import encounters, flows, yearbook
 from unitedstats.dhs.constants import BORDERS, TABLES, Border
 
 CLASS = "green-card-class"
 COUNTS = ("encounters", *(t.lower() for t in encounters.TYPES))
 NOT_PRINTED = "DHS prints no number for it."
+# Kind of count -> the group of tables that has it.
+FLOWS = {kind: group for group, kinds in flows.DEFINED.items() for kind in kinds}
+FIRST_YEAR = 1892
 
 
 def _place(country: str) -> str | None:
@@ -73,8 +77,47 @@ async def _encounters(
     return series, [result.provenance]
 
 
+async def _flows(kind: str, nationality: str) -> tuple[ReadSeries, list[Provenance]]:
+    group = FLOWS[kind]
+    results = []
+    if group == "removals":
+        frequencies: tuple[encounters.Frequency, ...] = ("fiscal_year", "month")
+        for frequency in frequencies:
+            try:
+                results.append(
+                    await flows.get_removals([nationality], frequency, FIRST_YEAR, None)
+                )
+            except NotFound:
+                # Regions have no months.
+                if not results:
+                    raise
+    else:
+        protection = next(k for k in flows.PROTECTION if k == group)
+        results.append(
+            await flows.get_protection(protection, [nationality], FIRST_YEAR, None)
+        )
+    found = results[0].nationalities[0].nationality
+    observations = {
+        row.period: ReadObservation(
+            row.counts[kind],
+            preliminary=row.preliminary,
+            partial=row.months,
+            footnotes=(NOT_PRINTED,) if row.counts[kind] is None else (),
+        )
+        for result in results
+        for row in result.nationalities[0].periods
+    }
+    series = ReadSeries(
+        observations,
+        units="Events" if group == "removals" else "People",
+        place=_place(found),
+        partners=(found, nationality),
+    )
+    return series, [results[0].provenance]
+
+
 async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Provenance]]:
-    kinds = (*TABLES, CLASS, *COUNTS)
+    kinds = (*TABLES, CLASS, *COUNTS, *FLOWS)
     form = "one of these, a slash and the rest: " + ", ".join(kinds)
     name, rest = split_id(series_id, 2, form)
     kind = pick(name, kinds, "kind of DHS series")
@@ -82,6 +125,8 @@ async def _read(series_id: str, wanted: Wanted) -> tuple[ReadSeries, list[Proven
         return await _classes(rest)
     if kind in COUNTS:
         return await _encounters(kind, rest, wanted)
+    if kind in FLOWS:
+        return await _flows(kind, rest)
     measure = next(m for m in TABLES if m == kind)
     result = await yearbook.get_years(measure, [rest], None, None)
     found = result.countries[0]

@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any, NamedTuple
 
+from unitedstats.bjs import constants as bjs
 from unitedstats.bls import search
 from unitedstats.bls.catalogue import (
     ANNUAL_PAY,
@@ -21,6 +22,7 @@ from unitedstats.bls.catalogue import (
 from unitedstats.bls.constants import V1
 from unitedstats.bls.series import BY_ID
 from unitedstats.calc.adjust import LATEST, MAX_PERIODS
+from unitedstats.cdc import health_measures
 from unitedstats.cdc.life import FIRST_NATION, FIRST_STATES, LAST_NATION, LAST_STATES
 from unitedstats.census import county_business, questions
 from unitedstats.census.acs import MAX_OBSERVATIONS
@@ -32,7 +34,9 @@ from unitedstats.census.questions import Unit
 from unitedstats.census.small_area import FIRST_YEAR as SMALL_AREA_FIRST_YEAR
 from unitedstats.census.small_area import KNOWN_YEAR as SMALL_AREA_KNOWN_YEAR
 from unitedstats.dhs.constants import DEMONYMS, EDITION
+from unitedstats.dhs.flow_tables import PROTECTION_EDITION
 from unitedstats.fdic.constants import FIRST_YEAR as BANKS_FIRST_YEAR
+from unitedstats.hmda.constants import FIRST_YEAR as HOME_LOANS_FIRST_YEAR
 from unitedstats.irs.constants import (
     INCOME_FIRST_YEAR,
     INCOME_KNOWN_YEAR,
@@ -40,6 +44,8 @@ from unitedstats.irs.constants import (
     MIGRATION_KNOWN_YEAR,
     STATES,
 )
+from unitedstats.nces.constants import SCALES, Grade, Subject
+from unitedstats.ncua.constants import FIRST_YEAR as CREDIT_UNIONS_FIRST_YEAR
 from unitedstats.phillyfed.constants import MAX_MONTHS as MAX_REVISED_MONTHS
 from unitedstats.phillyfed.constants import MAX_QUARTERS as MAX_REVISED_QUARTERS
 from unitedstats.planner import wording
@@ -95,6 +101,10 @@ def _series(purpose: str, *series_ids: str) -> PlanStep:
 TRADE = Source("census_get_trade", 1985)
 IMMIGRATION = Source("dhs_get_immigration", 2015, EDITION)
 ENCOUNTERS = Source("dhs_get_border_encounters", 2021)
+REFUGEES = Source("dhs_get_refugees_and_asylum", 1980, PROTECTION_EDITION)
+ASYLUM = Source("dhs_get_refugees_and_asylum", 1990, PROTECTION_EDITION)
+# The last fiscal year has only October and November 2024 (read 2026-12-25).
+REMOVALS = Source("dhs_get_removals_and_returns", 1892, 2025)
 ACS = Source("census_get_acs", ACS_FIRST_YEAR, REPORT_YEAR)
 INCOME_REPORT = Source("census_get_report_table", 1967, REPORT_YEAR)
 POPULATION = Source(
@@ -112,7 +122,11 @@ MOVES = Source("The IRS migration tools", MIGRATION_FIRST_YEAR, MIGRATION_KNOWN_
 BANK_FAILURES = Source("fdic_get_failures", BANKS_FIRST_YEAR)
 BANKS = Source("fdic_get_industry", BANKS_FIRST_YEAR)
 LOCAL_DEPOSITS = Source("fdic_get_local_deposits", 1994)
+HOME_LOANS = Source("hmda_get_home_loans", HOME_LOANS_FIRST_YEAR)
+CREDIT_UNIONS = Source("ncua_get_credit_union_totals", CREDIT_UNIONS_FIRST_YEAR)
 CLIMATE = Source("The NOAA tools", 1895)
+DROUGHT = Source("The Drought Monitor tools", 2000)
+AIR_QUALITY = Source("The EPA tools", 1980)
 BIRTH_RATES = Source("cdc_get_birth_rates", 2019)
 BIRTH_COUNTS = Source("cdc_get_birth_death_counts", 2023, 2024)
 DEATHS = Source("cdc_get_deaths", 2020)
@@ -122,11 +136,23 @@ FARM_FINANCES = Source("ers_get_farm_finances", 1910)
 FOOD_SECURITY = Source("ers_get_food_security", 2001, 2024)
 LIFE = Source("cdc_get_life_expectancy", FIRST_NATION, LAST_NATION)
 STATE_LIFE = Source("cdc_get_state_life_expectancy", FIRST_STATES, LAST_STATES)
+STATE_HEALTH = Source(
+    "cdc_get_state_health", health_measures.FIRST_YEAR, health_measures.KNOWN_YEAR
+)
 LEADING_CAUSES = Source("cdc_get_leading_causes", 1999, 2017)
 INFANT_RATES = Source("cdc_get_infant_maternal_mortality", 2019)
 FOOD_PRICES = Source("ers_get_food_prices", 1974)
 SNAP = Source("fna_get_snap", 1989)
 SNAP_COSTS = Source("fna_get_snap_costs", 1969)
+CRASH_DEATHS = Source("bts_get_transport", 2008)
+CRASH_RATE = Source("This rate", 2013)
+TRAVEL = Source("bts_get_transport", 2000)
+FUEL = Source("bts_get_transport", 1991)
+TEST_SCORES = Source("nces_get_test_scores", 1990)
+MEDICARE = Source("cms_get_medicare_enrollment", 2013)
+MEDICAID = Source("cms_get_medicaid_enrollment", 2017)
+CRIME = Source("bjs_get_victimization", bjs.FIRST_EDITION - 4, bjs.NEWEST)
+VIOLENCE = Source("bjs_get_violent_crime_trend", bjs.FIRST_TREND_YEAR, bjs.LAST_EARLIER)
 HOUSE_PRICES = Source("fhfa_get_house_prices", 1991)
 DEBT = Source("treasury_get_debt", 1789)
 BUDGET = Source("treasury_get_budget", 2014)
@@ -264,6 +290,44 @@ def _encounters(question: str) -> tuple[PlanStep, ...]:
     return (PlanStep("dhs_get_border_encounters", purpose, arguments, note),)
 
 
+def _protection(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    chosen = _countries(question)
+    where: dict[str, Any] = {"nationalities": ["Total", *chosen]} if chosen else {}
+    fiscal = questions.in_fiscal_years(question)
+    steps = []
+    for kind, source, purpose in (
+        ("refugees", REFUGEES, "People who arrived as refugees"),
+        ("asylum", ASYLUM, "People granted asylum, affirmatively and defensively"),
+    ):
+        if not re.search(r"refugee|resettle" if kind == "refugees" else "asyl", text):
+            continue
+        # Nationalities start later than the totals.
+        when, note = (source._replace(first=2015) if chosen else source).span(fiscal)
+        arguments = {"kind": kind} | where | when
+        steps.append(PlanStep("dhs_get_refugees_and_asylum", purpose, arguments, note))
+    return tuple(steps)
+
+
+def _removals(question: str) -> tuple[PlanStep, ...]:
+    chosen = _countries(question)
+    arguments: dict[str, Any] = {}
+    if chosen:
+        arguments["nationalities"] = ["Total", *chosen]
+    monthly = _within_a_year(question)
+    first = 2010 if monthly else 2014 if chosen else REMOVALS.first
+    source = REMOVALS._replace(first=first)
+    when, note = source.span(questions.in_fiscal_years(question))
+    if when and monthly:
+        # Every month of the ten largest nationalities is a long answer.
+        arguments = {"nationalities": ["Total"]} | arguments | {"frequency": "month"}
+    elif when and when["start_year"] == REMOVALS.known:
+        # With the last whole year beside it, two months are not taken for a year.
+        when["start_year"] -= 1
+    purpose = "Removals, returns and expulsions, each with its definition"
+    return (PlanStep("dhs_get_removals_and_returns", purpose, arguments | when, note),)
+
+
 # How many places a group can hold: the counties are those of Texas.
 LISTED = {"all states": 52, "all counties": 254}
 
@@ -367,6 +431,7 @@ def _acs_share(
 LOW = re.compile(r"\b(?:lowest|least|smallest|fewest)\b")
 POOR = re.compile(r"\b(?:poor|poorest)\b")
 RICH = re.compile(r"\b(?:rich|richest|wealthiest)\b")
+ADJUSTED = re.compile(r"\bage[- ]adjusted\b|\badjusted for age\b")
 SUPERLATIVE = re.compile(
     r"\b(?:(?:high|low|poor|rich|wealthi|larg|bigg|small|few)est|most|least)\b"
 )
@@ -995,6 +1060,110 @@ def _bank_deposits(question: str) -> tuple[PlanStep, ...]:
     )
 
 
+# How a question names what hmda_get_home_loans can split the loans by.
+LOAN_GROUPS = {
+    "race": r"\b(?:race|racial\w*|races|black|african.americans?|asians?|white|minorit\w+"
+    r"|native americans?|people of color)\b",
+    "ethnicity": r"\b(?:hispanics?|latin[oax]s?|ethnic\w*)\b",
+    "sex": r"\b(?:wom[ae]n|m[ae]n|sex|gender)\b",
+    "loan_type": r"\b(?:fha|va (?:home )?(?:loans?|mortgages?)|veterans?|usda"
+    r"|conventional)\b",
+    "loan_purpose": r"\b(?:refinanc\w+|cash.out|home improvement|home purchases?"
+    r"|purpose|(?:buy|purchase) (?:a |an )?(?:homes?|houses?)|homebuyers?)\b",
+}
+
+
+def _home_loans(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    names = [*questions.counties(question), *questions.states_alone(question)]
+    # A metro area is found by its first city, without the state.
+    cities = [city.name.split(",")[0] for city in questions.cities(question)][:3]
+    newest = today().year - 1
+    each = questions.asks_which(question, "state") or questions.asks_each_state(
+        question
+    )
+    if each and not names and not cities:
+        names = ["all states"]
+        one, note = HOME_LOANS.one_year(question, newest)
+        year = one["years"][0] if one else None
+        when = {"start_year": year, "end_year": year} if year else {}
+    else:
+        when, note = HOME_LOANS.span(question, newest)
+    arguments: dict[str, Any] = ({"places": names} if names else {}) | when
+    purpose = "Applications, loans made, dollars lent and denial rates, by year"
+    if cities:
+        purpose += (
+            ". In `places`, add 'metro' and the five-digit code that the search found, "
+            "as in 'metro 26420'; without it the figures are not of the city's area"
+        )
+    groups = [by for by, words in LOAN_GROUPS.items() if re.search(words, text)]
+    return (
+        *(
+            PlanStep(
+                "fhfa_search_places",
+                "The metro area's code. The area is wider than the city",
+                {"query": city},
+            )
+            for city in cities
+        ),
+        *(
+            PlanStep(
+                "hmda_get_home_loans",
+                f"{purpose}, by {by.replace('_', ' ')}" if by else purpose,
+                arguments | ({"by": by} if by else {}),
+                note,
+            )
+            for by in groups[:3] or [""]
+        ),
+    )
+
+
+def _credit_unions(question: str) -> tuple[PlanStep, ...]:
+    if named := re.search(wording.NAMED_CREDIT_UNION, question, re.IGNORECASE):
+        return (
+            PlanStep(
+                "ncua_search_credit_unions",
+                "The credit union, with its members, assets, deposits, loans and net "
+                "income. Add `quarter`, such as 2024-Q4, for another date",
+                {"name": named[0]},
+            ),
+        )
+    states = questions.states(question)
+    each = not states and questions.asks_each_state(question)
+    if each or questions.asks_which(question, "state"):
+        states = ["all states"]
+    when, note = CREDIT_UNIONS.dates(question, "year")
+    # The fourth quarter of this year is not out.
+    this_year = when.get("start") == str(today().year)
+    if _within_a_year(question) or this_year:
+        when, note = CREDIT_UNIONS.dates(question, "quarter")
+    elif when:
+        when["frequency"] = "year"
+    calls = [when]
+    if states == ["all states"] and when.get("start") != when.get("end"):
+        # One call has no room for many quarters of every state, so it takes the ends.
+        last = {name: value for name, value in when.items() if name != "start"}
+        calls = [when | {"end": when["start"]}, last] if "start" in when else [when]
+    places = {"places": states} if states else {}
+    purpose = "How many credit unions there are, with their members, assets, deposits, "
+    return (
+        *(
+            PlanStep(
+                "ncua_get_credit_union_totals",
+                f"{purpose}loans and net income",
+                places | dates,
+                note,
+            )
+            for dates in calls
+        ),
+        PlanStep(
+            "ncua_search_credit_unions",
+            "The largest credit unions. For one of them, add its `name`",
+            _in_state(question),
+        ),
+    )
+
+
 def _awards(question: str) -> tuple[PlanStep, ...]:
     monthly = _within_a_year(question)
     question = questions.in_fiscal_years(question)
@@ -1162,6 +1331,435 @@ def _snap(question: str) -> tuple[PlanStep, ...]:
     return (costs,) if early else (costs, people)
 
 
+def _traffic_deaths(question: str) -> tuple[PlanStep, ...]:
+    if _within_a_year(question):
+        when, note = CRASH_DEATHS.dates(question, "quarter")
+    else:
+        when, note = CRASH_DEATHS.dates(question, "year")
+        when |= {"yearly": True}
+    deaths = PlanStep(
+        "bts_get_transport",
+        "People killed in motor vehicle crashes, by year or quarter",
+        {"series": ["traffic_deaths"]} | when,
+        note,
+    )
+    if not re.search(wording.DEATHS_PER_MILE, question.lower()):
+        return (deaths,)
+    when, note = CRASH_RATE.dates(question, "quarter")
+    rate = PlanStep(
+        "bts_get_transport",
+        "Deaths per 100 million vehicle miles, by quarter only",
+        {"series": ["traffic_death_rate"]} | when,
+        note,
+    )
+    return (rate, deaths)
+
+
+def _travel(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    wanted = {
+        "air_passengers": wording.PEOPLE_FLY,
+        "vehicle_miles": wording.PEOPLE_DRIVE,
+        "transit_trips": wording.RIDE_TRANSIT,
+    }
+    series = [name for name, words in wanted.items() if re.search(words, text)]
+    others = {
+        "flights_on_time": wording.FLIGHTS_LATE,
+        "freight_index": wording.FREIGHT_MOVES,
+    }
+    monthly = [name for name, words in others.items() if re.search(words, text)]
+    steps = []
+    if series or not monthly:
+        yearly = questions.dates(question) and not _within_a_year(question)
+        when, note = TRAVEL.dates(question, "year" if yearly else "month")
+        if yearly:
+            when |= {"yearly": True}
+        steps.append(
+            PlanStep(
+                "bts_get_transport",
+                "Airline passengers, vehicle miles or transit trips, by month or year",
+                {"series": series or list(wanted)} | when,
+                note,
+            )
+        )
+    if monthly:
+        when, note = TRAVEL.dates(question, "month")
+        steps.append(
+            PlanStep(
+                "bts_get_transport",
+                "Flights on time (since 2018) or the index of freight, by month only",
+                {"series": monthly} | when,
+                note,
+            )
+        )
+    return tuple(steps)
+
+
+def _fuel_prices(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    series = ["gasoline_price"]
+    if "diesel" in text:
+        others = re.search(r"\bgas(?:oline)?\b|\bfuel\b", text)
+        series = ["gasoline_price", "diesel_price"] if others else ["diesel_price"]
+    when, note = FUEL.dates(question, "month")
+    return (
+        PlanStep(
+            "bts_get_transport",
+            "The average price of a gallon at the pump, by month",
+            {"series": series} | when,
+            note,
+        ),
+    )
+
+
+def _air_quality(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    counties = questions.counties(question)
+    cities = [city.name for city in questions.cities(question)]
+    states = questions.states(question)
+    # "Washington, DC" is read as a state, and here it is a metro area too.
+    if "District of Columbia" in states and not cities:
+        cities = ["Washington, DC"]
+    if places := counties + cities:
+        when, note = AIR_QUALITY.span(question)
+        return (
+            PlanStep(
+                "epa_get_air_quality",
+                "Days with good and unhealthy air, the median and the worst day, by year. "
+                "A city is its metro area",
+                {"places": places} | when,
+                note,
+            ),
+        )
+    one, note = AIR_QUALITY.one_year(question)
+    ranking: dict[str, Any] = {"year": one["years"][0]} if one else {}
+    metros = re.search(r"\b(?:cit(?:y|ies)|metros?|towns?)\b", text)
+    if not metros and (states or questions.names_level(question, "county")):
+        ranking["level"] = "county"
+    if re.search(r"\b(?:best|clean\w*|good|least|healthiest|lowest)\b", text):
+        ranking |= {"measure": "percent_good", "order": "best"}
+    steps = [
+        PlanStep(
+            "epa_rank_air_quality",
+            "The places in order. For one the question names, call epa_get_air_quality "
+            "with it in `places`, such as 'Fresno, CA' or 'Fresno County, California'",
+            ranking | ({"state": state} if state else {}),
+            note,
+        )
+        for state in states[:3] or [""]
+    ]
+    return tuple(steps)
+
+
+def _test_years(question: str, tests: list[int]) -> tuple[dict[str, Any], str]:
+    """The years asked for, moved to years that had a test."""
+    when, note = TEST_SCORES.span(question)
+    if not when and re.search(wording.PANDEMIC, question.lower()):
+        return {"start_year": 2019}, "2019 was the last test before the pandemic."
+    if not when:
+        return {}, note
+    listed = f"The tests were in {', '.join(map(str, tests[-8:]))}"
+    first, last = when["start_year"], when.get("end_year")
+    if first > tests[-1]:
+        return {}, (
+            f"{listed}, as far as this plan knows. Without a year the call gives the "
+            "newest: say which year it is."
+        )
+    moved = {"start_year": max(y for y in tests if y <= max(first, tests[0]))}
+    if last is not None:
+        moved["end_year"] = max(y for y in tests if y <= max(last, tests[0]))
+    if moved != when:
+        note = f"{listed}, so this takes the last one before: say so. {note}".strip()
+    return moved, note
+
+
+def _test_scores(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    subjects: list[Subject] = []
+    if re.search(r"\bmath", text):
+        subjects.append("mathematics")
+    if re.search(r"\b(?:read(?:ing|ers?)?|literacy)\b", text):
+        subjects.append("reading")
+    grades: list[Grade] = []
+    if re.search(wording.FOURTH_GRADE, text):
+        grades.append(4)
+    if re.search(wording.EIGHTH_GRADE, text):
+        grades.append(8)
+    states = questions.states(question)
+    ranked = not states and (
+        questions.asks_which(question, "state") or questions.asks_each_state(question)
+    )
+    if re.search(wording.TWELFTH_GRADE, text) and not (states or ranked):
+        grades.append(12)
+    level = {}
+    if "below basic" in text:
+        level = {"measure": "below_basic"}
+    elif re.search(r"\bproficien", text):
+        level = {"measure": "at_or_above_proficient"}
+    steps = []
+    for subject in subjects or ["reading", "mathematics"]:
+        for grade in grades or [4, 8]:
+            tests = sorted({int(s[:4]) for s in SCALES[subject, grade].samples})
+            when, note = _test_years(question, tests)
+            what: dict[str, Any] = {"subject": subject, "grade": grade} | level
+            first, last = when.get("start_year"), when.get("end_year")
+            if ranked or (states and re.search(wording.SETS_AGAINST, text)):
+                if last or first == tests[-1]:
+                    what["year"] = last or first
+                if first and first not in (last, tests[-1]):
+                    what["change_since"] = first
+                if len(states) > 1:
+                    what["compare_with"] = states[0]
+                purpose = (
+                    f"Every state's {subject} scores in grade {grade}, and which are "
+                    "significantly higher or lower"
+                )
+                steps.append(PlanStep("nces_compare_states", purpose, what, note))
+                continue
+            what |= {"places": states[:5]} if states else {}
+            what |= when
+            if first and first not in (last, tests[-1]):
+                what["compare_year"] = first
+            purpose = (
+                f"Scores in {subject}, grade {grade}, and whether their change is "
+                "significant"
+            )
+            steps.append(PlanStep("nces_get_test_scores", purpose, what, note))
+    return tuple(steps)
+
+
+POPULATION_SHARE = re.compile(
+    r"\b(?:share|percent\w*|proportion|fraction|per capita)\b"
+    r"(?! (?:of|on|in) (?:the )?(?:\w+ )?(?:medicare|medicaid|beneficiar|enrollee))"
+)
+
+
+def _covered_share(text: str, places: list[str], series: str) -> tuple[PlanStep, ...]:
+    """The part of the population enrolled: from CMS's count, and from the survey."""
+    if not POPULATION_SHARE.search(text) or "advantage" in text:
+        return ()
+    if places == ["all states"]:
+        return ()
+    divided = tuple(
+        PlanStep(
+            "calc_per_person",
+            "The people enrolled divided by the population: 0.12 is 12 percent",
+            {"source": "cms", "series_id": f"{series}/{place}"},
+        )
+        for place in places[:3] or ["United States"]
+    )
+    survey = PlanStep(
+        "census_get_report_table",
+        "Another measure, from Census's survey: the percent of people who say they "
+        "have each type of coverage. Name it, and do not compare it with CMS's",
+        {"report": "health_insurance", "table": 1},
+    )
+    return divided if places else (*divided, survey)
+
+
+# The first that fits is what a ranking goes by.
+MEDICARE_MEASURES = (
+    (r"\b(?:share|percent\w*|rate|penetration)\b.*\badvantage\b", "medicare_advantage_percent"),
+    (r"\badvantage\b.*\b(?:share|percent\w*|rate|penetration)\b", "medicare_advantage_percent"),
+    (r"\badvantage\b", "medicare_advantage"),
+    (r"\b(?:original|traditional|fee[- ]for[- ]service)\b", "original_medicare"),
+    (r"\bpart d\b|\bdrug\b", "part_d"),
+    (rf"{wording.DUALLY_ENROLLED}", "dual_eligible"),
+    (r"\bdisab\w+", "disabled"),
+)  # fmt: skip
+
+
+def _medicare(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    measure = next((m for p, m in MEDICARE_MEASURES if re.search(p, text)), "")
+    states = questions.states_alone(question)
+    places = questions.counties(question) + states
+    lowest = {"lowest": True} if re.search(r"\b(?:fewest|least|lowest)\b", text) else {}
+    rank = {"rank_by": measure or "beneficiaries"} | lowest
+    arguments: dict[str, Any] = {"places": places} if places else {}
+    if questions.asks_which(question, "county"):
+        groups = [f"all counties in {state}" for state in states]
+        arguments = {"places": groups or ["all counties"]} | rank
+    elif questions.asks_which(question, "state"):
+        arguments = {"places": ["all states"]} | (rank if measure or lowest else {})
+    elif not places and questions.asks_each_state(question):
+        arguments = {"places": ["all states"]}
+    asked = questions.dates(question)
+    # The average of a year comes out once it is over.
+    this_year = date(today().year, 1, 1)
+    monthly = not asked or _within_a_year(question)
+    if asked and asked.first and asked.first >= this_year:
+        monthly = True
+    when, note = MEDICARE.dates(question, "month" if monthly else "year")
+    if "rank_by" in arguments and "end" in when:
+        when = {"start": when["end"], "end": when["end"]}
+    people = PlanStep(
+        "cms_get_medicare_enrollment",
+        "People enrolled in Medicare, in Original Medicare and in Medicare Advantage, "
+        "and those also in Medicaid",
+        arguments | ({} if monthly else {"frequency": "year"}) | when,
+        note,
+    )
+    if "rank_by" in arguments:
+        return (people,)
+    return (people, *_covered_share(text, places, "medicare/beneficiaries"))
+
+
+OVER_TIME = re.compile(
+    r"\b(?:chang\w*|gr[eo]w\w*|fall\w*|fell|ris(?:e|es|en|ing)|rose|drop\w*|declin\w*"
+    r"|los[et]\w*|losing|increas\w*|decreas\w*|shr[aiu]nk\w*|since|trend|over time|compare\w*)\b"
+)
+
+
+def _medicaid(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    places = questions.states(question)
+    if "medi-cal" in text and "California" not in places:
+        places = [*places, "California"]
+    several = questions.asks_which(question, "state")
+    if several or not places and questions.asks_each_state(question):
+        places = ["all states"]
+    arguments: dict[str, Any] = {"places": places} if places else {}
+    when, note = MEDICAID.dates(question, "month")
+    if places == ["all states"] and "end" in when:
+        # One month: a year of every state is more than a call gives.
+        when = {"start": when["end"], "end": when["end"]}
+    # The newest month is always preliminary, and the ones before it are not.
+    compared = {"report": "preliminary"} if OVER_TIME.search(text) else {}
+    people = PlanStep(
+        "cms_get_medicaid_enrollment",
+        "People enrolled in Medicaid and CHIP, and the children among them, by month",
+        arguments | when | compared,
+        note,
+    )
+    kind = "children" if re.search(r"\b(?:child\w*|kids?|chip)\b", text) else "total"
+    if kind == "children":
+        # The population it would be divided by has the adults too.
+        return (people,)
+    return (people, *_covered_share(text, places, f"medicaid-updated/{kind}"))
+
+
+# How a question names a kind of crime, and the survey's name for it.
+CRIMES = (
+    (r"rap(?:e[ds]?|ists?)|sexual(?:ly)? assault\w*", "Rape/sexual assault"),
+    (r"robb\w+|mugg\w+", "Robbery"),
+    (r"(?<!sexual )(?<!aggravated )assaults?", "Assault"),
+    (r"aggravated assaults?", "Aggravated assault"),
+    (r"domestic (?:violence|abuse)", "Domestic violence"),
+    (r"intimate partner", "Intimate partner violence"),
+    (r"burglar\w*|break-?ins?|home invasions?", "Burglary/trespassing"),
+    (
+        (
+            r"(?:car|auto|vehicle)s? the(?:ft|fts|ves)|carjack\w*"
+            r"|(?:cars?|vehicles?)\b.{0,20}\bstolen|stolen (?:cars?|vehicles?)"
+        ),
+        "Motor vehicle theft",
+    ),
+    (r"(?<!car )(?<!auto )(?<!vehicle )thefts?|larceny", "Other theft"),
+    (r"vandal\w*", "Vandalism"),
+    (r"property crimes?", "Total property crime"),
+    (r"violent crimes?|violence", "Total violent crime"),
+)
+# What the victims are sorted by.
+VICTIMS = (
+    (r"by age|young|teen\w*|youth|elderly|older|seniors?", "age"),
+    (r"women|men|females?|males?|by (?:sex|gender)", "sex"),
+    (
+        r"black|african.americans?|white|hispanics?|latin[oa]s?|asians?|by race|racial",
+        "race_or_hispanic_origin",
+    ),
+    (r"poor|rich|low.income|by income", "household_income"),
+    (r"urban|suburb\w*|rural|big cities|small towns|countryside", "residence"),
+    (r"married|divorced|by marital status", "marital_status"),
+)
+
+
+def _crime_report(question: str, spans: int, ended: bool) -> tuple[dict[str, Any], str]:
+    """The report for the years asked about. It covers `spans` years, up to its own.
+
+    `ended` is for what the newest report no longer has.
+    """
+    years, note = CRIME.years(question)
+    asked = years.get("years", [])
+    if not asked:
+        return {}, note
+    last = min(asked[-1], bjs.LAST_EARLIER)
+    if asked[-1] > last:
+        if ended:
+            note += (
+                f" BJS does not have this for {bjs.NEWEST} yet: {last} is the newest "
+                "year. Say so."
+            )
+        elif asked[0] >= last:
+            # The newest report has both years.
+            return {"report_year": bjs.NEWEST}, note
+        else:
+            note += (
+                f" For {bjs.NEWEST} call it again without report_year. It is another "
+                f"survey, so do not measure a change from {last} or before with it."
+            )
+    report = max(last, bjs.FIRST_EDITION)
+    if asked[0] <= report - spans:
+        note += (
+            f" The report for {report} starts in {report - spans + 1}. Call it again "
+            "with an earlier report_year for the years before."
+        )
+    return {"report_year": report}, note.strip()
+
+
+def _crime(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    named = [n for words, n in CRIMES if re.search(rf"\b(?:{words})\b", text)]
+    kinds = [name for name in named if name != "Total violent crime"]
+    groups = [by for words, by in VICTIMS if re.search(rf"\b(?:{words})\b", text)]
+    if groups and not kinds:
+        when, note = _crime_report(question, 2, True)
+        return tuple(
+            PlanStep(
+                "bjs_get_victimization_by_group",
+                "Rates of violent crime by group of victims, for two years",
+                {"by": by} | when,
+                note,
+            )
+            for by in groups[:2]
+        )
+    reported = re.search(r"\breport(?:ed|ing)?\b.*\bpolice\b|\bunreported\b", text)
+    counted = re.search(r"\bhow many\b|\bnumber of\b", text)
+    ended = bool(reported or set(kinds) & set(bjs.EARLIER_ONLY))
+    when, note = _crime_report(question, 2 if reported else 5, ended)
+    if set(kinds) & set(bjs.NEW_ONLY):
+        when, note = {}, f"BJS has vandalism only for 2024 and {bjs.NEWEST}. Say so."
+    arguments: dict[str, Any] = {"crimes": named} if kinds else {}
+    if reported:
+        arguments["measure"] = "percent_reported"
+    elif counted:
+        arguments["measure"] = "number"
+    by_kind = PlanStep(
+        "bjs_get_victimization",
+        "Violent and property crime by kind, with BJS's test of each change",
+        arguments | when,
+        note,
+    )
+    if groups:
+        note += (
+            " BJS gives only all violent crime by group of victims, with "
+            "bjs_get_victimization_by_group, and not this kind of crime."
+        )
+        by_kind = by_kind._replace(note=note.strip())
+    if kinds or reported:
+        return (by_kind,)
+    when, note = VIOLENCE.span(question)
+    trend = PlanStep(
+        "bjs_get_violent_crime_trend",
+        "The rate of violent crime each year since 1993, up to 2024",
+        when,
+        note,
+    )
+    asked = questions.period(question)
+    early = asked and asked.first and asked.first < CRIME.first
+    return (trend, by_kind) if early else (by_kind, trend)
+
+
 def _climate(question: str) -> tuple[PlanStep, ...]:
     text = question.lower()
     wet = re.search(r"\b(rain\w*|precipitation|wet\w*|dr(y|ie)\w*)\b", text)
@@ -1204,6 +1802,66 @@ def _climate(question: str) -> tuple[PlanStep, ...]:
             "noaa_get_climate",
             "The value, its difference from normal and its rank among all years",
             {"places": places, **arguments},
+            note,
+        ),
+    )
+
+
+def _drought(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    counties = questions.counties(question)
+    states = questions.states(question)
+    when, note = DROUGHT.dates(question, "day")
+    where = re.search(r"\bwhere\b", text)
+    counted = where or re.search(
+        r"\b(states|which state|count(y|ies))\b", questions.without_us(question)
+    )
+    if counted and not counties:
+        ranking: dict[str, Any] = {}
+        # "Where in Texas" asks for its counties.
+        if re.search(r"\bcount(y|ies)\b", text) or (where and len(states) == 1):
+            ranking["level"] = "county"
+            if len(states) == 1:
+                ranking["state"] = states[0]
+        if "exceptional" in text:
+            ranking["at_least"] = "D4"
+        elif "extreme" in text:
+            ranking["at_least"] = "D3"
+        elif "severe" in text:
+            ranking["at_least"] = "D2"
+        elif "abnormally dry" in text:
+            ranking["at_least"] = "D0"
+        if re.search(r"\b(least|lowest|no|without|free)\b", text):
+            ranking["order"] = "lowest"
+        if when:
+            end = when.get("end", f"{today()}")
+            ranking |= {"date": end} if end < f"{today()}" else {}
+            note += " The ranking is of one week. Say which, or repeat it for others."
+        return (
+            PlanStep(
+                "usdm_rank_places",
+                "The places in order, and how many have any drought",
+                ranking,
+                note.strip(),
+            ),
+        )
+    arguments = {f"{end}_date": day for end, day in when.items()}
+    long = re.search(r"\b(?:record|ever|history|worst)\b", text) and not when
+    if long:
+        arguments["start_date"] = "2000-01-04"
+    first = arguments.get("start_date", "9999")[:4]
+    last = arguments.get("end_date", f"{today()}")[:4]
+    # More than two years of weeks are too many to read.
+    if int(last) - int(first) > 1:
+        arguments["frequency"] = "year"
+    if re.search(r"\b(?:people|population|residents|live|living)\b", text):
+        arguments["measure"] = "people"
+    states = questions.states_alone(question) if counties else states
+    return (
+        PlanStep(
+            "usdm_get_drought",
+            "The part in drought (d1_or_worse) and at each level",
+            {"places": counties + states or ["US", "lower 48"], **arguments},
             note,
         ),
     )
@@ -1583,6 +2241,87 @@ def _life_expectancy(question: str) -> tuple[PlanStep, ...]:
     if states or _asks_for_a_state(question):
         return (by_state, nation)
     return (nation, by_state)
+
+
+# How a question names a split of the adults of a state.
+ADULTS_BY = (
+    (r"wom[ae]n|m[ae]n|males?|females?|sex|sexes|gender", "sex"),
+    (
+        r"race|races|racial|ethnic\w*|black|white|hispanics?|latin[aox]s?|asians?",
+        "race",
+    ),
+    (r"age|ages|older|younger|young|elderly|seniors?", "age"),
+    (r"education|educated|college|graduates?", "education"),
+    (r"income|incomes|rich|richer|poorer|low-income", "income"),
+)
+
+
+def _adult_health(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    asked = wording.health_measures(text) or ["poor_health"]
+    by_state = [m for m in asked if m in health_measures.QUESTIONS]
+    by_county = [m for m in asked if m in health_measures.COUNTY_CODES]
+    counties, states = questions.counties(question), questions.states_alone(question)
+    county_level = bool(counties) or questions.names_level(question, "county")
+    when, note = STATE_HEALTH.dates(question, "year")
+    if {"high_blood_pressure", "high_cholesterol"} & set(by_state) and when:
+        note = f"{note} CDC asks about it in odd years only.".strip()
+    adjusted = {"rate_type": "Age-adjusted"} if ADJUSTED.search(text) else {}
+    text = ADJUSTED.sub(" ", text)
+    group = next((g for p, g in ADULTS_BY if re.search(rf"\b(?:{p})\b", text)), None)
+
+    if not states:
+        # "Harris County, Texas" has the name of its state.
+        named = [county.rpartition(", ")[2] for county in counties if ", " in county]
+        states = list(dict.fromkeys(named))
+    each = not states and questions.names_level(question, "state")
+    each = each or _asks_for_a_state(question)
+    where: dict[str, Any] = {"states": states} if states and not each else {}
+    split: dict[str, Any] = {"by": group} if group else {}
+    if not where and not each and not split and not adjusted:
+        where = {"states": ["United States"]}
+    state_steps = tuple(
+        PlanStep(
+            "cdc_get_state_health",
+            "Percent of adults, from a telephone survey, with 95 percent intervals. "
+            "Without `states` it lists every state from high to low. Its figure for "
+            "the United States is the median state, not a national rate",
+            {"measure": measure} | where | (split or adjusted) | when,
+            note,
+        )
+        for measure in by_state
+    )
+    if not by_county:
+        return state_steps
+    places: dict[str, Any] = {"measures": by_county}
+    if counties:
+        places["geographies"] = counties
+    elif county_level or states and not by_state:
+        groups = [f"all counties in {state}" for state in states]
+        # One group at a time.
+        places["geographies"] = groups[:1] or ["all counties"]
+        leads = questions.asks_which(question, "county") or SUPERLATIVE.search(text)
+        if leads or not groups:
+            places["rank_by"] = by_county[0]
+            if LOW.search(text):
+                places["lowest"] = True
+    county_step = PlanStep(
+        "cdc_get_county_health",
+        "Percent of adults by county, or for the United States without `geographies`: "
+        "estimates from a model, with 95 percent intervals",
+        places | adjusted,
+        "cdc_get_county_health has one year only, which its rows name, so it cannot show "
+        "a change over time."
+        if when or note
+        else "",
+    )
+    if county_level and not (when or split) or not by_state:
+        return (county_step,)
+    if county_level:
+        return (county_step, *state_steps)
+    if states or each or when or split:
+        return state_steps
+    return (county_step, *state_steps)
 
 
 def _asks_for_a_state(question: str) -> bool:
@@ -2571,7 +3310,8 @@ TOPICS = (
         ),
         unless=f"{wording.HOW_LONG_WE_LIVE}|{wording.DIED_IN_TRAFFIC}"
         f"|{wording.NEW_CITIZENS}"
-        f"|{wording.STOPPED_AT_THE_BORDER}",
+        f"|{wording.STOPPED_AT_THE_BORDER}|{wording.SENT_OUT}"
+        f"|{wording.GIVEN_REFUGE}",
     ),
     Topic(
         "Moves between states, from tax returns",
@@ -2973,6 +3713,35 @@ TOPICS = (
         asks=said(wording.HOW_LONG_WE_LIVE),
     ),
     Topic(
+        "Health of adults: obesity, smoking and chronic conditions",
+        (
+            "obesity",
+            "obese",
+            "smoker",
+            "smoking rate",
+            "vaping",
+            "hypertension",
+            "high blood pressure",
+            "poor health",
+        ),
+        (),
+        (
+            (
+                "They are what adults say of themselves in a survey, by phone. Name the "
+                "source, say whether the figure is crude or adjusted for age, and give "
+                "its interval."
+            ),
+            (
+                "Do not use the county figures, which come from a model, to judge a "
+                "local program or to follow a county over time."
+            ),
+            health_measures.MEASURED_OBESITY,
+        ),
+        _adult_health,
+        asks=wording.adult_health,
+        unless=f"{wording.CHILD_HEALTH}|{wording.ECONOMIC_DEPRESSION}",
+    ),
+    Topic(
         "Green cards and naturalizations",
         (
             "green card",
@@ -3037,6 +3806,71 @@ TOPICS = (
         ),
         _encounters,
         asks=said(wording.STOPPED_AT_THE_BORDER),
+    ),
+    Topic(
+        "Refugees and asylum",
+        (
+            "refugee",
+            "refugee arrival",
+            "refugee admission",
+            "resettled",
+            "asylum",
+            "asylee",
+            "asylum seeker",
+            "granted asylum",
+        ),
+        (),
+        (
+            (
+                "Refugees apply from outside the US; people granted asylum apply in "
+                "the US or on arriving. Do not mix the two."
+            ),
+            (
+                "The figures count people who arrived as refugees or were granted "
+                "asylum in a fiscal year. They are not applications, pending cases, "
+                "approval rates, or how many live in the US: say so if asked."
+            ),
+            (
+                "The newest figures are for fiscal 2024. Say so if the question asks "
+                "about a later year, and do not estimate it."
+            ),
+        ),
+        _protection,
+        asks=said(wording.GIVEN_REFUGE),
+    ),
+    Topic(
+        "Deportations: removals and returns",
+        (
+            "deportation",
+            "deported",
+            "deport",
+            "deporting",
+            "deportee",
+            "repatriation",
+            "immigration enforcement",
+            "ice removal",
+            "removals and returns",
+            "voluntary departure",
+        ),
+        (),
+        (
+            (
+                "'Deportation' usually means removals, which are based on an order. "
+                "Returns are not, and Title 42 expulsions are neither. Name the kind "
+                "with each figure, and do not add them without saying so."
+            ),
+            (
+                "They count events, not people. ICE and CBP publish other counts, "
+                "which do not match these."
+            ),
+            (
+                "Figures after fiscal 2023 are preliminary and end in November 2024. "
+                "DHS has not published later ones there: say so, and do not take a "
+                "number from memory or the news."
+            ),
+        ),
+        _removals,
+        asks=said(wording.SENT_OUT),
     ),
     Topic(
         "Disasters and federal disaster aid",
@@ -3150,6 +3984,67 @@ TOPICS = (
         asks=said(f"{wording.BRANCHES_CLOSED}|{wording.BANKS_OF_A_PLACE}"),
     ),
     Topic(
+        "Home loans: applications, loans made and denials",
+        (
+            "hmda",
+            "home mortgage disclosure act",
+            "mortgage lending",
+            "mortgage lender",
+            "mortgage application",
+            "mortgage applicant",
+            "mortgage denial",
+            "mortgage approval",
+            "mortgage origination",
+            "mortgage borrower",
+            "home loan",
+            "home lending",
+            "redlining",
+        ),
+        (),
+        (
+            (
+                "Say what a denial rate is a share of: the applications lenders decided "
+                "on, without those withdrawn or incomplete."
+            ),
+            (
+                "A gap between racial or other groups does not account for income, debt "
+                "or credit score. Do not present it as proof of discrimination."
+            ),
+            (
+                "The figures are yearly, from 2018, and leave out the smallest lenders. "
+                "They have no interest rates."
+            ),
+        ),
+        build=_home_loans,
+        asks=said(wording.HOME_LOANS),
+        takes=("state",),
+    ),
+    Topic(
+        "Credit unions: number, members, size and profits",
+        ("credit union", "ncua"),
+        (),
+        (
+            (
+                "The totals cover federally insured credit unions, as NCUA's summaries "
+                "do. Credit unions are not banks, and the FDIC tools leave them out."
+            ),
+            (
+                "Net income adds up from January 1. Compare the same quarter of two "
+                "years, or give the annual rate."
+            ),
+            (
+                "The number falls as credit unions merge, so do not call the difference "
+                "failures. This server has no list of failed ones."
+            ),
+            (
+                "A state's total has all the members and assets of the credit unions "
+                "counted there, wherever the members live."
+            ),
+        ),
+        _credit_unions,
+        asks=said(wording.NAMED_CREDIT_UNION),
+    ),
+    Topic(
         "Food prices",
         (
             "food price",
@@ -3247,6 +4142,185 @@ TOPICS = (
         takes=("state",),
     ),
     Topic(
+        "Deaths in traffic crashes",
+        (),
+        (),
+        (
+            (
+                "The figures are those of the National Highway Traffic Safety "
+                "Administration (NHTSA), collected by BTS. Name both."
+            ),
+            (
+                "The newest quarters are projections that NHTSA revises. Say so, and "
+                "do not give the sum of a part of a year as the year."
+            ),
+            "States, causes such as alcohol, and types of road user are at NHTSA only.",
+        ),
+        build=_traffic_deaths,
+        asks=said(wording.TRAFFIC_DEATHS),
+    ),
+    Topic(
+        "Travel: flights, driving and transit",
+        (),
+        (),
+        (
+            (
+                "These months are not adjusted for season: compare a month with the "
+                "same one a year earlier. For a change from the month before, ask for "
+                "`seasonally_adjusted`, which air passengers and vehicle miles have."
+            ),
+            (
+                "They count boardings and miles, not different people. A traveler who "
+                "changes planes counts twice."
+            ),
+            "There are no figures by airport, airline, city or foreign country.",
+        ),
+        build=_travel,
+        asks=said(
+            f"{wording.PEOPLE_FLY}|{wording.FLIGHTS_LATE}|{wording.PEOPLE_DRIVE}"
+            f"|{wording.RIDE_TRANSIT}|{wording.FREIGHT_MOVES}"
+        ),
+        unless=wording.RIDE_TO_WORK,
+    ),
+    Topic(
+        "Gasoline and diesel prices",
+        (),
+        (),
+        (
+            (
+                "Prices are national averages for regular gasoline or on-highway "
+                "diesel, with taxes, from the Energy Information Administration. BTS "
+                "adds a month after it ends, so they are not today's price."
+            ),
+        ),
+        build=_fuel_prices,
+        asks=said(wording.FUEL_PRICES),
+    ),
+    Topic(
+        "School test scores in reading and mathematics",
+        (
+            "test score",
+            "math score",
+            "reading score",
+            "naep",
+            "nation's report card",
+            "student achievement",
+            "learning loss",
+        ),
+        (),
+        (
+            (
+                "These are samples of students: say that scores rose, fell or differ "
+                "only where `verdict` says higher or lower."
+            ),
+            (
+                "Each subject and grade has its own scale. Do not compare reading with "
+                "mathematics, or one grade with another."
+            ),
+            (
+                "NAEP Proficient is a high standard. It does not mean being at grade "
+                "level."
+            ),
+        ),
+        build=_test_scores,
+        asks=said(wording.HOW_STUDENTS_DO),
+        unless=wording.OTHER_SCORES,
+        takes=("state",),
+    ),
+    Topic(
+        "Medicare enrollment",
+        ("medicare", "medicare advantage", "medicare beneficiary", "medicare enrollee"),
+        (),
+        (
+            (
+                "Say whether the figure is for one month or the average of a year. A "
+                "year's figure comes out after the year is over."
+            ),
+            (
+                "Never add Medicare to Medicaid or CHIP: over 12 million people are in "
+                "both programs. Name the one each figure is for."
+            ),
+            (
+                "These are CMS's records of enrollment. Census's survey "
+                "(census_get_report_table) asks people about their coverage. Do not "
+                "compare the two."
+            ),
+        ),
+        build=_medicare,
+        asks=said(wording.DUALLY_ENROLLED),
+        unless=wording.NOT_ENROLLED,
+        takes=("state", "county"),
+    ),
+    Topic(
+        "Medicaid and CHIP enrollment",
+        ("medicaid", "medi-cal", "children's health insurance program"),
+        (),
+        (
+            (
+                "The newest month is preliminary, and earlier ones have an updated "
+                "report, usually higher. To say how much enrollment rose or fell, compare "
+                "preliminary_total in both months, never one kind with the other."
+            ),
+            (
+                "Name what the figure covers: Medicaid alone, or Medicaid and CHIP. "
+                "Never add either to Medicare."
+            ),
+            (
+                "Some states count in another way. The warnings of the result say which: "
+                "pass them on with a state's figure."
+            ),
+        ),
+        build=_medicaid,
+        asks=said(wording.CHIP),
+        unless=wording.NOT_ENROLLED,
+        takes=("state",),
+    ),
+    Topic(
+        "Crime, from a survey of victims",
+        (
+            "crime",
+            "crime rate",
+            "violent crime",
+            "property crime",
+            "crime victim",
+            "victims of crime",
+            "robbery",
+            "robberies",
+            "mugging",
+            "burglary",
+            "burglaries",
+            "break-in",
+            "assault",
+            "sexual assault",
+            "rape",
+            "domestic violence",
+            "theft",
+            "car theft",
+            "stolen car",
+            "vandalism",
+        ),
+        (),
+        (
+            (
+                "This survey counts crimes that were and were not reported to police, "
+                "and leaves out homicide and children under 12. FBI figures count crimes "
+                "known to police. Name the source, and do not mix them."
+            ),
+            (
+                "Say that crime rose or fell only where change_since is significant. "
+                "Give the margin of error."
+            ),
+            (
+                "The figures for 2025 come from a redesigned survey that finds more "
+                "crime. Never compare them with those of the reports up to 2024."
+            ),
+            "For homicides use the deaths of the CDC: cdc_get_death_rates.",
+        ),
+        build=_crime,
+        asks=said(wording.STOLEN),
+        unless=wording.OTHER_CRIMES,
+    ),
+    Topic(
         "Temperature and precipitation",
         (
             "temperature",
@@ -3283,6 +4357,58 @@ TOPICS = (
         ),
         _climate,
         asks=said(wording.HOW_HOT),
+    ),
+    Topic(
+        "Drought levels",
+        ("drought", "abnormally dry", "drought monitor"),
+        (),
+        (
+            (
+                "In drought means D1 or worse (d1_or_worse). D0 is dry, not in drought. "
+                "Say if a figure is for one level alone."
+            ),
+            (
+                "Say if a national figure is for the whole country or for the lower 48 "
+                "states, and give the date of the map. There is one map a week."
+            ),
+            (
+                "Credit the authors as the citation does: the Drought Monitor is not of "
+                "NOAA alone. It gives no cause and no forecast."
+            ),
+        ),
+        _drought,
+    ),
+    Topic(
+        "Air quality",
+        (
+            "air quality",
+            "air pollution",
+            "aqi",
+            "smog",
+            "polluted air",
+            "clean air",
+            "cleanest air",
+            "dirtiest air",
+            "unhealthy air",
+            "wildfire smoke",
+            "particulate matter",
+            "pm2.5",
+            "ozone",
+        ),
+        (),
+        (
+            (
+                "EPA's yearly index has no figure for a state or the nation. Do not "
+                "average the places: they have different monitors."
+            ),
+            (
+                "The index is that of the worst monitor each day, not an average of what "
+                "residents breathe. A place without monitors is absent, not clean."
+            ),
+            "Say how many days have data, and that EPA itself does not rank places.",
+        ),
+        _air_quality,
+        takes=("city",),
     ),
     Topic(
         "Past estimates of GDP growth",
@@ -3417,36 +4543,40 @@ TOPICS = (
 
 NOT_COVERED = (
     Gap(
-        "Air quality and pollution",
-        ("air quality", "air pollution", "smog", "carbon emission", "greenhouse gas"),
+        "Greenhouse gas emissions",
+        ("carbon emission", "greenhouse gas"),
         "Environmental Protection Agency",
-        "https://www.epa.gov/outdoor-air-quality-data",
+        "https://www.epa.gov/ghgemissions",
     ),
     Gap(
-        "Health of the living: obesity, smoking and chronic conditions",
-        ("poor health", "obesity", "obese", "smoker", "smoking rate"),
+        "Health of children, and health measured by examination",
+        ("childhood obesity", "severe obesity", "nhanes"),
         "National Center for Health Statistics",
-        "https://www.cdc.gov/nchs/nhis/",
+        "https://www.cdc.gov/nchs/nhanes/",
+        asks=said(wording.CHILD_HEALTH),
     ),
     Gap(
-        "Crime, police and prisons",
+        "Crime by state or city, FBI counts, hate crimes, police and prisons",
         (
-            "crime",
+            "fbi",
+            "hate crime",
+            "identity theft",
             "prison",
             "prisoner",
             "inmate",
-            "burglary",
-            "robbery",
             "police officer",
         ),
         "Bureau of Justice Statistics and the FBI",
         "https://bjs.ojp.gov/",
+        asks=wording.crime_in_a_place,
     ),
     Gap(
-        "Schools: enrollment, test scores and graduation rates",
-        ("test score", "enrollment", "enrolled", "graduation rate", "american student"),
+        "Schools: enrollment, graduation rates and other tests (SAT, ACT, PISA)",
+        ("enrollment", "enrolled", "graduation rate", "sat score", "act score", "pisa"),
         "National Center for Education Statistics",
         "https://nces.ed.gov/",
+        asks=said(wording.HOW_MANY_STUDENTS),
+        unless=wording.ENROLLED,
     ),
     Gap(
         "Weather forecasts, daily or city weather, and snowfall",
@@ -3455,23 +4585,10 @@ NOT_COVERED = (
         "https://www.weather.gov/",
     ),
     Gap(
-        "Drought levels",
-        ("drought",),
-        "U.S. Drought Monitor",
-        "https://droughtmonitor.unl.edu/",
-    ),
-    Gap(
         "Home sales",
         ("home sale", "house sale", "homes sold", "houses sold"),
         "Census Bureau (new homes) and National Association of Realtors (existing)",
         "https://www.census.gov/construction/nrs/",
-    ),
-    Gap(
-        "Deaths in traffic crashes",
-        (),
-        "National Highway Traffic Safety Administration",
-        "https://www.nhtsa.gov/",
-        asks=said(wording.TRAFFIC_DEATHS),
     ),
     Gap(
         "Weekly claims for unemployment insurance, and who gets it",
@@ -3481,19 +4598,15 @@ NOT_COVERED = (
         asks=said(wording.JOBLESS_CLAIMS),
     ),
     Gap(
-        "Deportations, asylum, refugees and the unauthorized population",
+        "Unauthorized immigrant population (an estimate, not a count)",
         (
-            "deportation",
-            "deported",
-            "deport",
-            "asylum",
-            "asylee",
-            "refugee",
             "undocumented",
+            "unauthorized population",
+            "illegal immigrant",
             "unauthorized immigrant",
         ),
         "Department of Homeland Security",
-        "https://ohss.dhs.gov/topics/immigration",
+        "https://ohss.dhs.gov/topics/immigration/illegal/population-estimates",
     ),
     Gap(
         "Minimum wage (the wage series here are averages, not the legal minimum)",
@@ -3556,11 +4669,6 @@ NOT_COVERED = (
         ("mortgage",),
         "Freddie Mac",
         "https://www.freddiemac.com/pmms",
-    ),
-    Gap(
-        "Credit unions",
-        ("credit union",),
-        "National Credit Union Administration",
-        "https://ncua.gov/analysis",
+        unless=wording.NOT_MORTGAGE_RATES,
     ),
 )

@@ -114,12 +114,23 @@ HINTS: dict[str, str] = {
         "infant baby mother maternal newborn pregnancy childbirth birth die death"
     ),
     "Life expectancy": "life live long longer lifespan expectancy age old older die",
+    "Health of adults: obesity, smoking and chronic conditions": (
+        "health healthy healthier sick sickness illness obese obesity overweight weight "
+        "smoke smoker smoking cigarette vape diabetes diabetic depressed asthma arthritis "
+        "exercise drinking drinker cholesterol hypertension chronic condition fit"
+    ),
     "Green cards and naturalizations": (
         "immigrant immigration green card resident citizen citizenship naturalized legal "
         "visa permanent oath"
     ),
     "Border encounters": (
         "border migrant crossing cross patrol mexico illegal illegally caught agent"
+    ),
+    "Refugees and asylum": (
+        "refugee asylum resettled persecution protection humanitarian granted flee"
+    ),
+    "Deportations: removals and returns": (
+        "deported deportation ice removal removed expelled returned sent back home"
     ),
     "Disasters and federal disaster aid": (
         "disaster hurricane fire wildfire flood storm tornado earthquake fema emergency "
@@ -130,6 +141,10 @@ HINTS: dict[str, str] = {
         "bank largest biggest big asset profit many number left industry banking money"
     ),
     "Bank deposits and branches by place": "bank deposit branch local savings town",
+    "Home loans: applications, loans made and denials": (
+        "mortgage loan lender lending borrow borrower homebuyer applicant deny denied "
+        "approve approved refinance redlining"
+    ),
     "Food prices": (
         "food grocery supermarket egg milk meat beef chicken bread fruit vegetable "
         "coffee price cost eat restaurant meal"
@@ -144,21 +159,41 @@ HINTS: dict[str, str] = {
     "SNAP (food stamps): people, benefits and cost": (
         "snap stamp ebt food benefit assistance recipient"
     ),
+    "Deaths in traffic crashes": (
+        "crash wreck collision road highway driver pedestrian motorcycle drunk killed"
+    ),
+    "Travel: flights, driving and transit": (
+        "travel traveler airport airline plane flight passenger delay fly drive mile "
+        "road highway traffic subway bus train metro transit rider freight"
+    ),
+    "Gasoline and diesel prices": "gasoline gas diesel fuel pump gallon fill tank",
+    "School test scores in reading and mathematics": (
+        "test score exam student pupil kid child school learn learning reading math "
+        "mathematics grader grade proficient literacy"
+    ),
+    "Crime, from a survey of victims": (
+        "crime criminal victim steal stolen thief robber burglar rob attack violence "
+        "violent mugged assault rape vandal safe dangerous"
+    ),
     "Temperature and precipitation": (
         "temperature hot heat hotter warm warmer cold colder cool rain rainy dry wet "
         "weather climate summer winter spring normal degree record heatwave"
+    ),
+    "Air quality": (
+        "air breathe smog smoke smoky haze pollution polluted pollutant ozone particle "
+        "dust soot lung clean dirty healthy unhealthy"
     ),
     "Education, rent and age": (
         "education school college degree rent age commute language speak spanish english "
         "travel time disability veteran internet married divorced"
     ),
     "Home sales": "home house sold selling sale realtor existing",
+    "Greenhouse gas emissions": "greenhouse gas carbon dioxide emission methane co2",
     "Weather forecasts, daily or city weather, and snowfall": (
         "forecast tomorrow snow snowy snowiest blizzard"
     ),
-    "Drought levels": "drought reservoir",
-    "Deportations, asylum, refugees and the unauthorized population": (
-        "deported deportation ice removal asylum refugee undocumented unauthorized"
+    "Unauthorized immigrant population (an estimate, not a count)": (
+        "undocumented unauthorized illegal immigrant"
     ),
     "Minimum wage (the wage series here are averages, not the legal minimum)": (
         "minimum wage legal floor"
@@ -166,7 +201,6 @@ HINTS: dict[str, str] = {
     "GDP and national accounts, as they stand now": "gdp economy economic growth size",
     "Recessions: when they start and end": "recession downturn crash slump",
     "Mortgage rates": "mortgage refinance",
-    "Credit unions": "union credit member",
     "Harvests, acres, yields, animals and numbers of farms": (
         "harvest acre yield bushel cow animal count"
     ),

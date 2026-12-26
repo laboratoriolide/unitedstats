@@ -41,8 +41,9 @@ Months = tuple[tuple[int, int], ...]
 MISSING = -32_768
 COMPUTED = (
     "NOAA publishes the monthly values. UnitedStats computes seasons, years, normals, "
-    "departures and ranks from them, the way NOAA's reports do. Each value is an "
-    "average over the whole area, not a reading of one station. NOAA revises the two "
+    "departures and ranks from them, the way NOAA's reports do. When years tie, NOAA "
+    "counts the rank from the farther end in another way, so it can differ by the "
+    "number of ties. Each value is an average over the whole area, not a reading of one station. NOAA revises the two "
     "newest years every month."
 )
 RANKED_NORMALS = (
