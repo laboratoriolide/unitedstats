@@ -67,6 +67,10 @@ SERIES_IDS = (
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
     "years'; 'infant-mortality/Infant mortality'; 'state-death-rate/Suicide/Texas'; "
     "'births/Texas'; 'final-deaths/Cancer/Texas'; 'life-expectancy/Texas' (add /Male or /Female). "
+    "cms: 'medicare/beneficiaries/Texas' (or another measure of "
+    "cms_get_medicare_enrollment, and a county as 'Harris County, Texas'), by month or "
+    "year; 'medicaid-updated/total/Texas' or 'medicaid-preliminary/total/Texas', by the "
+    "`report` of the row (or medicaid, chip, children, adults). "
     "dhs: 'permanent_residents/Ecuador', 'naturalizations/Ecuador', "
     "'green-card-class/Refugees and asylees/Ecuador', 'encounters/southwest/Ecuador' "
     "(border all, southwest, northern or other). "
@@ -120,7 +124,7 @@ class CitedFigure(BaseModel):
     source: str = Field(
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
-        "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
+        "'cdc', 'cms', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
         "'phillyfed' or 'fna'.",
     )
     unit: str | None = Field(

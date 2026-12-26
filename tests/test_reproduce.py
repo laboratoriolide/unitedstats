@@ -141,6 +141,8 @@ REQUIRED = {
     "census_get_population": {"years": [2020], "vintage": 2024},
     "census_get_small_areas": {"years": [2025]},
     "census_get_county_business": {"year": 2023},
+    "cms_get_medicare_enrollment": {"start": "2026-07", "end": "2026-08"},
+    "cms_get_medicaid_enrollment": {"start": "2026-07", "end": "2026-08"},
     "nyfed_get_rates": {"rates": ["SOFR", "SOFRINDEX"]},
     "usaspending_rank_awards": {"by": "state"},
     "fhfa_get_house_prices": {"places": ["TX"]},

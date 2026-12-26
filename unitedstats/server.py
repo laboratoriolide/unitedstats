@@ -20,6 +20,7 @@ from unitedstats.calc.tools import calc_difference_test
 from unitedstats.calendar import tools as calendar
 from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
+from unitedstats.cms import tools as cms
 from unitedstats.core import cache
 from unitedstats.core.describe import describe_tools
 from unitedstats.core.messages import ClearErrorsMiddleware
@@ -70,6 +71,8 @@ mcp = FastMCP(
         "(federal debt and budget), the Federal Housing Finance Agency (house "
         "prices), the CDC (births, deaths and life expectancy), Homeland Security (green cards, "
         "naturalizations, border encounters), FEMA (disasters and disaster aid), the "
+        "Centers for Medicare & Medicaid Services (people enrolled in Medicare, "
+        "Medicaid and CHIP), the "
         "Internal Revenue Service (income, tax and moves between states, from tax "
         "returns), the FDIC (banks and bank failures), USAspending.gov (federal "
         "contracts, grants and other awards), NOAA (temperature and "
@@ -128,6 +131,8 @@ for function in (
     census.census_get_county_business,
     census.census_search_indicators,
     census.census_get_indicators,
+    cms.cms_get_medicare_enrollment,
+    cms.cms_get_medicaid_enrollment,
     calc_difference_test,
     calc_acs_total,
     calc_real_values,

@@ -127,6 +127,8 @@ INFANT_RATES = Source("cdc_get_infant_maternal_mortality", 2019)
 FOOD_PRICES = Source("ers_get_food_prices", 1974)
 SNAP = Source("fna_get_snap", 1989)
 SNAP_COSTS = Source("fna_get_snap_costs", 1969)
+MEDICARE = Source("cms_get_medicare_enrollment", 2013)
+MEDICAID = Source("cms_get_medicaid_enrollment", 2017)
 HOUSE_PRICES = Source("fhfa_get_house_prices", 1991)
 DEBT = Source("treasury_get_debt", 1789)
 BUDGET = Source("treasury_get_budget", 2014)
@@ -1160,6 +1162,117 @@ def _snap(question: str) -> tuple[PlanStep, ...]:
         note,
     )
     return (costs,) if early else (costs, people)
+
+
+POPULATION_SHARE = re.compile(
+    r"\b(?:share|percent\w*|proportion|fraction|per capita)\b"
+    r"(?! (?:of|on|in) (?:the )?(?:\w+ )?(?:medicare|medicaid|beneficiar|enrollee))"
+)
+
+
+def _covered_share(text: str, places: list[str], series: str) -> tuple[PlanStep, ...]:
+    """The part of the population enrolled: from CMS's count, and from the survey."""
+    if not POPULATION_SHARE.search(text) or "advantage" in text:
+        return ()
+    if places == ["all states"]:
+        return ()
+    divided = tuple(
+        PlanStep(
+            "calc_per_person",
+            "The people enrolled divided by the population: 0.12 is 12 percent",
+            {"source": "cms", "series_id": f"{series}/{place}"},
+        )
+        for place in places[:3] or ["United States"]
+    )
+    survey = PlanStep(
+        "census_get_report_table",
+        "Another measure, from Census's survey: the percent of people who say they "
+        "have each type of coverage. Name it, and do not compare it with CMS's",
+        {"report": "health_insurance", "table": 1},
+    )
+    return divided if places else (*divided, survey)
+
+
+# The first that fits is what a ranking goes by.
+MEDICARE_MEASURES = (
+    (r"\b(?:share|percent\w*|rate|penetration)\b.*\badvantage\b", "medicare_advantage_percent"),
+    (r"\badvantage\b.*\b(?:share|percent\w*|rate|penetration)\b", "medicare_advantage_percent"),
+    (r"\badvantage\b", "medicare_advantage"),
+    (r"\b(?:original|traditional|fee[- ]for[- ]service)\b", "original_medicare"),
+    (r"\bpart d\b|\bdrug\b", "part_d"),
+    (rf"{wording.DUALLY_ENROLLED}", "dual_eligible"),
+    (r"\bdisab\w+", "disabled"),
+)  # fmt: skip
+
+
+def _medicare(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    measure = next((m for p, m in MEDICARE_MEASURES if re.search(p, text)), "")
+    states = questions.states_alone(question)
+    places = questions.counties(question) + states
+    lowest = {"lowest": True} if re.search(r"\b(?:fewest|least|lowest)\b", text) else {}
+    rank = {"rank_by": measure or "beneficiaries"} | lowest
+    arguments: dict[str, Any] = {"places": places} if places else {}
+    if questions.asks_which(question, "county"):
+        groups = [f"all counties in {state}" for state in states]
+        arguments = {"places": groups or ["all counties"]} | rank
+    elif questions.asks_which(question, "state"):
+        arguments = {"places": ["all states"]} | (rank if measure or lowest else {})
+    elif not places and questions.asks_each_state(question):
+        arguments = {"places": ["all states"]}
+    asked = questions.dates(question)
+    # The average of a year comes out once it is over.
+    this_year = date(today().year, 1, 1)
+    monthly = not asked or _within_a_year(question)
+    if asked and asked.first and asked.first >= this_year:
+        monthly = True
+    when, note = MEDICARE.dates(question, "month" if monthly else "year")
+    if "rank_by" in arguments and "end" in when:
+        when = {"start": when["end"], "end": when["end"]}
+    people = PlanStep(
+        "cms_get_medicare_enrollment",
+        "People enrolled in Medicare, in Original Medicare and in Medicare Advantage, "
+        "and those also in Medicaid",
+        arguments | ({} if monthly else {"frequency": "year"}) | when,
+        note,
+    )
+    if "rank_by" in arguments:
+        return (people,)
+    return (people, *_covered_share(text, places, "medicare/beneficiaries"))
+
+
+OVER_TIME = re.compile(
+    r"\b(?:chang\w*|gr[eo]w\w*|fall\w*|fell|ris(?:e|es|en|ing)|rose|drop\w*|declin\w*"
+    r"|los[et]\w*|losing|increas\w*|decreas\w*|shr[aiu]nk\w*|since|trend|over time|compare\w*)\b"
+)
+
+
+def _medicaid(question: str) -> tuple[PlanStep, ...]:
+    text = question.lower()
+    places = questions.states(question)
+    if "medi-cal" in text and "California" not in places:
+        places = [*places, "California"]
+    several = questions.asks_which(question, "state")
+    if several or not places and questions.asks_each_state(question):
+        places = ["all states"]
+    arguments: dict[str, Any] = {"places": places} if places else {}
+    when, note = MEDICAID.dates(question, "month")
+    if places == ["all states"] and "end" in when:
+        # One month: a year of every state is more than a call gives.
+        when = {"start": when["end"], "end": when["end"]}
+    # The newest month is always preliminary, and the ones before it are not.
+    compared = {"report": "preliminary"} if OVER_TIME.search(text) else {}
+    people = PlanStep(
+        "cms_get_medicaid_enrollment",
+        "People enrolled in Medicaid and CHIP, and the children among them, by month",
+        arguments | when | compared,
+        note,
+    )
+    kind = "children" if re.search(r"\b(?:child\w*|kids?|chip)\b", text) else "total"
+    if kind == "children":
+        # The population it would be divided by has the adults too.
+        return (people,)
+    return (people, *_covered_share(text, places, f"medicaid-updated/{kind}"))
 
 
 def _climate(question: str) -> tuple[PlanStep, ...]:
@@ -3247,6 +3360,54 @@ TOPICS = (
         takes=("state",),
     ),
     Topic(
+        "Medicare enrollment",
+        ("medicare", "medicare advantage", "medicare beneficiary", "medicare enrollee"),
+        (),
+        (
+            (
+                "Say whether the figure is for one month or the average of a year. A "
+                "year's figure comes out after the year is over."
+            ),
+            (
+                "Never add Medicare to Medicaid or CHIP: over 12 million people are in "
+                "both programs. Name the one each figure is for."
+            ),
+            (
+                "These are CMS's records of enrollment. Census's survey "
+                "(census_get_report_table) asks people about their coverage. Do not "
+                "compare the two."
+            ),
+        ),
+        build=_medicare,
+        asks=said(wording.DUALLY_ENROLLED),
+        unless=wording.NOT_ENROLLED,
+        takes=("state", "county"),
+    ),
+    Topic(
+        "Medicaid and CHIP enrollment",
+        ("medicaid", "medi-cal", "children's health insurance program"),
+        (),
+        (
+            (
+                "The newest month is preliminary, and earlier ones have an updated "
+                "report, usually higher. To say how much enrollment rose or fell, compare "
+                "preliminary_total in both months, never one kind with the other."
+            ),
+            (
+                "Name what the figure covers: Medicaid alone, or Medicaid and CHIP. "
+                "Never add either to Medicare."
+            ),
+            (
+                "Some states count in another way. The warnings of the result say which: "
+                "pass them on with a state's figure."
+            ),
+        ),
+        build=_medicaid,
+        asks=said(wording.CHIP),
+        unless=wording.NOT_ENROLLED,
+        takes=("state",),
+    ),
+    Topic(
         "Temperature and precipitation",
         (
             "temperature",
@@ -3447,6 +3608,7 @@ NOT_COVERED = (
         ("test score", "enrollment", "enrolled", "graduation rate", "american student"),
         "National Center for Education Statistics",
         "https://nces.ed.gov/",
+        unless=wording.ENROLLED,
     ),
     Gap(
         "Weather forecasts, daily or city weather, and snowfall",

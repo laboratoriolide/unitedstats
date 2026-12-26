@@ -19,6 +19,7 @@ from unitedstats.census.county_business_scripts import county_business_scripts
 from unitedstats.census.indicator_scripts import indicator_scripts
 from unitedstats.census.population_scripts import population_scripts
 from unitedstats.census.small_area_scripts import small_area_scripts
+from unitedstats.cms import scripts as cms
 from unitedstats.core.errors import InvalidInput
 from unitedstats.core.messages import find_name
 from unitedstats.dhs import scripts as dhs
@@ -59,6 +60,8 @@ BUILDERS: dict[str, Callable[..., ReproductionCode]] = {
     "census_get_small_areas": small_area_scripts,
     "census_get_county_business": county_business_scripts,
     "census_get_indicators": indicator_scripts,
+    "cms_get_medicare_enrollment": cms.medicare_scripts,
+    "cms_get_medicaid_enrollment": cms.medicaid_scripts,
     "nyfed_get_rates": nyfed.rates_scripts,
     "treasury_get_debt": treasury.debt_scripts,
     "treasury_get_budget": treasury.budget_scripts,
