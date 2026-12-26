@@ -70,7 +70,11 @@ SERIES_IDS = (
     "year, with a measure of epa_get_air_quality. "
     "cdc: 'deaths/Texas'; 'death-rate/Suicide'; 'birth-rate/Teen Birth Rates/15-19 "
     "years'; 'infant-mortality/Infant mortality'; 'state-death-rate/Suicide/Texas'; "
-    "'births/Texas'; 'final-deaths/Cancer/Texas'; 'life-expectancy/Texas' (add /Male or /Female). "
+    "'births/Texas'; 'final-deaths/Cancer/Texas'; 'life-expectancy/Texas' (add /Male "
+    "or /Female); "
+    "'health/obesity/Texas' and 'county-health/obesity/Harris County, Texas' (or another "
+    "measure of cdc_get_state_health or cdc_get_county_health; health-age-adjusted and "
+    "county-health-age-adjusted for those rates). "
     "cms: 'medicare/beneficiaries/Texas' (or another measure of "
     "cms_get_medicare_enrollment, and a county as 'Harris County, Texas'), by month or "
     "year; 'medicaid-updated/total/Texas' or 'medicaid-preliminary/total/Texas', by the "
@@ -110,12 +114,11 @@ SERIES_IDS = (
     "nces: 'scores/reading/4/average_score/Texas' (or below_basic, at_or_above_basic, "
     "at_or_above_proficient, advanced); for a change, "
     "'change/reading/4/average_score/2019/Texas' has the first year, and `period` the "
-    "last."
-    "benefits, other_costs). "
+    "last. "
     "bjs: 'redesigned/rate/Robbery' (or number) for 2024 and 2025 in the report for "
     "2025; 'victimization/rate/Robbery' (or number, percent_reported) for the reports up "
     "to 2024; 'violent-crime/all' (or reported) since 1993; 'victimization-by/age/Total "
-    "violent crime/18-24'."
+    "violent crime/18-24'. "
 )
 
 
@@ -149,7 +152,8 @@ class CitedFigure(BaseModel):
         default="bls",
         description="The agency: 'bls', 'census', 'nyfed', 'treasury', 'fhfa', 'frb', "
         "'cdc', 'dhs', 'fema', 'fdic', 'irs', 'usaspending', 'noaa', 'ers', "
-        "'phillyfed', 'fna', 'bts', 'usdm', 'hmda', 'epa', 'ncua', 'nces', 'cms' or 'bjs'.",
+        "'phillyfed', 'fna', 'bts', 'usdm', 'hmda', 'epa', 'ncua', 'nces', 'cms' or "
+        "'bjs'.",
     )
     unit: str | None = Field(
         default=None,

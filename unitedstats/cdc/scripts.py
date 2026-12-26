@@ -118,12 +118,13 @@ def _code(
     keep: tuple[str, str],
     units: str,
     warnings: list[str],
+    source: str = "CDC, National Center for Health Statistics",
 ) -> ReproductionCode:
     dataset = request.dataset
     header = (
         f"# {title}\n"
         f"# Written by UnitedStats ({tool}) on {datetime.now(UTC):%Y-%m-%d}\n"
-        f"# Source: CDC, National Center for Health Statistics, {dataset.title}\n"
+        f"# Source: {source}, {dataset.title}\n"
         f"# {dataset.page}\n"
         "# Output: `data`, and the raw reply in data/raw/\n"
     )

@@ -20,6 +20,7 @@ from unitedstats.calc.adjust import calc_per_person, calc_real_values
 from unitedstats.calc.survey import calc_acs_total
 from unitedstats.calc.tools import calc_difference_test
 from unitedstats.calendar import tools as calendar
+from unitedstats.cdc import health_tools as cdc_health
 from unitedstats.cdc import tools as cdc
 from unitedstats.census import tools as census
 from unitedstats.cms import tools as cms
@@ -77,20 +78,23 @@ mcp = FastMCP(
         "Federal Reserve Board (industrial production, consumer credit, "
         "Treasury yields and other market interest rates), the Treasury "
         "(federal debt and budget), the Federal Housing Finance Agency (house "
-        "prices), the CDC (births, deaths and life expectancy), the Centers for Medicare & Medicaid Services (people enrolled in Medicare, Medicaid and CHIP), Homeland Security (green cards, "
-        "naturalizations, border encounters, refugees, asylum, "
-        "deportations), FEMA (disasters and disaster aid), the "
-        "Internal Revenue Service (income, tax and moves between states, from tax "
-        "returns), the FDIC (banks and bank failures), the National Credit Union Administration (credit unions), the FFIEC and CFPB (home loan "
-        "applications, loans made and denial rates), USAspending.gov (federal "
+        "prices), the CDC (births, deaths, life expectancy, and the health of adults "
+        "by state and county), the Centers for Medicare & Medicaid Services (people "
+        "enrolled in Medicare, Medicaid and CHIP), Homeland Security (green cards, "
+        "naturalizations, border encounters, refugees, asylum, deportations), FEMA "
+        "(disasters and disaster aid), the Internal Revenue Service (income, tax and "
+        "moves between states, from tax returns), the FDIC (banks and bank failures), "
+        "the National Credit Union Administration (credit unions), the FFIEC and CFPB "
+        "(home loan applications, loans made and denial rates), USAspending.gov (federal "
         "contracts, grants and other awards), NOAA (temperature and "
         "precipitation), the U.S. Drought Monitor (drought levels), "
         "the Environmental Protection Agency (air quality by county "
         "and metro area), the USDA Economic Research Service (food prices, farm "
         "income, food insecurity), the USDA Food and Nutrition Administration "
         "(SNAP, or food stamps), the Bureau of Transportation Statistics (traffic "
-        "deaths, air travel, driving, transit and fuel prices) and the National "
-        "Center for Education Statistics (school test scores). Start with "
+        "deaths, air travel, driving, transit and fuel prices), the National "
+        "Center for Education Statistics (school test scores) and the Bureau of "
+        "Justice Statistics (crime, from a survey of victims). Start with "
         "plan_query: it names the calls that answer a question. search_tools finds a "
         "single tool. Run either's tools with call_tool; calling them by "
         "their own name may fail. Cite each figure with its citation and "
@@ -133,6 +137,8 @@ for function in (
     cdc.cdc_get_leading_causes,
     cdc.cdc_get_life_expectancy,
     cdc.cdc_get_state_life_expectancy,
+    cdc_health.cdc_get_state_health,
+    cdc_health.cdc_get_county_health,
     census.census_get_trade,
     census.census_search_acs,
     census.census_get_acs,

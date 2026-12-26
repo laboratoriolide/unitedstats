@@ -114,6 +114,11 @@ HINTS: dict[str, str] = {
         "infant baby mother maternal newborn pregnancy childbirth birth die death"
     ),
     "Life expectancy": "life live long longer lifespan expectancy age old older die",
+    "Health of adults: obesity, smoking and chronic conditions": (
+        "health healthy healthier sick sickness illness obese obesity overweight weight "
+        "smoke smoker smoking cigarette vape diabetes diabetic depressed asthma arthritis "
+        "exercise drinking drinker cholesterol hypertension chronic condition fit"
+    ),
     "Green cards and naturalizations": (
         "immigrant immigration green card resident citizen citizenship naturalized legal "
         "visa permanent oath"

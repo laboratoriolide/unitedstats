@@ -7,6 +7,7 @@ on:
     paths:
       - "unitedstats/cdc/**"
       - "scripts/live_check_cdc.py"
+      - "scripts/live_check_cdc_health.py"
       - ".github/workflows/live-cdc.yml"
 
 permissions:
@@ -26,3 +27,4 @@ jobs:
           r-base-core r-cran-dplyr r-cran-httr2 r-cran-jsonlite
       - run: uv sync --locked
       - run: uv run python scripts/live_check_cdc.py
+      - run: uv run python scripts/live_check_cdc_health.py
